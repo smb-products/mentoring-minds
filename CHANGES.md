@@ -3,6 +3,18 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: S38 (Vienne's landing copy)
+- **New ticket S38:** six copy changes on the landing page, in Vienne's exact wording:
+  - Services title: "Ways to learn with confidence".
+  - Hero h1: "Math tutoring that closes the gap and builds real confidence", with "and" and no full stop. This replaces S37's h1 wording.
+  - Subhead: "One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.".
+  - Rates card: "Acceptable methods of payment".
+  - Request line: "Send a request and we’ll reply within 48 hours.".
+  - Sample card: "From Mrs. Elliott".
+  - Why: a client request from Vienne (her marked-up screenshots, via Javaris). Approved by Javaris, 2026-11-29 (via OSA).
+- **Test edits for S38:** in locked tests outside the holdouts, only the strings it renames change. The L3 holdout is a lead edit. Lead-authorized by Axis.
+- **Not folded into S37:** S37's lane had already claimed its checks, so S38 follows it. It's ready the moment S37 merges.
+
 ## 2026-11-27: L2, L3, L4 holdouts follow J3's landing words
 
 - **tests/holdout/L2.spec.ts, L4.spec.ts:** the form is "Questions? Message Vienne" and its button is "Send message".
