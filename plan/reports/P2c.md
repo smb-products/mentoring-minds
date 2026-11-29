@@ -1,4 +1,5 @@
 status: blocked
-checks: 1 ✓ 2 ✓ 3 ✓ 4 ✓ 5 waiting for OSA's screenshot
-tests: tests/e2e/p2c-done-column.spec.ts
-notes: waiting for OSA's screenshot (Assignments → All in light and dark; Families at 390px with Large text, light and dark), then it can queue. Done column: avatars sit side by side (gap-1, no -space-x). A child who hasn't finished is a muted circle (bg-muted, text-muted-foreground, dashed border-input edge, no opacity); finished children keep the soft Avatar. Families' card grid is grid-cols-1 below @2xl.
+checks: 1 ✓ 2 ✓ 3 ✓ 4 ✓ (see amend) 5 waiting for OSA's screenshot
+tests: tests/e2e/p2c-done-column.spec.ts (whole browser suite: 316 passed, 4 skipped)
+notes: waiting for OSA's screenshot (Assignments → All in light and dark; Families at 390px with Large text, light and dark), then it can queue. Done column: gap-1 instead of -space-x-1.5; an unfinished child is a muted circle (bg-muted, text-muted-foreground, dashed border-input edge, no opacity), finished keep the soft Avatar. Families' card grid is grid-cols-1 below @2xl. The overflow only shows with a card line that can't wrap (a long name or email, no phone), so the spec adds such a family; without grid-cols-1 the grid grows to 570px and the page scroller to 585 vs 347.
+amend: P2c check 4 should say "checks document.documentElement, body and the app's page scroller (scrollWidth ≤ clientWidth), with a family whose name and email are long" because the page scrolls inside the app's own scroller, so documentElement stays 390/390 even when the cards overflow

@@ -128,14 +128,26 @@ test('light mode: the unfinished avatar reads too, with no overlap', async ({ pa
 
 test('phone: Families has no sideways scroll at 390px with Large text, in light and dark @phone', async ({ page, as, db }) => {
   await db.user.updateMany({ where: { email: USERS.vienne }, data: { textSize: 'LARGE' } });
+  // A family with a long name and a long email and no phone: a card line that can't wrap.
+  await db.user.create({ data: { name: 'Aaliyah Montgomery-Fitzgerald-Alexandrovna', email: 'aaliyah.montgomery.fitzgerald.alexandrovna.family@example.com', role: 'PARENT', status: 'ACTIVE' } });
   await page.setViewportSize({ width: 390, height: 844 });
   await as('vienne');
   await settle(page, '/admin/families');
   await expect(page.locator('.app-root')).toHaveAttribute('data-text', 'LARGE');
+  await expect(main(page).getByText('Aaliyah Montgomery-Fitzgerald-Alexandrovna')).toBeVisible();
 
   const noSideways = async (mode: string) => {
-    const w = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
-    expect(w.scroll, `${mode}: /admin/families scrolls sideways`).toBeLessThanOrEqual(w.client);
+    // The document, and the app's own scroller around the page (the page scrolls inside it, not the document).
+    const widths = await page.evaluate(() => {
+      let scroller = document.querySelector('main h1')?.parentElement ?? null;
+      while (scroller && getComputedStyle(scroller).overflowY !== 'auto') scroller = scroller.parentElement;
+      return [document.documentElement, document.body, scroller].filter(Boolean).map((el) => ({ scroll: el!.scrollWidth, client: el!.clientWidth }));
+    });
+    expect(widths.length, 'found the page scroller').toBe(3);
+    for (const w of widths) expect(w.scroll, `${mode}: /admin/families scrolls sideways`).toBeLessThanOrEqual(w.client);
+    // No family card is wider than the page.
+    const [card, page_] = await Promise.all([main(page).locator('[role="link"]').first().boundingBox(), main(page).boundingBox()]);
+    expect(card!.x + card!.width, `${mode}: a family card runs off the page`).toBeLessThanOrEqual(page_!.x + page_!.width);
     // The family cards' grid is one column on a phone.
     const cols = await main(page).locator('[role="link"]').first().evaluate((el) => getComputedStyle(el.parentElement!).gridTemplateColumns.split(' ').length);
     expect(cols, `${mode}: family card columns`).toBe(1);
