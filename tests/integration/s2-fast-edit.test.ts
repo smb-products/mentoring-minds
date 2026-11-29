@@ -60,7 +60,7 @@ describe('deleteResult', () => {
 
   it('a parent can’t remove a result someone else entered for their own child', async () => {
     as('u_ana');
-    fails(await fast.deleteResult({ id: 'fr_mateo_PM1_2026' }), 'FORBIDDEN', /Only Vienne/);
+    fails(await fast.deleteResult({ id: 'fr_mateo_PM1_2026' }), 'FORBIDDEN', /Only Mrs\. Elliott/);
     expect(await db.fastResult.findUnique({ where: { id: 'fr_mateo_PM1_2026' } })).not.toBeNull();
   });
 

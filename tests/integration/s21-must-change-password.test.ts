@@ -98,7 +98,7 @@ describe('a parent who must change their password', () => {
   it('the message says what to do next', async () => {
     await reset('u_ana');
     as('u_ana');
-    fails(await families.getFamily({ parentId: 'u_ana' }), 'MUST_CHANGE_PASSWORD', /^Please choose a new password first\. Enter the temporary password Vienne gave you, then pick your own\.$/);
+    fails(await families.getFamily({ parentId: 'u_ana' }), 'MUST_CHANGE_PASSWORD', /^Please choose a new password first\. Enter the temporary password Mrs\. Elliott gave you, then pick your own\.$/);
   });
 
   it('a paused parent with the flag can’t message Vienne either (S9’s exception comes after it)', async () => {

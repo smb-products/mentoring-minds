@@ -9,7 +9,7 @@ import { main, openAlerts } from '../e2e/support/ui';
 freshData();
 test.describe.configure({ timeout: 90_000 });
 
-const PAUSED = 'Your account is paused. Message Vienne to turn it back on.';
+const PAUSED = 'Your account is paused. Message Mrs. Elliott to turn it back on.';
 const LINK = 'https://meet.example.com/holdout-s9-room';
 const NOTE = 'HOLDOUT-S9-ADMIN-NOTE';
 const ANA_ONLY = 'HOLDOUT-S9-ANA-ONLY';
@@ -62,7 +62,7 @@ test.describe('on a phone', () => {
       await page.waitForLoadState('networkidle');
 
       await page.goto('/parent/sessions');
-      await expect(main(page).getByText('This opens again when Vienne turns your account back on.')).toBeVisible();
+      await expect(main(page).getByText('This opens again when Mrs. Elliott turns your account back on.')).toBeVisible();
       await expect(box(page)).toHaveCount(0);
       await page.waitForLoadState('networkidle');
 
@@ -123,7 +123,7 @@ test('signed out and a preview parent get no thread: nothing of it reaches the b
   await page.goto('/parent/home');
   await expect(page.getByText('Enter your invite code').first()).toBeVisible();
   await nav(page, 'Messages').click();
-  await expect(main(page).getByText('This opens once you enter the invite code from Vienne.')).toBeVisible();
+  await expect(main(page).getByText('This opens once you enter the invite code from Mrs. Elliott.')).toBeVisible();
   await expect(box(page)).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   const text = await received();

@@ -16,7 +16,7 @@ export function LogoMark({ size = 40, className }) {
 }
 
 /** Text wordmark, Inter 600. In the app (rail, phone nav) it stands in for the logo. */
-export function Wordmark({ subtitle = 'with Vienne Elliott', className }) {
+export function Wordmark({ subtitle = 'with Mrs. Elliott', className }) {
   return (
     <div className={cn('min-w-0 leading-none', className)}>
       <p className="truncate text-title text-foreground">

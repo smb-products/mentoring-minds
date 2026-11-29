@@ -7,7 +7,7 @@ import { expect, freshData, openAs, test, type Who } from '../e2e/support/fixtur
 
 freshData();
 
-const HERO = 'Math tutoring that builds real confidence';
+const HERO = 'Math tutoring that closes the gap & builds real confidence.';
 
 test('the sample card is labelled, names nobody in the data, and stays the same whatever the data says', async ({ page, db }) => {
   await page.goto('/');
@@ -31,7 +31,7 @@ test('the sample card is labelled, names nobody in the data, and stays the same 
 test('the empty form says what to add, and the trap field is out of reach of keyboard and screen reader', async ({ page, db }) => {
   const before = await db.inviteRequest.count();
   await page.goto('/#request-invite');
-  const form = page.getByRole('form', { name: 'Questions? Message Vienne' });
+  const form = page.getByRole('form', { name: 'Questions? Message Mrs. Elliott' });
   await expect(form.getByRole('textbox')).toHaveCount(4); // name, email, phone, message
   await expect(form.getByRole('textbox', { name: /website/i })).toHaveCount(0);
   await expect(form.locator('input[name=website]')).not.toBeInViewport();

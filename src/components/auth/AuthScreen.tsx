@@ -21,7 +21,7 @@ const HIGHLIGHT: CSSProperties = { backgroundImage: 'linear-gradient(transparent
 
 const FEATURES: { label: string; icon: LucideIcon }[] = [
   { label: 'Book and manage sessions', icon: Calendar },
-  { label: 'Homework and Vienne’s feedback', icon: SquareCheckBig },
+  { label: 'Homework and Mrs. Elliott’s feedback', icon: SquareCheckBig },
   { label: 'Progress and F.A.S.T. scores', icon: ChartLine },
 ];
 
@@ -40,8 +40,23 @@ const side = 'px-6 sm:px-[clamp(24px,5vw,72px)]';
 /**
  * `main={false}` for the forced new-password screen: it stands in for the app inside AppRoot, which has no page
  * content (`<main>`) until the new password is saved.
+ *
+ * `welcome` opens the panel's headline: 'Welcome back.' for signing in, 'Welcome.' for Create account and the
+ * Add your child step (S37).
  */
-export function AuthScreen({ title, lede, main = true, children }: { title?: ReactNode; lede?: ReactNode; main?: boolean; children: ReactNode }) {
+export function AuthScreen({
+  title,
+  lede,
+  main = true,
+  welcome = 'Welcome back.',
+  children,
+}: {
+  title?: ReactNode;
+  lede?: ReactNode;
+  main?: boolean;
+  welcome?: 'Welcome back.' | 'Welcome.';
+  children: ReactNode;
+}) {
   const FormSide = main ? 'main' : 'div';
   return (
     <div className="flex min-h-dvh flex-col bg-card font-sans text-foreground lg:flex-row">
@@ -56,7 +71,7 @@ export function AuthScreen({ title, lede, main = true, children }: { title?: Rea
         </Link>
         <div>
           <h1 className="max-w-[460px] text-[clamp(28px,3.6vw,44px)] leading-[1.08] font-bold tracking-[-0.035em]">
-            Welcome back. Your child’s math, <span style={HIGHLIGHT} className="px-[3px]">all in one place</span>.
+            {welcome} Your child’s math, <span style={HIGHLIGHT} className="px-[3px]">all in one place</span>.
           </h1>
           <ul data-auth-features className="mt-8 hidden max-w-[420px] flex-col gap-3 lg:flex">
             {FEATURES.map(({ label, icon: Icon }) => (

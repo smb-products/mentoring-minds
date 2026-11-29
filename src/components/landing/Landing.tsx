@@ -45,10 +45,10 @@ const SERVICE_PHOTO_SIZES = '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 
 /** What the parent app does today: each line is true of the screens (L4 report). */
 const APP_LINES: [string, string][] = [
   ['Book sessions online', 'at a time that suits you'],
-  ['Homework with feedback', 'from Vienne'],
-  ['Progress reports', 'in Vienne’s words'],
+  ['Homework with feedback', 'from Mrs. Elliott'],
+  ['Progress reports', 'in Mrs. Elliott’s words'],
   ['F.A.S.T. score tracking', 'and the area to work on next'],
-  ['Message Vienne directly,', 'plus video sessions when needed'],
+  ['Message Mrs. Elliott directly,', 'plus video sessions when needed'],
 ];
 
 const WAYS_TO_PAY = ['Cash', 'Zelle', 'Cash App', 'Apple Pay'];
@@ -56,7 +56,7 @@ const WAYS_TO_PAY = ['Cash', 'Zelle', 'Cash App', 'Apple Pay'];
 const STEPS: [string, string][] = [
   ['Create your account', 'Sign up with your email or Google.'],
   ['Add your child', 'Their first name and grade.'],
-  ['Book your first session', 'Pick a time, and Vienne confirms it.'],
+  ['Book your first session', 'Pick a time, and Mrs. Elliott confirms it.'],
 ];
 
 /** The two patterns Landing C allows, both CSS gradients: the graph-paper hero and the highlight. */
@@ -132,7 +132,7 @@ function SampleProgress() {
     <figure data-sample-screen className="m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-3.5 rounded-[28px] bg-landing-night p-7 text-landing-paper">
       <div className={label}>Progress · Ella, grade 3</div>
       <div className={tile}>
-        <div className={label}>From Vienne</div>
+        <div className={label}>From Mrs. Elliott</div>
         <div className="mt-1.5 text-[15px] leading-normal">Much more patient with word problems, and now draws a picture before solving.</div>
       </div>
       <div className="grid grid-cols-2 gap-3.5">
@@ -165,18 +165,23 @@ export function Landing() {
               Grades K–6 · Miami-Dade · In person or online
             </p>
             <h1 id="hero-title" className="mx-auto mt-6 max-w-[820px] text-display text-landing-ink">
-              Math tutoring that builds{' '}
+              Math tutoring that closes the gap &amp; builds{' '}
               <span data-highlight className="px-1" style={HIGHLIGHT}>
                 real confidence
               </span>
+              .
             </h1>
             <p className="mx-auto mt-[22px] max-w-[600px] text-[19px] text-landing-muted">
-              One-on-one and small-group sessions with Vienne Elliott, with F.A.S.T. test prep for Florida students.
+              One-on-one and small-group sessions with Mrs. Elliott, with F.A.S.T. test prep for Florida students.
             </p>
             <div className="mt-[34px] flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
               <Link href={SIGN_UP} className={primaryButton}>Get started</Link>
-              <a href="#rates" className={secondaryButton}>$50 per hour · See rates</a>
+              {/* The price is in the line below, so this one doesn't say it twice (S37). */}
+              <a href="#rates" className={secondaryButton}>See rates</a>
             </div>
+            <p data-hero-line className="mx-auto mt-6 max-w-full text-[15px] font-medium text-landing-muted">
+              Learn in person and online · $50 an hour
+            </p>
           </div>
         </section>
 
@@ -193,7 +198,7 @@ export function Landing() {
 
         <section id="services" aria-labelledby="services-title" className={`${container} scroll-mt-6 pt-24`}>
           <div className="text-center">
-            <SectionTitle id="services-title">Ways to learn with Vienne</SectionTitle>
+            <SectionTitle id="services-title">Ways to learn with Mrs. Elliott</SectionTitle>
             <p className="mx-auto mt-2.5 max-w-[520px] text-landing-muted">Pick what fits your child. Every option includes the parent app.</p>
           </div>
           <ul className="mt-11 grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -278,8 +283,8 @@ export function Landing() {
         <section id="request-invite" aria-labelledby="request-invite-title" className="scroll-mt-6 px-4 py-24">
           <div className="mx-auto flex max-w-[1128px] flex-wrap gap-12 rounded-[32px] bg-landing-night p-[clamp(32px,6vw,64px)] text-landing-paper">
             <div className="min-w-0 flex-[1_1_300px]">
-              <SectionTitle id="request-invite-title" onDark>Questions? Message Vienne</SectionTitle>
-              <p className="mt-3.5 text-[17px] text-landing-night-text">Send a request and Vienne will reply personally.</p>
+              <SectionTitle id="request-invite-title" onDark>Questions? Message Mrs. Elliott</SectionTitle>
+              <p className="mt-3.5 text-[17px] text-landing-night-text">Send a request and Mrs. Elliott will reply personally.</p>
               <p className="mt-[22px] text-[15px] text-landing-night-muted">
                 Ready to start?{' '}
                 <Link href={SIGN_UP} className="text-landing-night-link underline underline-offset-4 hover:no-underline">

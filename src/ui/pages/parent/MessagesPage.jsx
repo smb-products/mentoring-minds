@@ -17,15 +17,15 @@ function ParentMessages() {
   const phone = mode === 'phone';
   return (
     <>
-      <PageHeader title="Messages" subtitle="Your family’s conversation with Vienne. She usually replies the same day." />
+      <PageHeader title="Messages" subtitle="Your family’s conversation with Mrs. Elliott. She usually replies the same day." />
       <div className={phone ? '-mx-4 flex h-[calc(100dvh-19.5rem)] min-h-[22rem] flex-col border-y border-border' : 'flex h-[calc(100dvh-13rem)] min-h-[30rem] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card'}>
         <Thread
           className="h-full"
           header={
             <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3 @3xl/page:px-6">
-              <Avatar name="Vienne Elliott" tone="brand" size="md" />
+              <Avatar name="Mrs. Elliott" tone="brand" size="md" />
               <div>
-                <p className="text-heading">Vienne Elliott</p>
+                <p className="text-heading">Mrs. Elliott</p>
                 <p className="text-small text-muted-foreground">Tutor, Mentoring Minds</p>
               </div>
             </div>

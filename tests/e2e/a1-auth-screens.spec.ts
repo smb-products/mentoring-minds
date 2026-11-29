@@ -10,8 +10,8 @@ import { expect, requiresSignInWired, test } from './support/fixtures';
 requiresSignInWired();
 
 const HEADLINE = 'Welcome back. Your child’s math, all in one place.';
-const FEATURES = ['Book and manage sessions', 'Homework and Vienne’s feedback', 'Progress and F.A.S.T. scores'];
-const FORGOT = 'Forgot your password? Message or text Vienne and she’ll reset it.';
+const FEATURES = ['Book and manage sessions', 'Homework and Mrs. Elliott’s feedback', 'Progress and F.A.S.T. scores'];
+const FORGOT = 'Forgot your password? Message or text Mrs. Elliott and she’ll reset it.';
 
 const css = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 const box = async (l: Locator) => (await l.boundingBox())!;
@@ -65,7 +65,7 @@ test.describe('desktop', () => {
     const h2 = form.getByRole('heading', { level: 2, name: 'Sign in', exact: true });
     await expect(h2).toBeVisible();
     expect(await css(h2, 'font-weight')).toBe('700');
-    await expect(form.getByText('Families and Vienne sign in here.', { exact: true })).toBeVisible();
+    await expect(form.getByText('Families and Mrs. Elliott sign in here.', { exact: true })).toBeVisible();
     const p = await box(panel);
     const f = await box(form);
     expect(f.width).toBeLessThanOrEqual(380);
@@ -95,7 +95,7 @@ test.describe('desktop', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADLINE);
     await expect(panel.locator('[data-auth-features] li')).toHaveText(FEATURES);
     await expect(form.getByRole('heading', { level: 2, name: 'Choose a new password' })).toBeVisible();
-    await expect(form.getByText('Vienne reset your password. Enter the temporary one she gave you, then pick your own.')).toBeVisible();
+    await expect(form.getByText('Mrs. Elliott reset your password. Enter the temporary one she gave you, then pick your own.')).toBeVisible();
     await expect(form.getByLabel('Temporary password')).toBeVisible();
     await expect(form.getByLabel('New password')).toBeVisible();
     await expect(form.getByRole('button', { name: 'Save new password' })).toBeVisible();
@@ -141,7 +141,7 @@ test('the form: visible labels, the Show toggle, the Forgot line and Request an 
 
   await expect(page.getByText(FORGOT, { exact: true })).toBeVisible();
   await expect(page.getByText(/^New family with an invite code\?/)).toBeVisible();
-  await expect(page.getByText(/^Questions\? Message Vienne$/)).toBeVisible();
+  await expect(page.getByText(/^Questions\? Message Mrs. Elliott$/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
 
   // Create account mode keeps its names, with a visible label for each field.
@@ -149,11 +149,11 @@ test('the form: visible labels, the Show toggle, the Forgot line and Request an 
   await expectVisibleLabels(page, ['Your name', 'Email', 'Password']);
   await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
   await expect(page.getByText(/^Already have an account\?/)).toBeVisible();
-  await expect(page.getByText('After you sign up, enter the invite code Vienne sent you.')).toBeVisible();
+  await expect(page.getByText('After you sign up, enter the invite code Mrs. Elliott sent you.')).toBeVisible();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
 
-  const invite = page.getByRole('link', { name: 'Questions? Message Vienne' });
+  const invite = page.getByRole('link', { name: 'Questions? Message Mrs. Elliott' });
   await expect(invite).toHaveAttribute('href', '/#request-invite');
   await invite.click();
   await expect(page).toHaveURL(/\/#request-invite$/);

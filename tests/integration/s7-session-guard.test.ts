@@ -4,7 +4,7 @@
  * family write that takes a session id, is held to the same rules.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { as, db, fails, freshDemo, ok, upcomingSession } from './helpers';
+import { as, db, fails, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 
 freshDemo();
@@ -24,7 +24,14 @@ const snapshot = async () => ({
 });
 
 beforeEach(async () => {
-  theirs = (await upcomingSession({ parentId: 'u_grace', minHoursAway: 48 })).id;
+  // Its own session, 5 days out: the demo seed's next one can be under 48 hours away (a Sunday afternoon in UTC).
+  const startsAt = new Date(Date.now() + 5 * 24 * 3600000);
+  theirs = (await db.session.create({
+    data: {
+      studentId: 's_noah', subjectId: 'sub_math', mode: 'VIDEO', meetingUrl: 'https://meet.example.com/s7-guard', requestedById: 'u_grace',
+      status: 'CONFIRMED', startsAt, endsAt: new Date(startsAt.getTime() + 45 * 60000), durationMin: 45,
+    },
+  })).id;
 });
 
 describe.each(Object.keys(calls) as (keyof typeof calls)[])('%s', (name) => {

@@ -335,7 +335,7 @@ export const gradeSubmission = action(async (input: { submissionId: string; resu
     await addMissesToRedo(tx, sub.studentId, sub.id, items, answers);
     return tx.submission.findUniqueOrThrow({ where: { id: sub.id }, include: submissionInclude });
   });
-  await notify({ userId: sub.student.parentId, audience: 'PARENT', type: 'WORK_GRADED', title: `Vienne checked ${sub.student.firstName}’s ${sub.assignment.title}`, body: `${score} of ${sub.maxScore} points`, href: '/parent/learning', about: sub.id, studentId: sub.studentId });
+  await notify({ userId: sub.student.parentId, audience: 'PARENT', type: 'WORK_GRADED', title: `Mrs. Elliott checked ${sub.student.firstName}’s ${sub.assignment.title}`, body: `${score} of ${sub.maxScore} points`, href: '/parent/learning', about: sub.id, studentId: sub.studentId });
   const [dto] = await submissionDTOs([updated]);
   return dto;
 });
@@ -352,7 +352,7 @@ export const returnSubmission = action(async (input: { submissionId: string; fee
     data: { status: 'RETURNED', feedback: v.feedback, draft: draft ?? Prisma.DbNull },
     include: submissionInclude,
   });
-  await notify({ userId: sub.student.parentId, audience: 'PARENT', type: 'WORK_RETURNED', title: `Vienne returned ${sub.student.firstName}’s work`, body: v.feedback, href: '/parent/learning', about: sub.id, studentId: sub.studentId });
+  await notify({ userId: sub.student.parentId, audience: 'PARENT', type: 'WORK_RETURNED', title: `Mrs. Elliott returned ${sub.student.firstName}’s work`, body: v.feedback, href: '/parent/learning', about: sub.id, studentId: sub.studentId });
   const [dto] = await submissionDTOs([updated]);
   return dto;
 });

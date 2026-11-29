@@ -34,20 +34,20 @@ function ParentSessions() {
   return (
     <>
       <PageHeader
-        tabs={{ label: 'Session views', value: tab, onChange: setTab, items: [{ value: 'upcoming', label: 'Upcoming', count: waiting.length }, { value: 'past', label: 'Past' }] }} title="Sessions" subtitle={`${kid.firstName}’s sessions with Vienne.`} actions={<Button variant="primary" icon={CalendarPlus} onClick={() => setRequesting(true)}>Request a session</Button>} />
+        tabs={{ label: 'Session views', value: tab, onChange: setTab, items: [{ value: 'upcoming', label: 'Upcoming', count: waiting.length }, { value: 'past', label: 'Past' }] }} title="Sessions" subtitle={`${kid.firstName}’s sessions with Mrs. Elliott.`} actions={<Button variant="primary" icon={CalendarPlus} onClick={() => setRequesting(true)}>Request a session</Button>} />
       <ChildSwitcher className="mb-5" />
 
       {tab === 'upcoming' && (
         <div className="space-y-6">
           {waiting.length > 0 && (
-            <Section title="Waiting on Vienne" description="She’ll confirm or suggest another time.">
+            <Section title="Waiting on Mrs. Elliott" description="She’ll confirm or suggest another time.">
               {waiting.map((s) => <SessionRow key={s.id} session={s} showDate forParent onClick={() => setSelected(s)} />)}
             </Section>
           )}
           <Section title="Confirmed">
             {upcoming.length === 0 ? (
               <Empty icon={CalendarCheck} title="Nothing confirmed yet" action={<Button size="sm" onClick={() => setRequesting(true)}>Request a session</Button>}>
-                Request a time and it shows up here once Vienne confirms it.
+                Request a time and it shows up here once Mrs. Elliott confirms it.
               </Empty>
             ) : (
               upcoming.map((s) => <SessionRow key={s.id} session={s} showDate forParent onClick={() => setSelected(s)} />)

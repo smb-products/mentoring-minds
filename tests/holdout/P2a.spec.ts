@@ -106,7 +106,7 @@ test('before the join window, Grace’s session drawer shows when Join opens and
     await settle(s.page, '/parent/home');
     if (who === 'grace') {
       await main(s.page).getByRole('button', { name: /Next session/ }).click();
-      const drawer = s.page.getByRole('dialog', { name: 'Noah with Vienne' });
+      const drawer = s.page.getByRole('dialog', { name: 'Noah with Mrs. Elliott' });
       await expect(drawer.getByRole('button', { name: /^Join opens at/ })).toBeDisabled();
       expect(await drawer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     }

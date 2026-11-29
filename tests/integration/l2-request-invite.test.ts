@@ -34,7 +34,7 @@ const PER_IP = constant('REQUESTS_PER_IP_PER_HOUR');
 const PER_HOUR = constant('REQUESTS_PER_HOUR');
 const DUPLICATE_HOURS = constant('DUPLICATE_EMAIL_HOURS');
 const KEEP_DAYS = constant('REQUEST_KEEP_DAYS');
-const LIMITED = 'You’ve sent a few requests already. Vienne will reply by email; try again later if you need to.';
+const LIMITED = 'You’ve sent a few requests already. Mrs. Elliott will reply by email; try again later if you need to.';
 const HOUR = 3600000;
 
 let n = 0;

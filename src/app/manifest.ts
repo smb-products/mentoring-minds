@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Mentoring Minds',
     short_name: 'Mentoring Minds',
-    description: 'Math tutoring with Vienne Elliott: sessions, book homework and progress.',
+    description: 'Math tutoring with Mrs. Elliott: sessions, book homework and progress.',
     // Sign-in, not the landing page: the proxy sends a signed-in family or Vienne straight home from there.
     start_url: '/sign-in',
     scope: '/',

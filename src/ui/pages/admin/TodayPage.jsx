@@ -13,7 +13,7 @@ import { PageLoading } from '../../components/ui/Display';
 import { useResultToast } from '../../components/ui/Toast';
 import { useShell } from '../../components/shell/ShellContext';
 import { cn } from '../../lib/cn';
-import { addDays, dayOfMonth, fmtAgo, fmtDateWith, fmtLongDay, fmtRelativeDay, fmtTime, fmtTimeRange, fullName, gradeLabel, greeting, isToday, mapsUrl, sameDay, startOfDay, startOfWeek } from '../../lib/format';
+import { addDays, dayOfMonth, daysLabel, firstName, fmtAgo, fmtDateWith, fmtLongDay, fmtRelativeDay, fmtTime, fmtTimeRange, fullName, gradeLabel, greeting, isToday, mapsUrl, sameDay, startOfDay, startOfWeek } from '../../lib/format';
 import { useRouter } from '../../lib/router';
 
 function useNow() {
@@ -54,7 +54,7 @@ export default function TodayPage() {
   return (
     <>
       <PageHeader
-        title={`${greeting()}, ${user.name.split(' ')[0]}`}
+        title={`${greeting()}, ${firstName(user.name)}`}
         subtitle={`${fmtLongDay(now)}. ${remaining.length ? `${remaining.length} session${remaining.length > 1 ? 's' : ''} still to go today.` : 'Nothing else on today.'}`}
         actions={<Button variant="glass" icon={CalendarPlus} onClick={() => setAdding(true)}>Add session</Button>}
       />
@@ -66,7 +66,7 @@ export default function TodayPage() {
           { label: 'Requests', value: data.pendingRequests.length, icon: MailQuestion, highlight: data.pendingRequests.length > 0, onClick: () => navigate('/admin/schedule'), note: oldest ? `Oldest asked ${fmtAgo(oldest.createdAt).toLowerCase()}` : 'Nothing waiting' },
           { label: 'To check', value: data.gradingQueue.length, icon: ClipboardCheck, highlight: data.gradingQueue.length > 0, onClick: () => navigate('/admin/assignments'), note: data.gradingQueue.length ? data.gradingQueue.map((g) => g.student.firstName).join(', ') : 'All caught up' },
           data.fastWindow
-            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'Now' : `${data.fastWindow.daysUntil} days`, icon: Flag, note: `${data.fastStudents} students in grades 3–6` }
+            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'Now' : daysLabel(data.fastWindow.daysUntil), icon: Flag, note: `${data.fastStudents} students in grades 3–6` }
             : { label: 'FAST', value: '—', icon: Flag, note: 'Add testing dates in Settings', onClick: () => navigate('/admin/settings') },
         ]}
       />

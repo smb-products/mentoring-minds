@@ -9,7 +9,7 @@ import { api } from '@/ui/api';
 import { takeSignupCode } from './signup-code';
 
 const TITLE = 'Add your child';
-const LEDE = 'Tell us who Vienne will be teaching. You can add more children later through Vienne.';
+const LEDE = 'Tell us who Mrs. Elliott will be teaching. You can add more children later through Mrs. Elliott.';
 
 /**
  * J2: a signed-in parent with no children sees this before the app, in the auth screens' split layout (as the
@@ -69,7 +69,7 @@ export function AddChildStep({ onAlreadyAdded, inline = false }: { onAlreadyAdde
     );
   }
   return (
-    <AuthScreen title={TITLE} lede={LEDE}>
+    <AuthScreen title={TITLE} lede={LEDE} welcome="Welcome.">
       {body}
       {/* The app's account menu isn't here yet: the way out (a shared phone, the wrong account). */}
       <form action={signOutNow} className="mt-7 border-t border-border pt-[22px] text-body text-muted-foreground">

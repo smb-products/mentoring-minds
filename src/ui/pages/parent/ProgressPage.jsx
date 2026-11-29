@@ -41,7 +41,7 @@ function ParentProgress() {
 
   return (
     <>
-      <PageHeader title="Progress" subtitle={`How ${kid.firstName} is doing, in Vienne’s words.`} />
+      <PageHeader title="Progress" subtitle={`How ${kid.firstName} is doing, in Mrs. Elliott’s words.`} />
 
       {/* Stars stay beside each graded assignment (Recent results), not in the stats. */}
       <ChildSwitcher className="mb-4" />
@@ -59,7 +59,7 @@ function ParentProgress() {
           description={report ? `Shared ${fmtDate(report.publishedAt)}` : null}
         >
           {!report ? (
-            <Empty icon={FileBarChart} title="No reports yet">Vienne shares a report every so often, rating each skill {kid.firstName} is working on.</Empty>
+            <Empty icon={FileBarChart} title="No reports yet">Mrs. Elliott shares a report every so often, rating each skill {kid.firstName} is working on.</Empty>
           ) : (
             <>
               <p className="px-4 py-4 text-body @3xl/page:px-5">{report.summary}</p>

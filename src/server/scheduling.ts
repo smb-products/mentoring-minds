@@ -239,11 +239,11 @@ export const requestSession = action(async (input: { studentId: string; mode?: M
       // S36: one request at a time per family, so taps at once can't both take the last slot.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`request:${student.parentId}`}))`;
       const waiting = await tx.session.count({ where: { student: { parentId: student.parentId }, status: 'REQUESTED', startsAt: { gt: new Date() }, requestedBy: { role: 'PARENT' } } });
-      need(waiting < OPEN_REQUESTS_PER_FAMILY, `You have ${OPEN_REQUESTS_PER_FAMILY} requests waiting for Vienne. Wait for her answer, or message her.`, 'LIMIT');
+      need(waiting < OPEN_REQUESTS_PER_FAMILY, `You have ${OPEN_REQUESTS_PER_FAMILY} requests waiting for Mrs. Elliott. Wait for her answer, or message her.`, 'LIMIT');
     }
     const place = await placeFields(v, tx);
     const cal = await calendar(tx, { from: start, to: end });
-    need(offersMode(cal.availability, start, v.durationMin, place.mode, settings.timezone, settings.slotStepMin), place.mode === 'VIDEO' ? 'Vienne doesn’t offer video calls at that time' : 'Vienne isn’t available at that time');
+    need(offersMode(cal.availability, start, v.durationMin, place.mode, settings.timezone, settings.slotStepMin), place.mode === 'VIDEO' ? 'Mrs. Elliott doesn’t offer video calls at that time' : 'Mrs. Elliott isn’t available at that time');
     if (conflicts(start, end, place, cal)) throw new ApiError('SLOT_TAKEN', 'That time was just booked. Pick another.');
     return tx.session.create({
       data: { studentId: student.id, subjectId: MATH, ...place, requestedById: user.id, startsAt: start, endsAt: end, durationMin: v.durationMin, parentNote: v.parentNote },
@@ -272,7 +272,7 @@ export const confirmSession = action(async (input: { sessionId: string }) => {
   });
   // The video link is part of the confirmation, not a separate notification.
   const body = s.mode === 'VIDEO' ? `${fmtLabel(s)}. The Join call button appears ${settings.joinOpensMin} minutes before.` : fmtLabel(s);
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Vienne confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId });
   return sessionDTO(s);
 });
 
@@ -282,7 +282,7 @@ export const declineSession = action(async (input: { sessionId: string; reason?:
   const cur = await loadSession(v.sessionId);
   need(cur.status === 'REQUESTED', 'Only requests can be declined');
   const s = await db.session.update({ where: { id: v.sessionId }, data: { status: 'DECLINED', declineReason: v.reason }, include: sessionInclude });
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_DECLINED', title: `Vienne couldn’t take ${s.student.firstName}’s request`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_DECLINED', title: `Mrs. Elliott couldn’t take ${s.student.firstName}’s request`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
   return sessionDTO(s);
 });
 
@@ -294,11 +294,11 @@ export const cancelSession = action(async (input: { sessionId: string; reason?: 
   need((HOLDS_SLOT as readonly string[]).includes(cur.status), 'This session can’t be cancelled');
   const settings = await loadSettings();
   if (!admin && Date.now() > cur.startsAt.getTime() - settings.cancelCutoffHours * 3600000) {
-    throw new ApiError('PAST_CUTOFF', `Less than ${settings.cancelCutoffHours} hours to go. Message Vienne instead.`);
+    throw new ApiError('PAST_CUTOFF', `Less than ${settings.cancelCutoffHours} hours to go. Message Mrs. Elliott instead.`);
   }
   const s = await db.session.update({ where: { id: v.sessionId }, data: { status: 'CANCELLED', cancelledById: user.id, cancelledAt: new Date(), cancelReason: v.reason }, include: sessionInclude });
   if (admin) {
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Vienne cancelled ${s.student.firstName}’s session`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
+    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott cancelled ${s.student.firstName}’s session`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
   } else {
     await notifyAdmins({ type: 'SESSION_CANCELLED_BY_PARENT', title: `${user.name} cancelled a session`, body: v.reason ? `${fmtLabel(s)}. ${v.reason}` : fmtLabel(s), href: '/admin/schedule', about: s.id, studentId: s.studentId, parentId: s.student.parentId });
   }
@@ -317,7 +317,7 @@ export const rescheduleSession = action(async (input: { sessionId: string; start
     if (conflicts(v.startsAt, end, cur as Place, { ...cal, ignoreId: cur.id })) throw new ApiError('SLOT_TAKEN', 'That overlaps another session.');
     return tx.session.update({ where: { id: cur.id }, data: { startsAt: v.startsAt, endsAt: end, durationMin: dur, reminderSentAt: null }, include: sessionInclude });
   });
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Vienne moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
   return sessionDTO(s);
 });
 
@@ -424,7 +424,7 @@ export const joinCall = action(async (input: { sessionId: string }) => {
   const settings = await loadSettings();
   const opens = s.startsAt.getTime() - settings.joinOpensMin * MIN;
   need(Date.now() >= opens && Date.now() <= s.endsAt.getTime(), `The call opens ${settings.joinOpensMin} minutes before the start`);
-  need(s.meetingUrl, 'Vienne hasn’t added a video link yet. Message her.');
+  need(s.meetingUrl, 'Mrs. Elliott hasn’t added a video link yet. Message her.');
   if (!s.callStartedAt) await db.session.updateMany({ where: { id: s.id, callStartedAt: null }, data: { callStartedAt: new Date() } });
   return { meetingUrl: s.meetingUrl };
 });
