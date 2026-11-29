@@ -10,7 +10,7 @@ import { Drawer } from '../ui/Overlay';
 import { useResultToast } from '../ui/Toast';
 import { joinOpen, placeLabel } from './SessionParts';
 
-/** Parent: one session. Cancel is allowed until the cutoff; after that, message Vienne. */
+/** Parent: one session. Cancel is allowed until the cutoff; after that, message Mrs. Elliott. */
 export function ParentSessionDrawer({ session, onClose }) {
   const { navigate } = useRouter();
   const show = useResultToast();
@@ -30,16 +30,16 @@ export function ParentSessionDrawer({ session, onClose }) {
   const canCancel = open && new Date(s.startsAt).getTime() - Date.now() > settings.cancelCutoffHours * 3600000;
 
   return (
-    <Drawer open onClose={onClose} title={`${s.student.firstName} with Vienne`} subtitle={`${fmtLongDay(s.startsAt)}, ${fmtTimeRange(s.startsAt, s.endsAt)}`}>
+    <Drawer open onClose={onClose} title={`${s.student.firstName} with Mrs. Elliott`} subtitle={`${fmtLongDay(s.startsAt)}, ${fmtTimeRange(s.startsAt, s.endsAt)}`}>
       {cancelling ? (
         <form
           className="space-y-5"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (show(await cancel({ sessionId: s.id, reason }), 'Session cancelled', 'Vienne has been told.')) onClose();
+            if (show(await cancel({ sessionId: s.id, reason }), 'Session cancelled', 'Mrs. Elliott has been told.')) onClose();
           }}
         >
-          <p className="text-body text-muted-foreground">This frees the time for another family. Vienne gets a notification.</p>
+          <p className="text-body text-muted-foreground">This frees the time for another family. Mrs. Elliott gets a notification.</p>
           <Field label="Reason (optional)">{(id) => <Textarea id={id} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
           <div className="flex justify-end gap-2 border-t border-border pt-4">
             <Button variant="ghost" onClick={() => setCancelling(false)}>Keep session</Button>
@@ -70,17 +70,17 @@ export function ParentSessionDrawer({ session, onClose }) {
             </div>
           )}
           <dl className="divide-y divide-border">
-            <Detail label="Status"><StatusBadge status={s.status} label={s.status === 'REQUESTED' ? 'Waiting on Vienne' : undefined} /></Detail>
+            <Detail label="Status"><StatusBadge status={s.status} label={s.status === 'REQUESTED' ? 'Waiting on Mrs. Elliott' : undefined} /></Detail>
             <Detail label="For">{s.student.firstName}</Detail>
             <Detail label="How">{s.mode === 'VIDEO' ? 'Video call' : 'In person'}</Detail>
             {s.mode !== 'VIDEO' && <Detail label="Where">{placeLabel(s, { forParent: true })}{s.location?.kind !== 'HOME' && s.location?.address && <span className="block text-small font-normal text-muted-foreground">{s.location.address}</span>}</Detail>}
             {s.callStartedAt && <Detail label="Call">Started {fmtTime(s.callStartedAt)}{s.callEndedAt ? `, ended ${fmtTime(s.callEndedAt)}` : ''}</Detail>}
             {s.parentNote && <Detail label="Your note">“{s.parentNote}”</Detail>}
-            {s.declineReason && <Detail label="From Vienne">{s.declineReason}</Detail>}
+            {s.declineReason && <Detail label="From Mrs. Elliott">{s.declineReason}</Detail>}
           </dl>
           {s.note && (
             <div className="mt-5 rounded-lg border border-border p-4">
-              <p className="text-heading">Vienne’s note</p>
+              <p className="text-heading">Mrs. Elliott’s note</p>
               <p className="mt-2 text-body">{s.note.summary}</p>
               {s.note.homework && <p className="mt-2 text-body text-muted-foreground"><span className="font-medium text-foreground">Homework: </span>{s.note.homework}</p>}
             </div>
@@ -91,8 +91,8 @@ export function ParentSessionDrawer({ session, onClose }) {
                 <Button variant="destructive" onClick={() => setCancelling(true)}>Cancel session</Button>
               ) : (
                 <>
-                  <p className="text-body text-muted-foreground">It’s less than {settings.cancelCutoffHours} hours away, so please message Vienne to change it.</p>
-                  <Button icon={MessageSquare} onClick={() => navigate('/parent/messages')}>Message Vienne</Button>
+                  <p className="text-body text-muted-foreground">It’s less than {settings.cancelCutoffHours} hours away, so please message Mrs. Elliott to change it.</p>
+                  <Button icon={MessageSquare} onClick={() => navigate('/parent/messages')}>Message Mrs. Elliott</Button>
                 </>
               )}
             </div>

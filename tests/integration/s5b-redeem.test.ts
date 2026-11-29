@@ -10,8 +10,8 @@ import { cleanUp } from '@/lib/jobs';
 
 freshDemo();
 
-const GLOBAL = /^Too many tries right now\. Try again in an hour, or ask Vienne to check the code\.$/;
-const ACCOUNT = /^Too many tries\. Wait an hour, or ask Vienne to check the code\.$/;
+const GLOBAL = /^Too many tries right now\. Try again in an hour, or ask Mrs\. Elliott to check the code\.$/;
+const ACCOUNT = /^Too many tries\. Wait an hour, or ask Mrs\. Elliott to check the code\.$/;
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 let n = 0;

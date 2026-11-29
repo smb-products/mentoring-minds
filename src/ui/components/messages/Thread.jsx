@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { SendHorizontal } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { cn } from '../../lib/cn';
-import { fmtLongDay, fmtTime, sameDay } from '../../lib/format';
+import { TUTOR } from '@/lib/tutor';
+import { firstName, fmtLongDay, fmtTime, sameDay } from '../../lib/format';
 import { Button } from '../ui/Button';
 import { useResultToast } from '../ui/Toast';
 import { useShell } from '../shell/ShellContext';
@@ -92,7 +93,7 @@ export function Thread({ conversationId, className, header }) {
               submit();
             }
           }}
-          placeholder={user.role === 'ADMIN' ? `Message ${data.parent.name.split(' ')[0]}` : 'Message Vienne'}
+          placeholder={user.role === 'ADMIN' ? `Message ${firstName(data.parent.name)}` : `Message ${TUTOR}`}
           className="max-h-40 min-h-10 flex-1 resize-none rounded-md border border-input/70 bg-background px-3 py-2 text-field placeholder:text-subtle-foreground focus-visible:border-ring"
         />
         <Button type="submit" variant="primary" icon={SendHorizontal} disabled={sending || !body.trim()}>

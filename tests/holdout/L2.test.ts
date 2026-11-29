@@ -50,7 +50,7 @@ it('Ana, Grace and a preview parent get only the thank-you, and only Vienne read
   expect(await send('quill@example.com')).toEqual({
     ok: false,
     code: 'LIMIT',
-    error: 'You’ve sent a few requests already. Vienne will reply by email; try again later if you need to.',
+    error: 'You’ve sent a few requests already. Mrs. Elliott will reply by email; try again later if you need to.',
   });
   expect((await listForUser()).ok).toBe(false);
 

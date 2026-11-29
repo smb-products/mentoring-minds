@@ -149,7 +149,7 @@ test("nits 3–5: Today's selected day is the accent blue, Up next has no left a
     expect(await css(a, 'color')).toBe(BLUE);
     expect(await a.textContent()).toMatch(/^[A-Z]{1,2}$/);
   }
-  await expect(page.getByRole('complementary', { name: 'Main navigation' }).getByRole('button', { name: /^Account/ })).toContainText('VE');
+  await expect(page.getByRole('complementary', { name: 'Main navigation' }).getByRole('button', { name: /^Account/ })).toContainText('ME');
 
   // And on Families, where the parent avatars were navy.
   await settle(page, '/admin/families');

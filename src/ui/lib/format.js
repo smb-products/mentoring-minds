@@ -109,7 +109,12 @@ export const gradeShort = (g) => (g === 0 ? 'K' : String(g));
 export const gradeRange = (min, max) => (min === max ? gradeLabel(min) : `Grades ${gradeShort(min)}–${gradeShort(max)}`);
 
 export const fullName = (p) => `${p.firstName} ${p.lastName}`.trim();
-export const firstName = (name = '') => name.split(' ')[0];
+/** A name that starts with a title ('Mrs. Elliott') is said whole, never cut to 'Mrs.' (S37). */
+export const isTutorName = (name = '') => /^(mrs|ms|mr|miss|dr)\.?\s/i.test(name.trim());
+/** The first name a screen greets with: 'Ana' for 'Ana Gómez', but 'Mrs. Elliott' stays whole. */
+export const firstName = (name = '') => (isTutorName(name) ? name.trim() : name.split(' ')[0]);
+/** "1 day", "3 days". */
+export const daysLabel = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 /** Minutes after midnight (availability windows) as "3:00 PM". A wall-clock label, no zone involved. */
 export const minutesToLabel = (m) => {

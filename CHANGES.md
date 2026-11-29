@@ -11,6 +11,10 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Amend from #205:** S38 check 8's lead edits include the L1 and L4 holdouts as well as L3. Builders can't edit tests/holdout/, so L3's place in S38's touches is a lead's.
 - **With S37 (#204):** the same holdout lines get S37's "&" h1. Whichever PR merges second takes S38's wording (above).
 - Why: S38, a client request from Vienne. Approved by Javaris, 2026-11-29. Lead edits by Axis.
+## 2026-11-29: s7-session-guard makes its own session
+- **tests/integration/s7-session-guard.test.ts:** each test makes its own confirmed Grace session, 5 days out, instead of taking the seed's first one at least 48 hours away. Same assertions.
+  - Why: the seed books Noah on Tuesdays. From Sunday 15:00 UTC, the nearer Tuesday is under 48 hours away, so only one qualifying session is left. The second cancel test then found none (P2025) and failed every code PR's queue run until Monday.
+  - Approved by Axis (lead fix to a locked test; time-dependent, not a product change).
 
 ## 2026-11-29: P2c adds the Families phone overflow
 - **P2c, new check 3:** Vienne's Families page is one column on a phone and doesn't scroll sideways at 390px with Large text. A @phone test checks it. Why: Rigg found an 8px overflow after the P2b holdouts. It's look-only, in the admin polish ticket. Approved by Axis (OSA told, no objection).
@@ -35,6 +39,19 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **J3 amend accepted:** check 5 also allows the panel heading swap ("Ready to get started?" → "Questions? Message
   Vienne") in the L1, L3 and L4 specs, because check 3 changes that heading.
 - Why: J3 (open sign-up, approved by Javaris). Lead edits on #186, because lanes can't write holdouts. By Axis.
+## 2026-11-29: S37 lead edits on #204 ("Mrs. Elliott" in the locked specs and holdouts)
+- **Locked w* specs**, string only:
+  - w1:48 "Entered by Mrs. Elliott".
+  - w2:38 "Check it with Mrs. Elliott.".
+  - w5:84 "Mrs. Elliott will check your written answer".
+  - w6:32 "Anything Mrs. Elliott should know? (optional)".
+- **Holdouts**, string only:
+  - L1, L3, L4: the hero h1 becomes S37's "Math tutoring that closes the gap & builds real confidence.". S38 changes it again.
+  - L2 (spec and test), L3, R2, S8, S9, S10, W0, W2 (spec and test), W6: each "Vienne" a page or a refusal shows becomes "Mrs. Elliott".
+  - J2, J3, L2 and L4's form name (Zero) and P2a:109's "Noah with Mrs. Elliott" (Axis): the same rename, for holdouts that came with main.
+- Test titles, comments and test data stay. S6's negative /Vienne/ regex stays, and now guards the rename.
+- Why: S37, a client request from Vienne herself. Approved by Javaris, 2026-11-29. Lead edits by Axis.
+
 ## 2026-11-29: S37 adds "1 day" and settles the hero's buttons; new ticket P2c
 - **S37, new check 5:** the FAST countdown says "1 day", not "1 days", on parent Home and Vienne's Today. Why: OSA found it while reviewing the screenshots for #190 and #191. Approved by OSA. It's a copy fix inside S37's own copy ticket.
 - **S37 check 4:** J3's second hero button drops the price and reads "See rates", and the new line reads "Learn in person and online · $50 an hour", so $50 isn't said twice. Approved by Javaris, 2026-11-29 (via OSA).

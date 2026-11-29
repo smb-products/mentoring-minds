@@ -30,7 +30,7 @@ test('a wrong code keeps Tom locked; his code unlocks the app', async ({ page, a
   await page.goto('/parent/home');
   await page.getByLabel('Invite code').fill('MM-ZZZZ');
   await page.getByRole('button', { name: 'Unlock' }).click();
-  await expect(page.getByText('That code isn’t valid. Check it with Vienne.')).toBeVisible();
+  await expect(page.getByText('That code isn’t valid. Check it with Mrs. Elliott.')).toBeVisible();
   await expect(page.getByText('Enter your invite code')).toBeVisible();
   await expect(page.locator('body')).not.toContainText(OTHER_FAMILIES);
   expect((await db.user.findUniqueOrThrow({ where: { id: 'u_tom' } })).status).toBe('PREVIEW');

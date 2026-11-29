@@ -65,7 +65,7 @@ describe('W2: leaks and the wrong person', () => {
     await newParent('u_h1');
     await newParent('u_h2');
     as('u_h1');
-    fails(await invites.redeemInvite({ code: revoked.code }), 'INVALID_CODE', /That code isn’t valid\. Check it with Vienne\./);
+    fails(await invites.redeemInvite({ code: revoked.code }), 'INVALID_CODE', /That code isn’t valid\. Check it with Mrs\. Elliott\./);
     ok(await invites.redeemInvite({ code: made.code }));
     as('u_h2');
     fails(await invites.redeemInvite({ code: made.code }), 'INVALID_CODE');

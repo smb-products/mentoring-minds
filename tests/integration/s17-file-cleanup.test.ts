@@ -138,7 +138,7 @@ describe('uploads per parent per day', () => {
     as(parent);
     ok(await reserve()); // the last one allowed
     const count = await db.fileAsset.count();
-    fails(await reserve(), 'LIMIT', /try again tomorrow, or message Vienne/i);
+    fails(await reserve(), 'LIMIT', /try again tomorrow, or message Mrs\. Elliott/i);
     expect(await db.fileAsset.count()).toBe(count);
 
     // Another parent isn't affected.
@@ -158,7 +158,7 @@ describe('uploads per parent per day', () => {
     expect(res.status).toBe(204);
     fails(await content.finishUpload({ fileId: file.id }), 'INVALID', /isn’t a real JPG/);
     await gone(file);
-    fails(await reserve(), 'LIMIT', /try again tomorrow, or message Vienne/i);
+    fails(await reserve(), 'LIMIT', /try again tomorrow, or message Mrs\. Elliott/i);
 
     // The stand-in holds no bytes, can't be opened, and the clean-up drops it after a day.
     const standIn = await db.fileAsset.findFirstOrThrow({ where: { uploadedById: parent, filename: 'work.jpg', uploadedAt: null }, orderBy: { createdAt: 'desc' } });

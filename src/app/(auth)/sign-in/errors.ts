@@ -1,7 +1,7 @@
 /** What a parent reads when Google sign-in comes back with ?error= (Auth.js error codes). */
 const ERRORS: Record<string, string> = {
   AccessDenied: 'Google hasn’t confirmed that email address yet. Confirm it with Google, or use email and password.',
-  OAuthAccountNotLinked: 'That email already signs in another way. Use your email and password, or ask Vienne.',
+  OAuthAccountNotLinked: 'That email already signs in another way. Use your email and password, or ask Mrs. Elliott.',
   Configuration: 'Google sign-in isn’t working right now. Use your email and password, or try again later.',
 };
 

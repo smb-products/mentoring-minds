@@ -1,9 +1,9 @@
-import { greeting } from '../../lib/format';
+import { firstName, greeting } from '../../lib/format';
 import { PageHeader } from './Masthead';
 import { useShell } from './ShellContext';
 
 /** The wording in src/server/invites.ts (redeemInvite). */
-export const PAUSED_MESSAGE = 'Your account is paused. Message Vienne to turn it back on.';
+export const PAUSED_MESSAGE = 'Your account is paused. Message Mrs. Elliott to turn it back on.';
 
 /**
  * 'PREVIEW' or 'PAUSED' for a parent whose account isn't active, else null.
@@ -24,7 +24,7 @@ export function LockedPage({ title, back }) {
     <PageHeader
       back={back}
       title={title}
-      subtitle={locked === 'PAUSED' ? 'This opens again when Vienne turns your account back on.' : 'This opens once you enter the invite code from Vienne.'}
+      subtitle={locked === 'PAUSED' ? 'This opens again when Mrs. Elliott turns your account back on.' : 'This opens once you enter the invite code from Mrs. Elliott.'}
     />
   );
 }
@@ -32,7 +32,7 @@ export function LockedPage({ title, back }) {
 /** The home page's title, for a locked account too. */
 export function useGreeting() {
   const { user } = useShell();
-  return `${greeting()}, ${user.name.split(' ')[0]}`;
+  return `${greeting()}, ${firstName(user.name)}`;
 }
 
 /** Shown above every parent page while Vienne has the account paused. */

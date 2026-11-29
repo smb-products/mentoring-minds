@@ -15,7 +15,7 @@ const SERVICES: [string, string][] = [
   ['In-Home Tutoring', 'For special circumstances.'],
   ['Online Tutoring', 'For special circumstances.'],
 ];
-const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Vienne'];
+const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott'];
 
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 

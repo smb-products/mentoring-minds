@@ -61,7 +61,7 @@ const MESSAGES_PER_DAY = constant('src/server/messages.ts', 'MESSAGES_PER_DAY');
 const DAY = 86400000;
 const VIENNE = 'https://fcm.googleapis.com/fcm/send/s36-vienne';
 const TOO_MANY = 'Too many new accounts from here. Try again in an hour, or sign in if you already have one.';
-const ALREADY = /^Your children are already on your account\. Message Vienne to add another\.$/;
+const ALREADY = /^Your children are already on your account\. Message Mrs\. Elliott to add another\.$/;
 
 const form = (fields: Record<string, string>) => {
   const f = new FormData();
@@ -256,7 +256,7 @@ describe('S36 §2: wrong input and refusals store nothing', () => {
     const before = { students: await db.student.count(), alerts: await db.notification.count({ where: { type: 'FAMILY_JOINED' } }) };
     const paused = await db.user.create({ data: { email: 's36.paused@example.com', name: 'Paused Parent', role: 'PARENT', status: 'PAUSED' } });
     as(paused.id);
-    fails(await families.addMyChildren({ children: [kid()] }), 'FORBIDDEN', /^Your account is paused\. Message Vienne to turn it back on\.$/);
+    fails(await families.addMyChildren({ children: [kid()] }), 'FORBIDDEN', /^Your account is paused\. Message Mrs\. Elliott to turn it back on\.$/);
     as(null);
     fails(await families.addMyChildren({ children: [kid()] }), 'UNAUTHENTICATED');
     as('u_admin');
@@ -393,7 +393,7 @@ describe('S36 §3: waiting session requests', () => {
     const [a, b] = await slots();
     ok(await scheduling.requestSession({ studentId: child.id, mode: 'VIDEO', startsAt: a.startsAt, durationMin: 45 }));
     const before = await db.session.count({ where: { studentId: child.id } });
-    fails(await scheduling.requestSession({ studentId: child.id, mode: 'VIDEO', startsAt: b.startsAt, durationMin: 45 }), 'LIMIT', /^You have 5 requests waiting for Vienne\. Wait for her answer, or message her\.$/);
+    fails(await scheduling.requestSession({ studentId: child.id, mode: 'VIDEO', startsAt: b.startsAt, durationMin: 45 }), 'LIMIT', /^You have 5 requests waiting for Mrs\. Elliott\. Wait for her answer, or message her\.$/);
     expect(await db.session.count({ where: { studentId: child.id } })).toBe(before);
   });
 
@@ -427,7 +427,7 @@ describe('S36 §3: messages per day', () => {
     await past(parent.id, thread.id, 10, DAY + 60000);
     await past(parent.id, thread.id, MESSAGES_PER_DAY - 1);
     ok(await messages.sendMessage({ body: 'The last one today' }));
-    fails(await messages.sendMessage({ body: 'One more' }), 'LIMIT', /^That’s a lot of messages today\. Vienne will read them; try again tomorrow\.$/);
+    fails(await messages.sendMessage({ body: 'One more' }), 'LIMIT', /^That’s a lot of messages today\. Mrs\. Elliott will read them; try again tomorrow\.$/);
     expect(await db.message.count({ where: { body: 'One more' } })).toBe(0);
 
     as('u_admin');

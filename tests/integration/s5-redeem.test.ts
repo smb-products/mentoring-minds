@@ -9,7 +9,7 @@ import * as invites from '@/server/invites';
 
 freshDemo();
 
-const GLOBAL = /^Too many tries right now\. Try again in an hour, or ask Vienne to check the code\.$/;
+const GLOBAL = /^Too many tries right now\. Try again in an hour, or ask Mrs\. Elliott to check the code\.$/;
 const HOUR = 60 * 60 * 1000;
 let n = 0;
 const guesser = async () => db.user.create({ data: { email: `s5.guesser.${(n += 1)}@example.com`, name: `Guesser ${n}`, status: 'PREVIEW' } });

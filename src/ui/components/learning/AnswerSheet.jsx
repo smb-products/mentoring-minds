@@ -203,7 +203,7 @@ export function AnswerSheet({ submission, onClose }) {
                     <label className={cn('flex h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-input bg-card text-center hover:bg-accent', uploading && 'opacity-60')}>
                       <Camera size={30} strokeWidth={1.75} className="text-brand" aria-hidden />
                       <span className="text-title">{uploading ? 'Sending…' : 'Take a photo'}</span>
-                      <span className="text-small text-muted-foreground">Vienne will check this one herself.</span>
+                      <span className="text-small text-muted-foreground">Mrs. Elliott will check this one herself.</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -276,11 +276,11 @@ function Results({ result, slots, onClose }) {
           </div>
           <h2 tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })} className="mt-5 text-page outline-none">{lines[stars]}</h2>
           <p className="tabular mt-1 text-title text-muted-foreground">{right} of {auto.length} right</p>
-          {waiting && <p className="mt-2 inline-flex items-center gap-2 rounded-md bg-warning-soft px-3 py-1 text-body font-medium text-warning-soft-foreground"><Clock size={15} strokeWidth={1.75} aria-hidden />Vienne will check your written {slots.filter((s) => s.format === 'OPEN').length === 1 ? 'answer' : 'answers'}</p>}
+          {waiting && <p className="mt-2 inline-flex items-center gap-2 rounded-md bg-warning-soft px-3 py-1 text-body font-medium text-warning-soft-foreground"><Clock size={15} strokeWidth={1.75} aria-hidden />Mrs. Elliott will check your written {slots.filter((s) => s.format === 'OPEN').length === 1 ? 'answer' : 'answers'}</p>}
           <ol className="mt-8 grid grid-cols-5 gap-2 @xl/app:grid-cols-8" aria-label="Your answers">
             {result.answers.map((x) => (
               <li key={x.number} className={cn('tabular grid h-12 place-items-center rounded-md text-body font-semibold', x.correct === true ? 'bg-good-soft text-good-soft-foreground' : x.correct === false ? 'bg-critical-soft text-critical-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground')}>
-                <span>{x.number}<span className="sr-only">{x.correct === true ? ', right' : x.correct === false ? ', try again' : ', Vienne will check'}</span></span>
+                <span>{x.number}<span className="sr-only">{x.correct === true ? ', right' : x.correct === false ? ', try again' : ', Mrs. Elliott will check'}</span></span>
               </li>
             ))}
           </ol>
@@ -291,7 +291,7 @@ function Results({ result, slots, onClose }) {
               ) : (
                 <>Try the <span className="font-semibold text-foreground">red ones</span> again in your book.</>
               )}{' '}
-              They’re on your redo list, and Vienne will go over them with you.
+              They’re on your redo list, and Mrs. Elliott will go over them with you.
             </p>
           )}
         </div>

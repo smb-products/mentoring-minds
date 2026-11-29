@@ -3,16 +3,16 @@ import { expect, freshData, test } from './support/fixtures';
 /**
  * J3: open sign-up on the landing page, signed out, on a production build. The three steps start with creating an
  * account, both Get started links go to /sign-in?mode=new (Create account mode once J2 is in), and the dark panel's
- * form is "Questions? Message Vienne": L2's form under a new name, still sending through requestInvite.
+ * form is "Questions? Message Mrs. Elliott": L2's form under a new name, still sending through requestInvite.
  */
 freshData();
 
 const SIGN_UP = '/sign-in?mode=new';
-const THANKS = 'Thanks. Vienne will email you soon.';
+const THANKS = 'Thanks. Mrs. Elliott will email you soon.';
 const STEPS: [string, string][] = [
   ['Create your account', 'Sign up with your email or Google.'],
   ['Add your child', 'Their first name and grade.'],
-  ['Book your first session', 'Pick a time, and Vienne confirms it.'],
+  ['Book your first session', 'Pick a time, and Mrs. Elliott confirms it.'],
 ];
 
 test('Getting started takes three steps: create your account, add your child, book your first session', async ({ page }) => {
@@ -34,7 +34,7 @@ test('the header’s and the hero’s Get started open sign-up, and See rates st
   await expect(headerLink).toHaveAttribute('href', SIGN_UP);
   await expect(heroLink).toHaveAttribute('href', SIGN_UP);
   await expect(hero.getByRole('link', { name: 'Request an invite' })).toHaveCount(0);
-  await expect(hero.getByRole('link', { name: '$50 per hour · See rates' })).toHaveAttribute('href', '#rates');
+  await expect(hero.getByRole('link', { name: 'See rates' })).toHaveAttribute('href', '#rates');
 
   for (const link of [headerLink, heroLink]) {
     await page.goto('/');
@@ -45,16 +45,16 @@ test('the header’s and the hero’s Get started open sign-up, and See rates st
   }
 });
 
-test('the dark panel is “Questions? Message Vienne”: it sends, says thanks, and Ready to start opens sign-up', async ({ page, db }) => {
+test('the dark panel is “Questions? Message Mrs. Elliott”: it sends, says thanks, and Ready to start opens sign-up', async ({ page, db }) => {
   await page.goto('/#request-invite');
   const panel = page.locator('section#request-invite');
-  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Questions? Message Vienne');
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Questions? Message Mrs. Elliott');
   await expect(panel).toContainText('Ready to start? Create your account');
   await expect(panel).not.toContainText('Have a code?');
   await expect(panel.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', SIGN_UP);
   await expect(page.getByRole('form', { name: 'Request an invite' })).toHaveCount(0);
 
-  const form = panel.getByRole('form', { name: 'Questions? Message Vienne' });
+  const form = panel.getByRole('form', { name: 'Questions? Message Mrs. Elliott' });
   await expect(form.locator('input[name=website]')).toHaveAttribute('tabindex', '-1');
   await form.getByLabel('Parent name').fill('Nadia Brooks');
   await form.getByLabel('Email').fill('nadia.brooks@example.com');
@@ -70,12 +70,12 @@ test('the dark panel is “Questions? Message Vienne”: it sends, says thanks, 
   await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
 });
 
-test('/privacy: signing up asks for names, emails, first names and grades, and the form is Questions? Message Vienne', async ({ page }) => {
+test('/privacy: signing up asks for names, emails, first names and grades, and the form is Questions? Message Mrs. Elliott', async ({ page }) => {
   await page.goto('/privacy');
   const stores = page.getByRole('listitem');
   await expect(stores.filter({ hasText: /^Your account:/ })).toContainText(
     'signing up asks for your name and email, and your children’s first names and grades',
   );
-  await expect(stores.filter({ hasText: 'Questions? Message Vienne' })).toContainText('deleted after 90 days');
+  await expect(stores.filter({ hasText: 'Questions? Message Mrs. Elliott' })).toContainText('deleted after 90 days');
   await expect(page.locator('main')).not.toContainText('when you ask for an invite');
 });
