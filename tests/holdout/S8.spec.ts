@@ -17,7 +17,7 @@ async function openBell(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Notifications' })).toBeVisible();
 }
 
-const PAUSED = 'Your account is paused. Message Vienne to turn it back on.';
+const PAUSED = 'Your account is paused. Message Mrs. Elliott to turn it back on.';
 const LINK = 'https://meet.example.com/holdout-s8-room';
 const NOTE = 'HOLDOUT-S8-ADMIN-NOTE';
 const CHILDREN = /Mateo|Lucia|Noah|Sofia|Jordan/;

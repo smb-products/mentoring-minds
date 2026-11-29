@@ -35,7 +35,7 @@ test('Vienne invites a family; the new parent signs up, enters the code, and the
 
   await rosa.page.getByLabel('Invite code').fill('MM-0000');
   await rosa.page.getByRole('button', { name: 'Unlock' }).click();
-  await expect(rosa.page.getByText('That code isn’t valid. Check it with Vienne.')).toBeVisible();
+  await expect(rosa.page.getByText('That code isn’t valid. Check it with Mrs. Elliott.')).toBeVisible();
 
   await rosa.page.getByLabel('Invite code').fill(code);
   await rosa.page.getByRole('button', { name: 'Unlock' }).click();
