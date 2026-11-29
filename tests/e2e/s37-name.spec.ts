@@ -51,8 +51,8 @@ test.describe('signed out', () => {
     await expect(h1).toHaveText(HERO);
     const mark = h1.locator('[data-highlight]');
     await expect(mark).toHaveText('real confidence');
-    // The full stop is outside the highlight.
-    expect(await h1.evaluate((el) => el.textContent!.trim().endsWith('confidence.'))).toBe(true);
+    // S38: no full stop after the highlight.
+    expect(await h1.evaluate((el) => el.textContent!.trim().endsWith('confidence'))).toBe(true);
     expect(await mark.evaluate((el) => el.textContent!.includes('.'))).toBe(false);
 
     // J3's first button (main): Get started opens account creation.

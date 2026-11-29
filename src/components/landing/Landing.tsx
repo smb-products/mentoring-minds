@@ -169,7 +169,6 @@ export function Landing() {
               <span data-highlight className="px-1" style={HIGHLIGHT}>
                 real confidence
               </span>
-              .
             </h1>
             <p className="mx-auto mt-[22px] max-w-[600px] text-[19px] text-landing-muted">
               One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.
