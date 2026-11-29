@@ -1864,6 +1864,28 @@
       ]
     },
     {
+      "id": "P2c",
+      "title": "Admin Assignments list: the Done column's initials read clearly in dark",
+      "spec": "tests/e2e/p2c-done-column.spec.ts (new)",
+      "deps": [
+        "P2b"
+      ],
+      "touches": [
+        "src/ui/pages/admin/AssignmentsPage.jsx",
+        "tests/e2e/p2c-done-column.spec.ts",
+        "plan/reports/P2c.md"
+      ],
+      "checks": [
+        "On Vienne's Assignments page (src/ui/pages/admin/AssignmentsPage.jsx, 'All' tab), the Done column's avatars no longer overlap (no negative spacing), so each child's initials read on their own, in light and dark.",
+        "A child who hasn't finished is shown without opacity on the whole avatar: use a muted style whose initials keep at least 4.5:1 contrast against the card, in light and dark (P1's tokens, no new colors). Finished children stay as they are. The 'n/m' count and every other column stay.",
+        "Tests: tests/e2e/p2c-done-column.spec.ts, on a production build in dark mode, opens Assignments as Vienne with an assignment that has a finished and an unfinished child. It checks the two avatars' boxes don't overlap, and that the unfinished avatar's initials have at least 4.5:1 contrast against the card (computed colors, no opacity under 1). The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did."
+      ],
+      "hints": [
+        "OSA's nit from #191's screenshots (2026-11-29). Only the look changes: layout, wording and every label a test reads stay (AGENTS.md rule 10)."
+      ]
+    },
+    {
       "id": "S36",
       "title": "Open sign-up (server): addMyChildren, FAMILY_JOINED, sign-up and family limits (the ACTIVE switch is J2's)",
       "spec": "plan/specs/S36.md; tests/integration/s36-open-signup.test.ts (new)",
@@ -1980,13 +2002,7 @@
       "id": "S37",
       "title": "Copy: families see 'Mrs. Elliott', never 'Vienne'; the landing hero's new headline and its in-person, online and $50 line",
       "spec": "tests/e2e/s37-name.spec.ts (new)",
-      "deps": [
-        "J2",
-        "J3",
-        "P1",
-        "P2a",
-        "P2b"
-      ],
+      "deps": [],
       "touches": [
         "src/components/landing/",
         "src/components/auth/",
@@ -2018,13 +2034,13 @@
         "Every text a family can see says 'Mrs. Elliott' where it said 'Vienne' or 'Vienne Elliott', and never her first name. That covers the landing page, privacy, sign-in and sign-up (and the Add your child step), the parent app (pages, drawers, the locked and paused views, the Wordmark's 'with Vienne Elliott'), the page title and the app manifest, and the server text families get: errors and refusals (invites, families, scheduling, messages, guards, file routes), notification titles and bodies (alerts and push), and email if any is sent. A possessive becomes 'Mrs. Elliott’s'. Keep the rest of each sentence as it is, with 'she' and 'her' unchanged. Vienne's own admin screens and text only she sees (src/ui/pages/admin, admin alerts such as 'New family joined', 'Vienne’s own account can’t be deleted') may stay. Comments and docs stay.",
         "Names in data: prisma/seed.ts's default admin name (ADMIN_NAME unset) becomes 'Mrs. Elliott', and prisma/demo/seed.js's admin user u_admin becomes 'Mrs. Elliott'. In the demo seed's family-facing text, 'Vienne' becomes 'Mrs. Elliott' too: the parents' messages ('Hi Mrs. Elliott!'), the notifications and the studio location's name ('Mrs. Elliott’s Studio'). Ids, emails and phones stay. The production admin already exists with that name (OSA, 2026-11-29); no migration and no production data change.",
         "Landing hero: the h1 reads 'Math tutoring that closes the gap & builds real confidence.' with the highlight (data-highlight) still on 'real confidence' and the full stop outside it. id='hero-title' stays.",
-        "Landing hero: at the bottom of the hero, below its buttons, a line reads 'Learn in person and online' and '$50 an hour' (one line on desktop, which may wrap on a phone, with no sideways scroll at 390px). The hero's buttons stay as J3 left them. The Rates section stays as it is.",
+        "Landing hero: J3's buttons stay, but the second one drops the price and reads 'See rates' (still linking to #rates), so $50 isn't said twice. Below the buttons, at the bottom of the hero, one line reads 'Learn in person and online · $50 an hour'. It's one line on desktop and may wrap on a phone, with no sideways scroll at 390px. The Rates section stays as it is. Locked tests that read '$50 per hour · See rates' are check 7's string-only edit.",
         "The FAST countdown says '1 day', not '1 days', when daysUntil is 1, on parent Home (src/ui/pages/parent/HomePage.jsx) and on Vienne's Today (src/ui/pages/admin/TodayPage.jsx). Every other count keeps 'N days'. The S37 browser spec checks the parent's card with a FAST window one day away. OSA's nit from #190.",
-        "Tests: tests/e2e/s37-name.spec.ts, on a production build, walks the landing page, /privacy, /sign-in and /sign-in?mode=new signed out, and Home, Sessions, Messages, Learning and Progress signed in as a demo parent, plus a session the parent requested being confirmed and the parent's alert for it. It asserts that no page or alert contains 'Vienne', and that 'Mrs. Elliott' appears. It checks the h1 text and the highlight, and the 'Learn in person and online' and '$50 an hour' line in the hero. A @phone test checks no sideways scroll. An integration test calls the parent-facing refusals in src/server (a wrong invite code, a paused account, a past-cutoff cancel, too many requests) and checks that no message contains 'Vienne'. A unit test (tests/s37-name.test.ts) reads every file under src/server, src/lib, src/app, src/components and src/ui except src/ui/pages/admin and the admin-only lines it lists by name, and fails on 'Vienne' outside comments. The whole browser suite and npm test pass.",
+        "Tests: tests/e2e/s37-name.spec.ts, on a production build, walks the landing page, /privacy, /sign-in and /sign-in?mode=new signed out, then signs up a new parent with no children and reads whatever comes before the app (the Add your child step once J2 is on main), and Home, Sessions, Messages, Learning and Progress signed in as a demo parent, plus a session the parent requested being confirmed and the parent's alert for it. It asserts that no page, step or alert contains 'Vienne' (the whole visible text of each, not named strings, so text J2 and J3 add is caught too), and that 'Mrs. Elliott' appears. It checks the h1 text and the highlight, the 'Learn in person and online · $50 an hour' line in the hero, and the 'See rates' button. A @phone test checks no sideways scroll. An integration test calls the parent-facing refusals in src/server (a wrong invite code, a paused account, a past-cutoff cancel, too many requests) and checks that no message contains 'Vienne'. A unit test (tests/s37-name.test.ts) reads every file under src/server, src/lib, src/app, src/components and src/ui except src/ui/pages/admin and the admin-only lines it lists by name, and fails on 'Vienne' outside comments. The whole browser suite and npm test pass.",
         "Lead-authorized edit, and only this one: in tests outside tests/holdout and plan/holdouts (including tests/e2e/auth.spec.ts and the w* specs), a string a test reads that this ticket renamed changes to the new text, and nothing else in that test changes. List every such edit in the report (file:line, old → new). Holdouts that fail are listed in the report for a lead to edit, and the run ends status: blocked with 'waiting for holdout lead edits' if any do."
       ],
       "hints": [
-        "Javaris decided 2026-11-29 (via OSA). It's a client request from Vienne herself, so use her wording exactly. It runs after J2 and J3 merge because both rewrite the sign-in and landing copy, and after P1, P2a and P2b, whose PRs (in review, waiting on screenshots) touch the same screens and r3-design.test.ts.",
+        "Javaris decided 2026-11-29 (via OSA). It's a client request from Vienne herself, so use her wording exactly. Javaris set it ready at once with no deps: build against today's main. J2 (#194), J3 (#186), P1, P2a and P2b may land while it runs, and the lane's heal merges main in. Rename any 'Vienne' they bring before the run ends. The spec and tests/s37-name.test.ts then catch any that land after, in the queue.",
         "Held for Zero: the server text is in src/server and src/lib, and the demo seed is in prisma/.",
         "Zero's suggestion: one constant, TUTOR = 'Mrs. Elliott', in a plain src/lib module (no 'server-only'), so server text and the UI share it. Zero's inventory: about 29 family-facing server strings on main, in assignments, reports, scheduling, invites, families, requests, messages, content, guards, fast, and sign-in errors.ts and actions.ts. families.ts's 'Vienne’s own account' refusal is admin-only and stays.",
         "`grep -rn Vienne src prisma/demo prisma/seed.ts` finds them. Most mentions are comments or admin-only, which stay.",

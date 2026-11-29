@@ -3,8 +3,11 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
-## 2026-11-29: S37 adds "1 day"
-- **S37, new check 5:** the FAST countdown says "1 day", not "1 days", on parent Home and Vienne's Today. Why: OSA found it while reviewing #190's screenshots. Approved by OSA. It's a copy fix inside S37's own copy ticket.
+## 2026-11-29: S37 adds "1 day" and settles the hero's buttons; new ticket P2c
+- **S37, new check 5:** the FAST countdown says "1 day", not "1 days", on parent Home and Vienne's Today. Why: OSA found it while reviewing the screenshots for #190 and #191. Approved by OSA. It's a copy fix inside S37's own copy ticket.
+- **S37 check 4:** J3's second hero button drops the price and reads "See rates", and the new line reads "Learn in person and online · $50 an hour", so $50 isn't said twice. Approved by Javaris, 2026-11-29 (via OSA).
+- **S37 deps dropped (J2, J3, P1, P2a, P2b):** it's ready now and builds against today's main. Its spec reads each page's whole visible text, the Add your child step included, so a "Vienne" that J2 or J3 brings fails it. Approved by Javaris, 2026-11-29 (via OSA).
+- **New ticket P2c:** in dark, the admin Assignments list's Done column avatars stop overlapping, and unfinished ones keep 4.5:1 contrast instead of 45% opacity. Look only. Why: OSA's nit from #191's screenshots. Approved by OSA.
 
 ## 2026-11-29: S37 (families see "Mrs. Elliott"; new landing hero copy)
 - **New ticket S37:**
