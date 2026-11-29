@@ -3,6 +3,9 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: P2c adds the Families phone overflow
+- **P2c, new check 3:** Vienne's Families page is one column on a phone and doesn't scroll sideways at 390px with Large text. A @phone test checks it. Why: Rigg found an 8px overflow after the P2b holdouts. It's look-only, in the admin polish ticket. Approved by Axis (OSA told, no objection).
+
 ## 2026-11-29: S38 (Vienne's landing copy)
 - **New ticket S38:** six copy changes on the landing page, in Vienne's exact wording:
   - Services title: "Ways to learn with confidence".
