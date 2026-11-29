@@ -8,14 +8,14 @@ import { expect, freshData, test } from './support/fixtures';
 freshData();
 
 // Landing C (L4) replaced the hero, the section titles and the gray band; L4's report lists each change.
-const HERO = 'Math tutoring that closes the gap & builds real confidence.';
+const HERO = 'Math tutoring that closes the gap and builds real confidence';
 const SERVICES: [string, string][] = [
   ['1-on-1 Tutoring', 'Individual support for students who need extra help in a subject.'],
   ['Small Groups', 'Students practice and learn alongside their peers.'],
   ['In-Home Tutoring', 'For special circumstances.'],
   ['Online Tutoring', 'For special circumstances.'],
 ];
-const SECTIONS = ['Ways to learn with Mrs. Elliott', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott'];
+const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott'];
 
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -46,7 +46,7 @@ test.describe('signed out', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(SECTIONS);
 
-    const services = page.getByRole('region', { name: 'Ways to learn with Mrs. Elliott' });
+    const services = page.getByRole('region', { name: 'Ways to learn with confidence' });
     await expect(services.getByRole('heading', { level: 3 })).toHaveText(SERVICES.map(([name]) => name));
     for (const [name, line] of SERVICES) await expect(services.getByRole('listitem').filter({ hasText: name })).toContainText(line);
 

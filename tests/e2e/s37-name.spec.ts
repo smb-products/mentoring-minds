@@ -13,7 +13,7 @@ requires('families', 'invites', 'scheduling', 'dashboard', 'notifications', 'mes
 // Built from parts so this file doesn't name what it looks for (tests/s37-name.test.ts).
 const FIRST = ['Vie', 'nne'].join('');
 const TUTOR = 'Mrs. Elliott';
-const HERO = 'Math tutoring that closes the gap & builds real confidence.';
+const HERO = 'Math tutoring that closes the gap and builds real confidence'; // S38's wording (lead edit)
 const LINE = 'Learn in person and online · $50 an hour';
 
 /** The page's whole visible text, once nothing is loading. */
@@ -51,8 +51,8 @@ test.describe('signed out', () => {
     await expect(h1).toHaveText(HERO);
     const mark = h1.locator('[data-highlight]');
     await expect(mark).toHaveText('real confidence');
-    // The full stop is outside the highlight.
-    expect(await h1.evaluate((el) => el.textContent!.trim().endsWith('confidence.'))).toBe(true);
+    // S38: no full stop after the highlight.
+    expect(await h1.evaluate((el) => el.textContent!.trim().endsWith('confidence'))).toBe(true);
     expect(await mark.evaluate((el) => el.textContent!.includes('.'))).toBe(false);
 
     // J3's first button (main): Get started opens account creation.
