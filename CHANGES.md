@@ -3,6 +3,11 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: s7-session-guard makes its own session
+- **tests/integration/s7-session-guard.test.ts:** each test makes its own confirmed Grace session, 5 days out, instead of taking the seed's first one at least 48 hours away. Same assertions.
+  - Why: the seed books Noah on Tuesdays. From Sunday 15:00 UTC, the nearer Tuesday is under 48 hours away, so only one qualifying session is left. The second cancel test then found none (P2025) and failed every code PR's queue run until Monday.
+  - Approved by Axis (lead fix to a locked test; time-dependent, not a product change).
+
 ## 2026-11-29: P2c adds the Families phone overflow
 - **P2c, new check 3:** Vienne's Families page is one column on a phone and doesn't scroll sideways at 390px with Large text. A @phone test checks it. Why: Rigg found an 8px overflow after the P2b holdouts. It's look-only, in the admin polish ticket. Approved by Axis (OSA told, no objection).
 
