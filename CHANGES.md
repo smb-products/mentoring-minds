@@ -15,6 +15,14 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Test edits for S38:** in locked tests outside the holdouts, only the strings it renames change. The L3 holdout is a lead edit. Lead-authorized by Axis.
 - **Not folded into S37:** S37's lane had already claimed its checks, so S38 follows it. It's ready the moment S37 merges.
 
+## 2026-11-27: L2, L3, L4 holdouts follow J3's landing words
+
+- **tests/holdout/L2.spec.ts, L4.spec.ts:** the form is "Questions? Message Vienne" and its button is "Send message".
+- **tests/holdout/L3.spec.ts:** the hero's "Get started" goes to `/sign-in?mode=new`, then the test returns to `/`
+  for Sign in. That replaces the old "Request an invite" link that scrolled to the form.
+- **J3 amend accepted:** check 5 also allows the panel heading swap ("Ready to get started?" → "Questions? Message
+  Vienne") in the L1, L3 and L4 specs, because check 3 changes that heading.
+- Why: J3 (open sign-up, approved by Javaris). Lead edits on #186, because lanes can't write holdouts. By Axis.
 ## 2026-11-29: S37 adds "1 day" and settles the hero's buttons; new ticket P2c
 - **S37, new check 5:** the FAST countdown says "1 day", not "1 days", on parent Home and Vienne's Today. Why: OSA found it while reviewing the screenshots for #190 and #191. Approved by OSA. It's a copy fix inside S37's own copy ticket.
 - **S37 check 4:** J3's second hero button drops the price and reads "See rates", and the new line reads "Learn in person and online · $50 an hour", so $50 isn't said twice. Approved by Javaris, 2026-11-29 (via OSA).
