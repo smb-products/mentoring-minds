@@ -13,7 +13,7 @@ requires('families', 'invites', 'scheduling', 'dashboard', 'notifications', 'mes
 // Built from parts so this file doesn't name what it looks for (tests/s37-name.test.ts).
 const FIRST = ['Vie', 'nne'].join('');
 const TUTOR = 'Mrs. Elliott';
-const HERO = 'Math tutoring that closes the gap & builds real confidence.';
+const HERO = 'Math tutoring that closes the gap and builds real confidence'; // S38's wording (lead edit)
 const LINE = 'Learn in person and online · $50 an hour';
 
 /** The page's whole visible text, once nothing is loading. */
