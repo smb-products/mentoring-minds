@@ -3,6 +3,15 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: S38 lead edits on #205 (L1, L3, L4 holdouts)
+- **Holdouts**, string only:
+  - L1:68, L3:12, L4:10: the hero h1 becomes "Math tutoring that closes the gap and builds real confidence".
+  - L3:29: the subhead becomes "One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.".
+  - L3:49: the page still names her, now as "Mrs. Elliott" (the sample card), not "Vienne Elliott".
+- **Amend from #205:** S38 check 8's lead edits include the L1 and L4 holdouts as well as L3. Builders can't edit tests/holdout/, so L3's place in S38's touches is a lead's.
+- **With S37 (#204):** the same holdout lines get S37's "&" h1. Whichever PR merges second takes S38's wording (above).
+- Why: S38, a client request from Vienne. Approved by Javaris, 2026-11-29. Lead edits by Axis.
+
 ## 2026-11-29: P2c adds the Families phone overflow
 - **P2c, new check 3:** Vienne's Families page is one column on a phone and doesn't scroll sideways at 390px with Large text. A @phone test checks it. Why: Rigg found an 8px overflow after the P2b holdouts. It's look-only, in the admin polish ticket. Approved by Axis (OSA told, no objection).
 
