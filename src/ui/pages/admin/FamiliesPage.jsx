@@ -72,7 +72,7 @@ export default function FamiliesPage() {
             </Empty>
           </Section>
         ) : (
-          <div className="grid gap-4 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3">
             {shown.map((f) => (
               <div key={f.id} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpenFamily(f.id)} onClick={() => setOpenFamily(f.id)} className="group flex cursor-pointer flex-col rounded-lg border border-border bg-card text-left shadow-card transition-colors hover:border-input">
                 <div className="flex items-start gap-3 px-4 pb-3 pt-4">
