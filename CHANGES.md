@@ -3,6 +3,9 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: S37 adds "1 day"
+- **S37, new check 5:** the FAST countdown says "1 day", not "1 days", on parent Home and Vienne's Today. Why: OSA found it while reviewing #190's screenshots. Approved by OSA. It's a copy fix inside S37's own copy ticket.
+
 ## 2026-11-29: S37 (families see "Mrs. Elliott"; new landing hero copy)
 - **New ticket S37:**
   - Every family-facing "Vienne" or "Vienne Elliott" becomes "Mrs. Elliott": the landing page, sign-in and sign-up, the parent app, and the server text families get. Vienne's own admin screens may stay.
