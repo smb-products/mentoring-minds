@@ -2057,9 +2057,7 @@
       "id": "S38",
       "title": "Landing copy from Vienne's marked-up screenshots: services title, hero h1 and subhead, payment methods, the request line, the sample card",
       "spec": "tests/e2e/s38-landing-copy.spec.ts (new)",
-      "deps": [
-        "S37"
-      ],
+      "deps": [],
       "touches": [
         "src/components/landing/",
         "tests/e2e/",
@@ -2079,7 +2077,7 @@
       ],
       "hints": [
         "A client request from Vienne herself (marked-up landing screenshots via Javaris, 2026-11-29): her wording exactly.",
-        "After S37, because it edits the same lines in src/components/landing/Landing.tsx.",
+        "Built in parallel with S37 (Javaris, 2026-11-29: hurry). They overlap on Landing.tsx's hero h1 and subhead lines. Whichever PR merges second takes S38's wording there, and a lead fixes that conflict. S37's 'no Vienne' spec covers the rest. Its touches overlap S37's, so a lane can't claim it: it's reserved for a lane with `lane.py --feature S38`.",
         "Today's lines in Landing.tsx: 'From Vienne' (the sample card), the h1, the subhead, 'Ways to learn with Vienne', 'Ways to pay' (heading and aria-label) and 'Send a request and Vienne will reply personally.'"
       ]
     }
