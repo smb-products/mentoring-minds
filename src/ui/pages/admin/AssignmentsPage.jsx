@@ -5,6 +5,7 @@ import { ClipboardCheck, Plus } from 'lucide-react';
 import { api, useQuery } from '../../api';
 import { Button } from '../../components/ui/Button';
 import { Avatar, Empty, Figures, PageHeader, Row, Section } from '../../components/ui/Display';
+import { initials } from '../../components/ui/initials';
 import { cn } from '../../lib/cn';
 import { fmtAgo, fmtDue, fullName, gradeLabel } from '../../lib/format';
 import { useRouter } from '../../lib/router';
@@ -78,10 +79,17 @@ export default function AssignmentsPage() {
                     <span className="text-small text-muted-foreground">{KIND[a.kind]}{a.kind === 'BOOK' && `, ${a.questionCount} Qs`}</span>
                     <span className={cn('text-small', late ? 'font-medium text-serious' : 'text-muted-foreground')}>{fmtDue(a.dueAt)}</span>
                     <span className="flex items-center gap-2.5">
-                      <span className="flex -space-x-1.5" aria-hidden>
-                        {a.submissions.slice(0, 4).map((sb) => (
-                          <Avatar key={sb.id} name={fullName(sb.student)} tone={sb.student.avatarColor} size="xs" className={cn('ring-2 ring-card', !['SUBMITTED', 'GRADED'].includes(sb.status) && 'opacity-45')} />
-                        ))}
+                      <span className="flex gap-1" aria-hidden>
+                        {a.submissions.slice(0, 4).map((sb) =>
+                          ['SUBMITTED', 'GRADED'].includes(sb.status) ? (
+                            <Avatar key={sb.id} name={fullName(sb.student)} tone={sb.student.avatarColor} size="xs" className="ring-2 ring-card" />
+                          ) : (
+                            // Not finished yet: muted with a dashed edge. No opacity, so the initials keep their contrast.
+                            <span key={sb.id} data-pending className="grid size-6 shrink-0 place-items-center rounded-full border border-dashed border-input bg-muted text-caption font-semibold leading-none text-muted-foreground">
+                              {initials(fullName(sb.student))}
+                            </span>
+                          ),
+                        )}
                       </span>
                       <span className="tabular text-small font-medium">{a.counts.done}/{a.counts.assigned}</span>
                     </span>

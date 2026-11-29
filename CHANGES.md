@@ -3,6 +3,12 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: P2c lead edit (r3-design follows P2c)
+- **tests/r3-design.test.ts:**
+  - The families grid it pins now reads `grid grid-cols-1 gap-4 …`.
+  - The rounded-full allowlist adds the Done column's not-finished initials (`data-pending`), which are an avatar.
+  - Why: P2c check 3 (one column on a phone) and check 2 (no opacity on unfinished avatars). Density and corners are otherwise unchanged. Lead edit by Axis.
+
 ## 2026-11-29: S38 lead edits on #205 (L1, L3, L4 holdouts)
 - **Holdouts**, string only:
   - L1:68, L3:12, L4:10: the hero h1 becomes "Math tutoring that closes the gap and builds real confidence".
