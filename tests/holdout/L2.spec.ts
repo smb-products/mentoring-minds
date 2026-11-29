@@ -10,7 +10,7 @@ import { openAlerts } from '../e2e/support/ui';
 freshData();
 test.describe.configure({ mode: 'serial' });
 
-const THANKS = 'Thanks. Vienne will email you soon.';
+const THANKS = 'Thanks. Mrs. Elliott will email you soon.';
 const EMAIL = 'rosa.delgado@example.com';
 const form = (page: Page) => page.getByRole('form', { name: 'Request an invite' });
 

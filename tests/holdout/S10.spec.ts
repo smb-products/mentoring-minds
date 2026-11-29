@@ -9,8 +9,8 @@ import { main } from '../e2e/support/ui';
 freshData();
 test.describe.configure({ timeout: 90_000 });
 
-const PAUSED = 'Your account is paused. Message Vienne to turn it back on.';
-const LOCKED = 'This opens again when Vienne turns your account back on.';
+const PAUSED = 'Your account is paused. Message Mrs. Elliott to turn it back on.';
+const LOCKED = 'This opens again when Mrs. Elliott turns your account back on.';
 const LINK = 'https://meet.example.com/holdout-s10-room';
 const NOTE = 'HOLDOUT-S10-ADMIN-NOTE';
 
