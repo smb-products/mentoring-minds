@@ -3,6 +3,12 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: P2c lead edit (r3-design follows P2c)
+- **tests/r3-design.test.ts:**
+  - The families grid it pins now reads `grid grid-cols-1 gap-4 …`.
+  - The rounded-full allowlist adds the Done column's not-finished initials (`data-pending`), which are an avatar.
+  - Why: P2c check 3 (one column on a phone) and check 2 (no opacity on unfinished avatars). Density and corners are otherwise unchanged. Lead edit by Axis.
+
 ## 2026-11-29: s7-session-guard makes its own session
 - **tests/integration/s7-session-guard.test.ts:** each test makes its own confirmed Grace session, 5 days out, instead of taking the seed's first one at least 48 hours away. Same assertions.
   - Why: the seed books Noah on Tuesdays. From Sunday 15:00 UTC, the nearer Tuesday is under 48 hours away, so only one qualifying session is left. The second cancel test then found none (P2025) and failed every code PR's queue run until Monday.
