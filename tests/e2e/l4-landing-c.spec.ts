@@ -10,9 +10,9 @@ import { expect, freshData, test } from './support/fixtures';
  */
 freshData();
 
-const HEADLINE = 'Math tutoring that builds real confidence';
-const SUBHEAD = 'One-on-one and small-group sessions with Vienne Elliott, with F.A.S.T. test prep for Florida students.';
-const SECTIONS = ['Ways to learn with Vienne', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Vienne'];
+const HEADLINE = 'Math tutoring that closes the gap and builds real confidence';
+const SUBHEAD = 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.';
+const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Vienne'];
 const TRUST = ['Grades K–6', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
 const SERVICES: [string, string][] = [
   ['1-on-1 Tutoring', 'Individual support for students who need extra help in a subject.'],
@@ -135,7 +135,7 @@ test.describe('signed out', () => {
     await page.goto('/');
     const services = page.locator('section#services');
     await expect(services).toHaveAttribute('aria-labelledby', 'services-title');
-    await expect(services.getByRole('heading', { level: 2 })).toHaveText('Ways to learn with Vienne');
+    await expect(services.getByRole('heading', { level: 2 })).toHaveText('Ways to learn with confidence');
     await expect(services).toContainText('Pick what fits your child. Every option includes the parent app.');
     const tiles = services.getByRole('listitem');
     await expect(tiles.getByRole('heading', { level: 3 })).toHaveText(SERVICES.map(([name]) => name));
@@ -162,7 +162,7 @@ test.describe('signed out', () => {
     const card = section.locator('figure[data-sample-screen]');
     await expect(card.locator('figcaption')).toHaveText('Sample screen with demo data.');
     expect(squish(await card.innerText())).toBe(
-      'Progress · Ella, grade 3 From Vienne Much more patient with word problems, and now draws a picture before solving. Average score 83% Next session Mon, 6:30 PM Sample screen with demo data.',
+      'Progress · Ella, grade 3 From Mrs. Elliott Much more patient with word problems, and now draws a picture before solving. Average score 83% Next session Mon, 6:30 PM Sample screen with demo data.',
     );
     expect(await css(card, 'background-color')).toBe('rgb(16, 24, 40)');
     // Static markup: the page makes no server call to draw it.
@@ -179,8 +179,8 @@ test.describe('signed out', () => {
     await expect(rates.getByRole('heading', { level: 2 })).toHaveText('Simple pricing');
     await expect(rates).toContainText('$50 per hour');
     await expect(rates).toContainText('In person or online, whichever works best for your child.');
-    await expect(rates.getByText('Ways to pay', { exact: true })).toBeVisible();
-    const ways = rates.getByRole('list', { name: 'Ways to pay' }).getByRole('listitem');
+    await expect(rates.getByText('Acceptable methods of payment', { exact: true })).toBeVisible();
+    const ways = rates.getByRole('list', { name: 'Acceptable methods of payment' }).getByRole('listitem');
     expect((await ways.allTextContents()).map(squish)).toEqual(['Cash', 'Zelle', 'Cash App', 'Apple Pay', 'Step Up For Students scholarship ↗']);
     const stepUp = rates.getByRole('link', { name: 'Step Up For Students scholarship' });
     await expect(stepUp).toHaveAttribute('href', 'https://www.stepupforstudents.org');
@@ -213,7 +213,7 @@ test.describe('signed out', () => {
     await page.goto('/');
     const panel = page.locator('section#request-invite');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Questions? Message Vienne');
-    await expect(panel).toContainText('Send a request and Vienne will reply personally.');
+    await expect(panel).toContainText('Send a request and we’ll reply within 48 hours.');
     await expect(panel).toContainText('Ready to start? Create your account');
     await expect(panel.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/sign-in?mode=new');
     expect(await css(panel.locator('div').first(), 'background-color')).toBe('rgb(16, 24, 40)');
