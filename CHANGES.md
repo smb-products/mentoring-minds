@@ -8,6 +8,18 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **tests/r3-design.test.ts line 159:** Today's selected weekday label is `text-primary-foreground` on the accent
   (was `text-ink-muted` on navy). The assertion that it's a `text-caption` (500) label stays. Why: P2b nit 3
   (OSA's review, under Javaris's polish approval). P2b's amend is accepted. A lead edit on #191, by Axis.
+## 2026-11-29: S37 (families see "Mrs. Elliott"; new landing hero copy)
+- **New ticket S37:**
+  - Every family-facing "Vienne" or "Vienne Elliott" becomes "Mrs. Elliott": the landing page, sign-in and sign-up, the parent app, and the server text families get. Vienne's own admin screens may stay.
+  - The demo seed's admin and family-facing demo text follow.
+  - The landing hero's h1 becomes "Math tutoring that closes the gap & builds real confidence.", with the highlight kept on "real confidence".
+  - A line at the bottom of the hero says "Learn in person and online" and "$50 an hour".
+  - Why: a client request from Vienne herself, relayed by Javaris. The wording is hers, used exactly. Approved by Javaris, 2026-11-29 (via OSA).
+- **Test edits for S37:**
+  - Locked tests outside the holdouts, auth.spec and the w* specs included: only a string S37 renamed may change, and the builder lists each edit in its report. Lead-authorized by Axis.
+  - Holdouts stay lead edits on S37's PR.
+  - Approved by Javaris, 2026-11-29.
+
 ## 2026-11-28: J2 amends and lead edits (open sign-up in the app)
 - **J2 check 3:** an old PREVIEW row gets the Add your child step as a card at the top of its locked view, not
   A1's split layout. Why: the split layout over the locked shell adds a second `<h1>` and breaks the R1, A1, L1
