@@ -35,6 +35,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Holdouts**, string only:
   - L1, L3, L4: the hero h1 becomes S37's "Math tutoring that closes the gap & builds real confidence.". S38 changes it again.
   - L2 (spec and test), L3, R2, S8, S9, S10, W0, W2 (spec and test), W6: each "Vienne" a page or a refusal shows becomes "Mrs. Elliott".
+  - J2, J3, L2 and L4's form name (Zero) and P2a:109's "Noah with Mrs. Elliott" (Axis): the same rename, for holdouts that came with main.
 - Test titles, comments and test data stay. S6's negative /Vienne/ regex stays, and now guards the rename.
 - Why: S37, a client request from Vienne herself. Approved by Javaris, 2026-11-29. Lead edits by Axis.
 
