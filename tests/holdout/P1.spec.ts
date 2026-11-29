@@ -41,7 +41,7 @@ test('each parent’s shell has only their own name and counts; a preview parent
   await nothingToDo(db, 'u_grace');
   const conv = await db.conversation.findUniqueOrThrow({ where: { parentId: 'u_ana' } });
   // Dated after "everything read", so it is Ana's one unread message.
-  await db.message.create({ data: { conversationId: conv.id, senderId: 'u_admin', body: 'HOLDOUT-FOR-ANA', createdAt: new Date(Date.now() + 900_000) } });
+  await db.message.create({ data: { conversationId: conv.id, senderId: 'u_admin', body: 'HOLDOUT-FOR-ANA', createdAt: new Date(Date.now() + 2 * 3_600_000) } });
   await db.notification.create({ data: { userId: 'u_ana', audience: 'PARENT', type: 'MESSAGE', title: 'HOLDOUT-ALERT-FOR-ANA' } });
 
   for (const [who, name, others] of [
@@ -83,6 +83,8 @@ test('each parent’s shell has only their own name and counts; a preview parent
 });
 
 test('with nothing to count there are no badges; past nine reads 9+; a very long name stays inside the sidebar', async ({ page, db }) => {
+  // The test above leaves Ana one unread message, dated past "everything read".
+  await db.message.deleteMany({ where: { body: 'HOLDOUT-FOR-ANA' } });
   await allRead(db);
   await nothingToDo(db, 'u_ana');
   const signInAna = async () => {
