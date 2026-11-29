@@ -1865,7 +1865,7 @@
     },
     {
       "id": "P2c",
-      "title": "Admin Assignments list: the Done column's initials read clearly in dark",
+      "title": "Admin polish: the Assignments list's Done column reads clearly in dark; Families doesn't scroll sideways on a phone",
       "spec": "tests/e2e/p2c-done-column.spec.ts (new)",
       "deps": [
         "P2b",
@@ -1873,17 +1873,20 @@
       ],
       "touches": [
         "src/ui/pages/admin/AssignmentsPage.jsx",
+        "src/ui/pages/admin/FamiliesPage.jsx",
         "tests/e2e/p2c-done-column.spec.ts",
         "plan/reports/P2c.md"
       ],
       "checks": [
         "On Vienne's Assignments page (src/ui/pages/admin/AssignmentsPage.jsx, 'All' tab), the Done column's avatars no longer overlap (no negative spacing), so each child's initials read on their own, in light and dark.",
         "A child who hasn't finished is shown without opacity on the whole avatar: use a muted style whose initials keep at least 4.5:1 contrast against the card, in light and dark (P1's tokens, no new colors). Finished children stay as they are. The 'n/m' count and every other column stay.",
-        "Tests: tests/e2e/p2c-done-column.spec.ts, on a production build in dark mode, opens Assignments as Vienne with an assignment that has a finished and an unfinished child. It checks the two avatars' boxes don't overlap, and that the unfinished avatar's initials have at least 4.5:1 contrast against the card (computed colors, no opacity under 1). The whole browser suite passes.",
+        "On Vienne's Families page (src/ui/pages/admin/FamiliesPage.jsx), the family cards' grid is one column below its @2xl breakpoint (grid-cols-1, so a long name or email can't widen it). The page has no sideways scroll at 390px with Large text (textSize LARGE), in light and dark. Rigg's finding after the P2b holdouts: it scrolls about 8px today.",
+        "Tests: tests/e2e/p2c-done-column.spec.ts, on a production build in dark mode, opens Assignments as Vienne with an assignment that has a finished and an unfinished child. It checks the two avatars' boxes don't overlap, and that the unfinished avatar's initials have at least 4.5:1 contrast against the card (computed colors, no opacity under 1). A @phone test opens /admin/families at 390px with Vienne's text size set to Large and checks document.documentElement.scrollWidth ≤ clientWidth. The whole browser suite passes.",
         "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did."
       ],
       "hints": [
-        "OSA's nit from #191's screenshots (2026-11-29). Only the look changes: layout, wording and every label a test reads stay (AGENTS.md rule 10)."
+        "OSA's nit from #191's screenshots (2026-11-29). Only the look changes: layout, wording and every label a test reads stay (AGENTS.md rule 10).",
+        "The Families overflow is from Rigg, after the P2b holdouts (2026-11-29). P2b's 412px check passes; 390px with Large text doesn't."
       ]
     },
     {
@@ -2052,6 +2055,34 @@
         "Widened 2026-11-29 (Javaris, the client's own request): no first name anywhere, admin screens included. P2c touches src/ui/pages/admin/AssignmentsPage.jsx too, so it waits for S37 (P2c deps: P2b, S37)."
       ],
       "held": "zero"
+    },
+    {
+      "id": "S38",
+      "title": "Landing copy from Vienne's marked-up screenshots: services title, hero h1 and subhead, payment methods, the request line, the sample card",
+      "spec": "tests/e2e/s38-landing-copy.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/components/landing/",
+        "tests/e2e/",
+        "tests/holdout/L3.spec.ts",
+        "tests/e2e/s38-landing-copy.spec.ts",
+        "plan/reports/S38.md"
+      ],
+      "checks": [
+        "Services section title (id='services-title'): 'Ways to learn with confidence' (was 'Ways to learn with Vienne').",
+        "Hero h1 (id='hero-title'): 'Math tutoring that closes the gap and builds real confidence', with 'and', not '&', and no full stop, as in her markup. The highlight (data-highlight) stays on 'real confidence'. This replaces S37 check 4's h1 wording.",
+        "Hero subhead, the paragraph under the h1: 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.' It has no name in it.",
+        "Rates card: the 'Ways to pay' heading and its list's aria-label both become 'Acceptable methods of payment'. The methods listed stay.",
+        "The closing request section's line: 'Send a request and we’ll reply within 48 hours.' (was 'Send a request and Vienne will reply personally.').",
+        "The sample progress card's label: 'From Mrs. Elliott'.",
+        "Wording: use these strings exactly, character for character (a typographic apostrophe in 'we’ll', as the landing page uses). Change nothing else on the page: S37's name change, its bottom hero line and its 'See rates' button stay as S37 left them. Landing only, with no src/server or src/lib edits.",
+        "Tests: tests/e2e/s38-landing-copy.spec.ts, on a production build, reads each of the six strings on / and checks the highlight wraps exactly 'real confidence'. A @phone test checks no sideways scroll at 390px. Lead-authorized edit, and only this one: a locked test outside the holdouts that reads an old string here changes to the new text, and nothing else in it. Each edit is listed in the report. tests/holdout/L3.spec.ts is a lead edit (list its failing lines in the report). The whole browser suite passes."
+      ],
+      "hints": [
+        "A client request from Vienne herself (marked-up landing screenshots via Javaris, 2026-11-29): her wording exactly.",
+        "Built in parallel with S37 (Javaris, 2026-11-29: hurry). They overlap on Landing.tsx's hero h1 and subhead lines. Whichever PR merges second takes S38's wording there, and a lead fixes that conflict. S37's 'no Vienne' spec covers the rest. Its touches overlap S37's, so a lane can't claim it: it's reserved for a lane with `lane.py --feature S38`.",
+        "Today's lines in Landing.tsx: 'From Vienne' (the sample card), the h1, the subhead, 'Ways to learn with Vienne', 'Ways to pay' (heading and aria-label) and 'Send a request and Vienne will reply personally.'"
+      ]
     }
   ]
 }
