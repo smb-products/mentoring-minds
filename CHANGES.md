@@ -12,6 +12,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   - The sidebar name, Thread, 'Entered by' and her avatar initials ('ME') follow.
   - The admin refusals follow, and the spec walks every admin page.
   - Why: the client's own request. Approved by Javaris, 2026-11-29 (via OSA).
+- **S37, auth panel:** 'Welcome back.' shows only when signing in. Create account and the Add your child step say 'Welcome.'. Why: OSA's nit. Approved by OSA.
 - **New ticket P2c:** in dark, the admin Assignments list's Done column avatars stop overlapping, and unfinished ones keep 4.5:1 contrast instead of 45% opacity. Look only. It waits for S37, which now also edits admin screens. Why: OSA's nit from #191's screenshots. Approved by OSA.
 
 ## 2026-11-29: S37 (families see "Mrs. Elliott"; new landing hero copy)
