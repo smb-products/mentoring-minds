@@ -55,7 +55,8 @@ test.describe('signed out', () => {
     expect(await h1.evaluate((el) => el.textContent!.trim().endsWith('confidence.'))).toBe(true);
     expect(await mark.evaluate((el) => el.textContent!.includes('.'))).toBe(false);
 
-    await expect(hero.getByRole('link', { name: 'Request an invite' })).toHaveAttribute('href', '#request-invite');
+    // J3's first button (main): Get started opens account creation.
+    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
     const rates = hero.getByRole('link', { name: 'See rates', exact: true });
     await expect(rates).toHaveAttribute('href', '#rates');
     await expect(hero.getByRole('link', { name: /\$50/ })).toHaveCount(0);
