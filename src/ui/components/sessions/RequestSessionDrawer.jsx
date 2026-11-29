@@ -57,9 +57,11 @@ export function RequestSessionDrawer({ open, onClose, student }) {
     return [...map.entries()].map(([key, list]) => ({ day: new Date(key), slots: list }));
   }, [slots]);
 
+  // The open times reloaded (length, how, place, or any write). The chosen day and time stay when the
+  // new list still has them; the time is the new list's slot, so the request sends what is offered now.
   useEffect(() => {
     if (days.length && (!day || !days.some((d) => sameDay(d.day, day)))) setDay(days[0].day);
-    setSlot(null);
+    setSlot((s) => (s && slots.find((n) => n.startsAt === s.startsAt)) || null);
   }, [days]);
 
   if (!student) return null;
