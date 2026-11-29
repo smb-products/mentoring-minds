@@ -9,7 +9,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   - The demo seed's admin and family-facing demo text follow.
   - The landing hero's h1 becomes "Math tutoring that closes the gap & builds real confidence.", with the highlight kept on "real confidence".
   - A line at the bottom of the hero says "Learn in person and online" and "$50 an hour".
-  - Why: Javaris's decision. Approved by Javaris, 2026-11-29 (via OSA).
+  - Why: a client request from Vienne herself, relayed by Javaris. The wording is hers, used exactly. Approved by Javaris, 2026-11-29 (via OSA).
 - **Test edits for S37:**
   - Locked tests outside the holdouts, auth.spec and the w* specs included: only a string S37 renamed may change, and the builder lists each edit in its report. Lead-authorized by Axis.
   - Holdouts stay lead edits on S37's PR.
