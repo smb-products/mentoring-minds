@@ -29,7 +29,7 @@ test('Questions? Message Vienne: an empty send says what to fix, and a bot’s f
   const before = await db.inviteRequest.count();
   await page.goto('/#request-invite');
   const panel = page.locator('section#request-invite');
-  const form = panel.getByRole('form', { name: 'Questions? Message Vienne' });
+  const form = panel.getByRole('form', { name: 'Questions? Message Mrs. Elliott' });
   await form.getByRole('button', { name: 'Send message' }).click();
   await expect(form.getByRole('alert')).not.toBeEmpty();
   await expect(panel.getByRole('status')).toHaveCount(0);
@@ -40,7 +40,7 @@ test('Questions? Message Vienne: an empty send says what to fix, and a bot’s f
   await form.getByLabel(/Child.s grade/).selectOption({ label: 'Grade 1' });
   await form.locator('input[name=website]').evaluate((el: HTMLInputElement) => (el.value = 'http://spam.example.com'));
   await form.getByRole('button', { name: 'Send message' }).click();
-  await expect(panel.getByRole('status')).toHaveText('Thanks. Vienne will email you soon.');
+  await expect(panel.getByRole('status')).toHaveText('Thanks. Mrs. Elliott will email you soon.');
   await expect(panel).not.toContainText(/Robo|robo\.sender/);
   expect(await db.inviteRequest.count()).toBe(before);
 });

@@ -12,7 +12,7 @@ test.describe.configure({ mode: 'serial' });
 
 const THANKS = 'Thanks. Mrs. Elliott will email you soon.';
 const EMAIL = 'rosa.delgado@example.com';
-const form = (page: Page) => page.getByRole('form', { name: 'Questions? Message Vienne' });
+const form = (page: Page) => page.getByRole('form', { name: 'Questions? Message Mrs. Elliott' });
 
 async function send(page: Page, message: string[]) {
   // A fresh load each time: going to the same #anchor again wouldn't reload the page.

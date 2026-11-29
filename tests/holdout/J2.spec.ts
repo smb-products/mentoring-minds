@@ -12,7 +12,7 @@ import { main } from '../e2e/support/ui';
 freshData();
 
 const PASSWORD = 'family-password-1';
-const NOT_VALID = 'That code isn’t valid. Check it with Vienne.';
+const NOT_VALID = 'That code isn’t valid. Check it with Mrs. Elliott.';
 const OTHER_FAMILIES = /\b(Mateo|Lucia|Noah|Sofia|Jordan|Mendoza|Reyes|Brooks)\b|Grace Kim|MM-(?!4D8F)[A-Z0-9]{4}\b|meet\.google|zoom\.us/; // MM-4D8F is the code form's printed example
 const step = (page: Page) => page.getByRole('heading', { name: 'Add your child' });
 const firstName = (page: Page) => page.getByLabel('Child’s first name');
@@ -157,7 +157,7 @@ test('a paused parent with no children, Vienne and a signed-out visitor never ge
   await expect(step(page)).toHaveCount(0);
 
   await signInAs(page, 'paused.parent@example.com');
-  await expect(page.getByText('Your account is paused. Message Vienne to turn it back on.').first()).toBeVisible();
+  await expect(page.getByText('Your account is paused. Message Mrs. Elliott to turn it back on.').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(step(page)).toHaveCount(0);
   await expect(firstName(page)).toHaveCount(0);
