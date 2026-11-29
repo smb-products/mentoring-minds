@@ -1982,7 +1982,10 @@
       "spec": "tests/e2e/s37-name.spec.ts (new)",
       "deps": [
         "J2",
-        "J3"
+        "J3",
+        "P1",
+        "P2a",
+        "P2b"
       ],
       "touches": [
         "src/components/landing/",
@@ -2019,7 +2022,7 @@
         "Lead-authorized edit, and only this one: in tests outside tests/holdout and plan/holdouts (including tests/e2e/auth.spec.ts and the w* specs), a string a test reads that this ticket renamed changes to the new text, and nothing else in that test changes. List every such edit in the report (file:line, old → new). Holdouts that fail are listed in the report for a lead to edit, and the run ends status: blocked with 'waiting for holdout lead edits' if any do."
       ],
       "hints": [
-        "Javaris decided 2026-11-29 (via OSA). It's a client request from Vienne herself, so use her wording exactly. It runs after J2 and J3 merge because both rewrite the sign-in and landing copy.",
+        "Javaris decided 2026-11-29 (via OSA). It's a client request from Vienne herself, so use her wording exactly. It runs after J2 and J3 merge because both rewrite the sign-in and landing copy, and after P1, P2a and P2b, whose PRs (in review, waiting on screenshots) touch the same screens and r3-design.test.ts.",
         "Held for Zero: the server text is in src/server and src/lib, and the demo seed is in prisma/.",
         "Zero's suggestion: one constant, TUTOR = 'Mrs. Elliott', in a plain src/lib module (no 'server-only'), so server text and the UI share it. Zero's inventory: about 29 family-facing server strings on main, in assignments, reports, scheduling, invites, families, requests, messages, content, guards, fast, and sign-in errors.ts and actions.ts. families.ts's 'Vienne’s own account' refusal is admin-only and stays.",
         "`grep -rn Vienne src prisma/demo prisma/seed.ts` finds them. Most mentions are comments or admin-only, which stay.",
