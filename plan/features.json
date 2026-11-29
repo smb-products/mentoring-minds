@@ -2052,6 +2052,36 @@
         "Widened 2026-11-29 (Javaris, the client's own request): no first name anywhere, admin screens included. P2c touches src/ui/pages/admin/AssignmentsPage.jsx too, so it waits for S37 (P2c deps: P2b, S37)."
       ],
       "held": "zero"
+    },
+    {
+      "id": "S38",
+      "title": "Landing copy from Vienne's marked-up screenshots: services title, hero h1 and subhead, payment methods, the request line, the sample card",
+      "spec": "tests/e2e/s38-landing-copy.spec.ts (new)",
+      "deps": [
+        "S37"
+      ],
+      "touches": [
+        "src/components/landing/",
+        "tests/e2e/",
+        "tests/holdout/L3.spec.ts",
+        "tests/e2e/s38-landing-copy.spec.ts",
+        "plan/reports/S38.md"
+      ],
+      "checks": [
+        "Services section title (id='services-title'): 'Ways to learn with confidence' (was 'Ways to learn with Vienne').",
+        "Hero h1 (id='hero-title'): 'Math tutoring that closes the gap and builds real confidence', with 'and', not '&', and no full stop, as in her markup. The highlight (data-highlight) stays on 'real confidence'. This replaces S37 check 4's h1 wording.",
+        "Hero subhead, the paragraph under the h1: 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.' It has no name in it.",
+        "Rates card: the 'Ways to pay' heading and its list's aria-label both become 'Acceptable methods of payment'. The methods listed stay.",
+        "The closing request section's line: 'Send a request and we’ll reply within 48 hours.' (was 'Send a request and Vienne will reply personally.').",
+        "The sample progress card's label: 'From Mrs. Elliott'.",
+        "Wording: use these strings exactly, character for character (a typographic apostrophe in 'we’ll', as the landing page uses). Change nothing else on the page: S37's name change, its bottom hero line and its 'See rates' button stay as S37 left them. Landing only, with no src/server or src/lib edits.",
+        "Tests: tests/e2e/s38-landing-copy.spec.ts, on a production build, reads each of the six strings on / and checks the highlight wraps exactly 'real confidence'. A @phone test checks no sideways scroll at 390px. Lead-authorized edit, and only this one: a locked test outside the holdouts that reads an old string here changes to the new text, and nothing else in it. Each edit is listed in the report. tests/holdout/L3.spec.ts is a lead edit (list its failing lines in the report). The whole browser suite passes."
+      ],
+      "hints": [
+        "A client request from Vienne herself (marked-up landing screenshots via Javaris, 2026-11-29): her wording exactly.",
+        "After S37, because it edits the same lines in src/components/landing/Landing.tsx.",
+        "Today's lines in Landing.tsx: 'From Vienne' (the sample card), the h1, the subhead, 'Ways to learn with Vienne', 'Ways to pay' (heading and aria-label) and 'Send a request and Vienne will reply personally.'"
+      ]
     }
   ]
 }

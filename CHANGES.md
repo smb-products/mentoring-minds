@@ -3,6 +3,18 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: S38 (Vienne's landing copy)
+- **New ticket S38:** six copy changes on the landing page, in Vienne's exact wording:
+  - Services title: "Ways to learn with confidence".
+  - Hero h1: "Math tutoring that closes the gap and builds real confidence", with "and" and no full stop. This replaces S37's h1 wording.
+  - Subhead: "One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.".
+  - Rates card: "Acceptable methods of payment".
+  - Request line: "Send a request and we’ll reply within 48 hours.".
+  - Sample card: "From Mrs. Elliott".
+  - Why: a client request from Vienne (her marked-up screenshots, via Javaris). Approved by Javaris, 2026-11-29 (via OSA).
+- **Test edits for S38:** in locked tests outside the holdouts, only the strings it renames change. The L3 holdout is a lead edit. Lead-authorized by Axis.
+- **Not folded into S37:** S37's lane had already claimed its checks, so S38 follows it. It's ready the moment S37 merges.
+
 ## 2026-11-29: S37 adds "1 day" and settles the hero's buttons; new ticket P2c
 - **S37, new check 5:** the FAST countdown says "1 day", not "1 days", on parent Home and Vienne's Today. Why: OSA found it while reviewing the screenshots for #190 and #191. Approved by OSA. It's a copy fix inside S37's own copy ticket.
 - **S37 check 4:** J3's second hero button drops the price and reads "See rates", and the new line reads "Learn in person and online · $50 an hour", so $50 isn't said twice. Approved by Javaris, 2026-11-29 (via OSA).
