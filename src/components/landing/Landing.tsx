@@ -165,14 +165,13 @@ export function Landing() {
               Grades K–6 · Miami-Dade · In person or online
             </p>
             <h1 id="hero-title" className="mx-auto mt-6 max-w-[820px] text-display text-landing-ink">
-              Math tutoring that closes the gap &amp; builds{' '}
+              Math tutoring that closes the gap and builds{' '}
               <span data-highlight className="px-1" style={HIGHLIGHT}>
                 real confidence
               </span>
-              .
             </h1>
             <p className="mx-auto mt-[22px] max-w-[600px] text-[19px] text-landing-muted">
-              One-on-one and small-group sessions with Mrs. Elliott, with F.A.S.T. test prep for Florida students.
+              One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.
             </p>
             <div className="mt-[34px] flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
               <Link href={SIGN_UP} className={primaryButton}>Get started</Link>
@@ -198,7 +197,7 @@ export function Landing() {
 
         <section id="services" aria-labelledby="services-title" className={`${container} scroll-mt-6 pt-24`}>
           <div className="text-center">
-            <SectionTitle id="services-title">Ways to learn with Mrs. Elliott</SectionTitle>
+            <SectionTitle id="services-title">Ways to learn with confidence</SectionTitle>
             <p className="mx-auto mt-2.5 max-w-[520px] text-landing-muted">Pick what fits your child. Every option includes the parent app.</p>
           </div>
           <ul className="mt-11 grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -245,8 +244,8 @@ export function Landing() {
               <p className="mt-3.5 text-landing-muted">In person or online, whichever works best for your child.</p>
             </div>
             <div className="min-w-0 flex-[0_1_440px]">
-              <p className="mb-3 font-semibold">Ways to pay</p>
-              <ul aria-label="Ways to pay" className="flex list-none flex-wrap gap-2 text-[15px]">
+              <p className="mb-3 font-semibold">Acceptable methods of payment</p>
+              <ul aria-label="Acceptable methods of payment" className="flex list-none flex-wrap gap-2 text-[15px]">
                 {WAYS_TO_PAY.map((way) => (
                   <li key={way} className="rounded-[10px] bg-landing-chip px-3.5 py-2 font-medium">{way}</li>
                 ))}
@@ -284,7 +283,7 @@ export function Landing() {
           <div className="mx-auto flex max-w-[1128px] flex-wrap gap-12 rounded-[32px] bg-landing-night p-[clamp(32px,6vw,64px)] text-landing-paper">
             <div className="min-w-0 flex-[1_1_300px]">
               <SectionTitle id="request-invite-title" onDark>Questions? Message Mrs. Elliott</SectionTitle>
-              <p className="mt-3.5 text-[17px] text-landing-night-text">Send a request and Mrs. Elliott will reply personally.</p>
+              <p className="mt-3.5 text-[17px] text-landing-night-text">Send a request and we’ll reply within 48 hours.</p>
               <p className="mt-[22px] text-[15px] text-landing-night-muted">
                 Ready to start?{' '}
                 <Link href={SIGN_UP} className="text-landing-night-link underline underline-offset-4 hover:no-underline">

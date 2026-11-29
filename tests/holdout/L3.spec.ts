@@ -9,7 +9,7 @@ import { expect, freshData, test } from '../e2e/support/fixtures';
 freshData();
 
 // Landing C (L4) replaced L3's hero and subhead. Lead edit, CHANGES.md 2026-11-27.
-const HERO = 'Math tutoring that closes the gap & builds real confidence.';
+const HERO = 'Math tutoring that closes the gap and builds real confidence';
 const box = async (l: Locator) => (await l.boundingBox())!;
 
 test('on a 320px phone: nothing sideways, hero, header and rates all fit, and Sign in clears the name', async ({ page }) => {
@@ -26,7 +26,7 @@ test('on a 320px phone: nothing sideways, hero, header and rates all fit, and Si
   expect(s.x).toBeGreaterThanOrEqual(n.x + n.width);
   expect(s.x + s.width).toBeLessThanOrEqual(320);
 
-  const parts = [h1, page.getByText('One-on-one and small-group sessions with Mrs. Elliott, with F.A.S.T. test prep for Florida students.', { exact: true }), page.locator('[data-rates-panel]')];
+  const parts = [h1, page.getByText('One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.', { exact: true }), page.locator('[data-rates-panel]')];
   for (const part of parts) {
     const b = await box(part);
     expect(b.x).toBeGreaterThanOrEqual(0);

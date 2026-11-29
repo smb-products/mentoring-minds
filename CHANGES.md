@@ -9,6 +9,15 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   - The rounded-full allowlist adds the Done column's not-finished initials (`data-pending`), which are an avatar.
   - Why: P2c check 3 (one column on a phone) and check 2 (no opacity on unfinished avatars). Density and corners are otherwise unchanged. Lead edit by Axis.
 
+## 2026-11-29: S38 lead edits on #205 (L1, L3, L4 holdouts)
+- **Holdouts**, string only:
+  - L1:68, L3:12, L4:10: the hero h1 becomes "Math tutoring that closes the gap and builds real confidence".
+  - L3:29: the subhead becomes "One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.".
+  - L3:49: the page still names her, now as "Mrs. Elliott" (the sample card), not "Vienne Elliott".
+- **Amend from #205:** S38 check 8's lead edits include the L1 and L4 holdouts as well as L3. Builders can't edit tests/holdout/, so L3's place in S38's touches is a lead's.
+- **With S37 (#204):** the same holdout lines get S37's "&" h1. Whichever PR merges second takes S38's wording (above).
+- **S37 merged into S38 ahead of time (Axis):** the hero h1, the subhead, 'Ways to learn with confidence' and the request line take S38's wording. 'Questions? Message Mrs. Elliott' and the rest of S37 stay. tests/e2e/s37-name.spec.ts's HERO takes S38's h1 (a string-only lead edit).
+- Why: S38, a client request from Vienne. Approved by Javaris, 2026-11-29. Lead edits by Axis.
 ## 2026-11-29: s7-session-guard makes its own session
 - **tests/integration/s7-session-guard.test.ts:** each test makes its own confirmed Grace session, 5 days out, instead of taking the seed's first one at least 48 hours away. Same assertions.
   - Why: the seed books Noah on Tuesdays. From Sunday 15:00 UTC, the nearer Tuesday is under 48 hours away, so only one qualifying session is left. The second cancel test then found none (P2025) and failed every code PR's queue run until Monday.
