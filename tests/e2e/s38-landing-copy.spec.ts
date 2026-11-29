@@ -37,7 +37,7 @@ test('the six strings read as Vienne marked them, and the highlight is on "real 
   await expect(ways).toHaveText(['Cash', 'Zelle', 'Cash App', 'Apple Pay', /^Step Up For Students scholarship/]);
   await expect(rates.getByText('Ways to pay', { exact: true })).toHaveCount(0);
 
-  const request = page.getByRole('region', { name: 'Questions? Message Vienne' });
+  const request = page.getByRole('region', { name: 'Questions? Message Mrs. Elliott' });
   await expect(request.getByText(REQUEST_LINE, { exact: true })).toBeVisible();
 
   const sample = page.locator('[data-sample-screen]');
