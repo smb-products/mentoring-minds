@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: P2c check 4 as built; S39 (a flake's lead ticket)
+- **P2c check 4:**
+  - It now says what the merged @phone test checks: a family with a long name and email, and scrollWidth ≤ clientWidth on documentElement, body and the app's page scroller, plus a one-column grid.
+  - Why: the page scrolls inside the app's own scroller, so documentElement alone stays 390/390 even when the cards overflow. Fantem's amend on #206.
+  - No test changes. Approved: Axis.
+- **S39 (new):**
+  - The Request a session drawer keeps a chosen time when the open times reload and still offer it.
+  - Why: main's j2-open-signup.spec.ts:95 timed out once on a disabled 'Send request' (run 46302999841, attempt 1), and the rerun passed. A late reload of the Video times cleared the time the test had just picked. w6, s10 and the W6 holdout pick the same way, and a parent who taps quickly hits it too.
+  - The fix goes in the drawer, so no locked test changes. Approved: Axis (flaky-test rule).
+
 ## 2026-11-29: P2c lead edit (r3-design follows P2c)
 - **tests/r3-design.test.ts:**
   - The families grid it pins now reads `grid grid-cols-1 gap-4 …`.

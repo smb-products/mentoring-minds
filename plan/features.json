@@ -1881,7 +1881,7 @@
         "On Vienne's Assignments page (src/ui/pages/admin/AssignmentsPage.jsx, 'All' tab), the Done column's avatars no longer overlap (no negative spacing), so each child's initials read on their own, in light and dark.",
         "A child who hasn't finished is shown without opacity on the whole avatar: use a muted style whose initials keep at least 4.5:1 contrast against the card, in light and dark (P1's tokens, no new colors). Finished children stay as they are. The 'n/m' count and every other column stay.",
         "On Vienne's Families page (src/ui/pages/admin/FamiliesPage.jsx), the family cards' grid is one column below its @2xl breakpoint (grid-cols-1, so a long name or email can't widen it). The page has no sideways scroll at 390px with Large text (textSize LARGE), in light and dark. Rigg's finding after the P2b holdouts: it scrolls about 8px today.",
-        "Tests: tests/e2e/p2c-done-column.spec.ts, on a production build in dark mode, opens Assignments as Vienne with an assignment that has a finished and an unfinished child. It checks the two avatars' boxes don't overlap, and that the unfinished avatar's initials have at least 4.5:1 contrast against the card (computed colors, no opacity under 1). A @phone test opens /admin/families at 390px with Vienne's text size set to Large and checks document.documentElement.scrollWidth ≤ clientWidth. The whole browser suite passes.",
+        "Tests: tests/e2e/p2c-done-column.spec.ts, on a production build in dark mode, opens Assignments as Vienne with an assignment that has a finished and an unfinished child. It checks the two avatars' boxes don't overlap, and that the unfinished avatar's initials have at least 4.5:1 contrast against the card (computed colors, no opacity under 1). A @phone test adds a family whose name and email are long, opens /admin/families at 390px with Vienne's text size set to Large, and checks document.documentElement, body and the app's page scroller each have scrollWidth ≤ clientWidth (the page scrolls inside the app's own scroller, so the document alone stays 390/390 even when the cards overflow), and that the family cards' grid is one column. The whole browser suite passes.",
         "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did."
       ],
       "hints": [
@@ -2082,6 +2082,27 @@
         "A client request from Vienne herself (marked-up landing screenshots via Javaris, 2026-11-29): her wording exactly.",
         "Built in parallel with S37 (Javaris, 2026-11-29: hurry). They overlap on Landing.tsx's hero h1 and subhead lines. Whichever PR merges second takes S38's wording there, and a lead fixes that conflict. S37's 'no Vienne' spec covers the rest. Its touches overlap S37's, so a lane can't claim it: it's reserved for a lane with `lane.py --feature S38`.",
         "Today's lines in Landing.tsx: 'From Vienne' (the sample card), the h1, the subhead, 'Ways to learn with Vienne', 'Ways to pay' (heading and aria-label) and 'Send a request and Vienne will reply personally.'"
+      ]
+    },
+    {
+      "id": "S39",
+      "title": "Request a session: a chosen time stays chosen when the open times reload",
+      "spec": "tests/e2e/s39-slot-kept.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/sessions/RequestSessionDrawer.jsx",
+        "tests/e2e/s39-slot-kept.spec.ts",
+        "plan/reports/S39.md"
+      ],
+      "checks": [
+        "In the parent's Request a session drawer (src/ui/components/sessions/RequestSessionDrawer.jsx), the open times reload after a choice of length, how or place, and after any write (useQuery re-runs). Today every reload clears the chosen time (the effect on `days` calls setSlot(null)), even when the new list still offers it. After this ticket, a reload keeps the chosen day and time when the new list still has a slot with the same startsAt, and keeps the slot from the new list. Only when the time is gone does the choice clear: the footer then says 'Choose a time to continue' and 'Send request' is off, as today. Likewise the chosen day stays when it's still in the list, else the first day is chosen, as today.",
+        "Only that behaviour changes: wording, layout, roles and every label a test reads stay (AGENTS.md rule 10). The drawer still fetches with the same arguments.",
+        "Tests: tests/e2e/s39-slot-kept.spec.ts, on a production build, signs in as a demo parent and opens Request a session. It picks '45 min', 'Video call', the second day and its first time while the Video times are still reloading, and makes that reload land after the pick with the same list (as in the flake; for example, page.route holds the reload's response until the time is clicked). It then checks the same time is still chosen (aria-checked=\"true\"), the footer names it and 'Send request' is on. It doesn't send. The report shows this test failing on main's drawer before the fix. Then tests/e2e/j2-open-signup.spec.ts, w6-scheduling.spec.ts and s10-paused-while-signed-in.spec.ts pass with --repeat-each=5 on the desktop project. The whole browser suite passes. Don't edit those three specs."
+      ],
+      "hints": [
+        "Lead ticket for a flake (RULES: Tests). Main's run 46302999841, attempt 1 (2026-11-29): j2-open-signup.spec.ts:95 timed out on a disabled 'Send request'. The test picks the day and time right after 'Video call', and when that reload lands after the time is picked, the drawer clears it. The rerun passed. w6's pickVideoSlot, s10 and the W6 holdout pick the same way, so the fix goes in the drawer, not the four tests.",
+        "A parent who taps quickly hits it too: her time silently clears and Send stays off.",
+        "Keep the slot object from the new list (match on startsAt), so the request sends what the server offers now."
       ]
     }
   ]
