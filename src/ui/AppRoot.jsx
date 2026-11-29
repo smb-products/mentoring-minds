@@ -76,7 +76,7 @@ export function AppRoot({ user, children }) {
         <AuthScreen
           main={false}
           title="Choose a new password"
-          lede="Vienne reset your password. Enter the temporary one she gave you, then pick your own."
+          lede="Mrs. Elliott reset your password. Enter the temporary one she gave you, then pick your own."
         >
           <ChangePasswordForm forced />
         </AuthScreen>

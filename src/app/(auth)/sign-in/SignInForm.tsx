@@ -11,8 +11,23 @@ const label = 'block text-body font-medium text-foreground';
 const button = 'flex h-12 w-full items-center justify-center rounded-[12px] text-body font-semibold';
 const link = 'font-semibold text-brand underline-offset-4 hover:underline';
 
-export function SignInForm({ google, problem, initialMode = 'in' }: { google: boolean; problem?: string; initialMode?: 'in' | 'new' }) {
-  const [mode, setMode] = useState<'in' | 'new'>(initialMode);
+export function SignInForm({
+  google,
+  problem,
+  initialMode = 'in',
+  mode: shown,
+  onModeChange,
+}: {
+  google: boolean;
+  problem?: string;
+  initialMode?: 'in' | 'new';
+  /** Set by SignInScreen, so the panel's 'Welcome back.' follows the mode (S37). */
+  mode?: 'in' | 'new';
+  onModeChange?: (mode: 'in' | 'new') => void;
+}) {
+  const [own, setOwn] = useState<'in' | 'new'>(initialMode);
+  const mode = shown ?? own;
+  const setMode = (m: 'in' | 'new') => (onModeChange ? onModeChange(m) : setOwn(m));
   const [inState, inAction, inPending] = useActionState(signInWithPassword, undefined);
   const [newState, newAction, newPending] = useActionState(createAccount, undefined);
   const state = mode === 'in' ? inState : newState;
@@ -31,9 +46,9 @@ export function SignInForm({ google, problem, initialMode = 'in' }: { google: bo
   return (
     <div>
       {mode === 'in' ? (
-        <AuthHeading title="Sign in" lede="Families and Vienne sign in here." />
+        <AuthHeading title="Sign in" lede="Families and Mrs. Elliott sign in here." />
       ) : (
-        <AuthHeading title="Create your account" lede="For families. An invite code from Vienne is optional." />
+        <AuthHeading title="Create your account" lede="For families. An invite code from Mrs. Elliott is optional." />
       )}
       {problem && (
         <p role="alert" className="mb-5 rounded-md bg-critical-soft px-4 py-3 text-body font-medium text-critical-soft-foreground">
@@ -98,7 +113,7 @@ export function SignInForm({ google, problem, initialMode = 'in' }: { google: bo
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
             />
-            <p id={`${id}-code-hint`} className="text-small text-muted-foreground">Have a code from Vienne? Enter it to join your family.</p>
+            <p id={`${id}-code-hint`} className="text-small text-muted-foreground">Have a code from Mrs. Elliott? Enter it to join your family.</p>
           </div>
         )}
         {state?.error && <p role="alert" className="text-body font-medium text-critical">{state.error}</p>}
@@ -107,7 +122,7 @@ export function SignInForm({ google, problem, initialMode = 'in' }: { google: bo
         </button>
       </form>
       {mode === 'in' && (
-        <p className="mt-4 text-body text-muted-foreground">Forgot your password? Message or text Vienne and she’ll reset it.</p>
+        <p className="mt-4 text-body text-muted-foreground">Forgot your password? Message or text Mrs. Elliott and she’ll reset it.</p>
       )}
 
       <div className="mt-7 space-y-1 border-t border-border pt-[22px] text-body text-muted-foreground">
@@ -118,7 +133,7 @@ export function SignInForm({ google, problem, initialMode = 'in' }: { google: bo
               <button type="button" onClick={() => setMode('new')} className={link}>Create an account</button>
             </p>
             <p>
-              <Link href="/#request-invite" className={link}>Questions? Message Vienne</Link>
+              <Link href="/#request-invite" className={link}>Questions? Message Mrs. Elliott</Link>
             </p>
           </>
         ) : (
@@ -127,7 +142,7 @@ export function SignInForm({ google, problem, initialMode = 'in' }: { google: bo
               Already have an account?{' '}
               <button type="button" onClick={() => setMode('in')} className={link}>Sign in</button>
             </p>
-            <p className="text-small">After you sign up, enter the invite code Vienne sent you.</p>
+            <p className="text-small">After you sign up, enter the invite code Mrs. Elliott sent you.</p>
           </>
         )}
       </div>

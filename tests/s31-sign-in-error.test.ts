@@ -11,7 +11,7 @@ const INHERITED = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'va
 describe('signInProblem', () => {
   it('keeps the messages for the codes it knows', () => {
     expect(signInProblem('AccessDenied')).toBe('Google hasn’t confirmed that email address yet. Confirm it with Google, or use email and password.');
-    expect(signInProblem('OAuthAccountNotLinked')).toBe('That email already signs in another way. Use your email and password, or ask Vienne.');
+    expect(signInProblem('OAuthAccountNotLinked')).toBe('That email already signs in another way. Use your email and password, or ask Mrs. Elliott.');
     expect(signInProblem('Configuration')).toBe('Google sign-in isn’t working right now. Use your email and password, or try again later.');
   });
 

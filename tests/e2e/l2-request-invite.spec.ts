@@ -9,8 +9,8 @@ import { openAlerts } from './support/ui';
  */
 freshData();
 
-const THANKS = 'Thanks. Vienne will email you soon.';
-const LIMITED = 'You’ve sent a few requests already. Vienne will reply by email; try again later if you need to.';
+const THANKS = 'Thanks. Mrs. Elliott will email you soon.';
+const LIMITED = 'You’ve sent a few requests already. Mrs. Elliott will reply by email; try again later if you need to.';
 
 const form = (page: Page) => page.getByRole('form', { name: 'Request an invite' });
 

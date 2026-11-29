@@ -191,7 +191,7 @@ const childrenSchema = z.object({
       'Add at least one child',
     )
     .min(1, 'Add at least one child')
-    .max(MAX_CHILDREN_AT_SIGNUP, `You can add up to ${MAX_CHILDREN_AT_SIGNUP} children here. Message Vienne to add more.`),
+    .max(MAX_CHILDREN_AT_SIGNUP, `You can add up to ${MAX_CHILDREN_AT_SIGNUP} children here. Message Mrs. Elliott to add more.`),
 });
 
 /**
@@ -203,13 +203,13 @@ export const addMyChildren = action(async (input: { children: { firstName: strin
   const user = await requireUser();
   const v = parse(childrenSchema, input);
   need(user.role === 'PARENT', 'Adding children here is for families.', 'FORBIDDEN');
-  need(user.status !== 'PAUSED', 'Your account is paused. Message Vienne to turn it back on.', 'FORBIDDEN');
+  need(user.status !== 'PAUSED', 'Your account is paused. Message Mrs. Elliott to turn it back on.', 'FORBIDDEN');
   const settings = await loadSettings();
   const now = new Date();
   const students = await db.$transaction(async (tx) => {
     // The parent's row is locked, so two taps at once can't both find no children.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-    if ((await tx.student.count({ where: { parentId: user.id } })) > 0) throw new ApiError('CONFLICT', 'Your children are already on your account. Message Vienne to add another.');
+    if ((await tx.student.count({ where: { parentId: user.id } })) > 0) throw new ApiError('CONFLICT', 'Your children are already on your account. Message Mrs. Elliott to add another.');
     const made = [];
     for (const c of v.children) {
       made.push(
@@ -342,7 +342,7 @@ export const deleteFamily = action(async (input: { parentId: string }) => {
   const admin = await requireAdmin();
   const { parentId } = parse(z.object({ parentId: id }), input);
   const parent = found(await db.user.findUnique({ where: { id: parentId } }), 'Family');
-  need(parent.role !== 'ADMIN', 'Vienne’s own account can’t be deleted.', 'FORBIDDEN');
+  need(parent.role !== 'ADMIN', 'Mrs. Elliott’s own account can’t be deleted.', 'FORBIDDEN');
   const keys = await db.$transaction(async (tx) => {
     const students = await tx.student.findMany({ where: { parentId }, select: { id: true } });
     const files = await removeChildren(tx, students.map((s) => s.id));

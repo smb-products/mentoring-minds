@@ -16,7 +16,7 @@ import { useResultToast } from '../../components/ui/Toast';
 import { areaColor, Avatar, Empty, Figures, PageHeader, Row, Section, SkillMeter, subjectBg } from '../../components/ui/Display';
 import { PageLoading } from '../../components/ui/Display';
 import { cn } from '../../lib/cn';
-import { dayOfMonth, fmtDate, fmtDateWith, fmtDue, fmtTimeRange, greeting, isToday, isTomorrow } from '../../lib/format';
+import { dayOfMonth, daysLabel, firstName, fmtDate, fmtDateWith, fmtDue, fmtTimeRange, greeting, isToday, isTomorrow } from '../../lib/format';
 import { Link, useRouter } from '../../lib/router';
 
 /** /parent/home — data: dashboard.getParentOverview({ studentId }) */
@@ -43,8 +43,8 @@ function ParentHome() {
   return (
     <>
       <PageHeader
-        title={`${greeting()}, ${user.name.split(' ')[0]}`}
-        subtitle={`Here’s how ${kid.firstName} is doing with Vienne.`}
+        title={`${greeting()}, ${firstName(user.name)}`}
+        subtitle={`Here’s how ${kid.firstName} is doing with Mrs. Elliott.`}
         actions={<Button variant="primary" icon={CalendarPlus} onClick={() => setRequesting(true)}>Request a session</Button>}
       />
 
@@ -55,7 +55,7 @@ function ParentHome() {
         items={[
           { label: 'To do', value: data.todo.length, highlight: data.todo.length > 0, onClick: () => navigate('/parent/learning'), note: data.todo[0] ? data.todo[0].assignment.title : 'All caught up' },
           data.fastWindow
-            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'This week' : `${data.fastWindow.daysUntil} days`, icon: Flag, note: 'School math test' }
+            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'This week' : daysLabel(data.fastWindow.daysUntil), icon: Flag, note: 'School math test' }
             : { label: 'Finished', value: data.completedCount, note: 'Assignments' },
         ]}
       />
@@ -102,8 +102,8 @@ function ParentHome() {
                 <Place session={next} forParent className="text-body" />
               </div>
               <div className="mt-3 flex items-center gap-2.5">
-                <Avatar name="Vienne Elliott" tone="brand" size="sm" />
-                <span className="text-small text-muted-foreground">{next.mode === 'VIDEO' ? `Video call, 1-on-1. Join opens ${data.joinOpensMin ?? 15} minutes before.` : 'With Vienne. Tap for details or to change it.'}</span>
+                <Avatar name="Mrs. Elliott" tone="brand" size="sm" />
+                <span className="text-small text-muted-foreground">{next.mode === 'VIDEO' ? `Video call, 1-on-1. Join opens ${data.joinOpensMin ?? 15} minutes before.` : 'With Mrs. Elliott. Tap for details or to change it.'}</span>
               </div>
             </div>
             <ChevronRight size={18} strokeWidth={1.75} className="hidden self-center text-subtle-foreground @xl/page:block" aria-hidden />
@@ -111,7 +111,7 @@ function ParentHome() {
         ) : (
           <Section title="Next session" flush>
             <Empty icon={CalendarPlus} title="Nothing booked yet" action={<Button size="sm" variant="primary" onClick={() => setRequesting(true)}>Request a session</Button>}>
-              {data.pendingRequests.length ? `${data.pendingRequests.length} request waiting on Vienne.` : 'Pick a time that works and Vienne will confirm it.'}
+              {data.pendingRequests.length ? `${data.pendingRequests.length} request waiting on Mrs. Elliott.` : 'Pick a time that works and Mrs. Elliott will confirm it.'}
             </Empty>
           </Section>
         )}
@@ -119,7 +119,7 @@ function ParentHome() {
         <nav aria-label="Shortcuts" className={cn(CARD, 'p-2')}>
           {[
             { icon: CalendarPlus, title: 'Request a session', body: 'Pick a day and time that suits you', onClick: () => setRequesting(true) },
-            { icon: MessageSquare, title: 'Message Vienne', body: data.unreadMessages ? `${data.unreadMessages} new message` : 'Questions, updates, changes', onClick: () => navigate('/parent/messages'), badge: data.unreadMessages },
+            { icon: MessageSquare, title: 'Message Mrs. Elliott', body: data.unreadMessages ? `${data.unreadMessages} new message` : 'Questions, updates, changes', onClick: () => navigate('/parent/messages'), badge: data.unreadMessages },
             { icon: BookOpen, title: `${kid.firstName}’s learning`, body: data.redoCount ? `${data.redoCount} book questions to redo` : 'Homework, worksheets and videos', onClick: () => navigate('/parent/learning') },
           ].map(({ icon: Icon, title, body, onClick, badge }) => (
             <button key={title} type="button" onClick={onClick} className="group flex w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition-colors hover:bg-muted/70">
@@ -140,7 +140,7 @@ function ParentHome() {
       <div className="grid grid-cols-1 items-start gap-5 @4xl/page:grid-cols-2">
         <Section title="To do" action={data.todo.length > 0 && <Link href="/parent/learning" className="text-small hit-area font-medium text-brand hover:underline">See all</Link>}>
           {data.todo.length === 0 ? (
-            <Empty icon={ClipboardCheck} title="All done">New homework from Vienne shows up here.</Empty>
+            <Empty icon={ClipboardCheck} title="All done">New homework from Mrs. Elliott shows up here.</Empty>
           ) : (
             data.todo.slice(0, 4).map((t) => {
               const quiz = t.assignment.kind === 'BOOK';
@@ -162,13 +162,13 @@ function ParentHome() {
           )}
         </Section>
 
-        <Section title="From Vienne" flush>
+        <Section title="From Mrs. Elliott" flush>
           {data.lastSessionNote ? (
             <div className="px-4 py-4 @3xl/page:px-5">
               <div className="flex items-center gap-3">
-                <Avatar name="Vienne Elliott" tone="brand" size="md" />
+                <Avatar name="Mrs. Elliott" tone="brand" size="md" />
                 <div>
-                  <p className="text-body font-medium">Vienne Elliott</p>
+                  <p className="text-body font-medium">Mrs. Elliott</p>
                   <p className="flex items-center gap-1.5 text-small text-muted-foreground">
                     <NotebookText size={14} strokeWidth={1.75} aria-hidden /> After {kid.firstName}’s session, {fmtDate(data.lastSessionNote.startsAt)}
                   </p>
@@ -183,7 +183,7 @@ function ParentHome() {
               )}
             </div>
           ) : (
-            <Empty icon={NotebookText} title="No notes yet">After each session Vienne can leave a short note here.</Empty>
+            <Empty icon={NotebookText} title="No notes yet">After each session Mrs. Elliott can leave a short note here.</Empty>
           )}
         </Section>
       </div>
@@ -192,7 +192,7 @@ function ParentHome() {
         <Section
           className="mt-5"
           title="Latest progress"
-          description={`From Vienne’s report, shared ${fmtDate(data.latestReport.publishedAt)}`}
+          description={`From Mrs. Elliott’s report, shared ${fmtDate(data.latestReport.publishedAt)}`}
           action={<Link href="/parent/progress" className="text-small hit-area font-medium text-brand hover:underline">Full report</Link>}
         >
           <div className="grid grid-cols-1 gap-x-8 gap-y-3 px-4 py-4 @3xl/page:grid-cols-2 @3xl/page:px-5">

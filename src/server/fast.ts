@@ -69,7 +69,7 @@ export const saveResult = action(async (input: z.input<typeof resultInput>) => {
 
   if (v.id) {
     const existing = found(await db.fastResult.findFirst({ where: { id: v.id, studentId: v.studentId } }), 'Result');
-    if (user.role !== 'ADMIN') need(existing.enteredById === user.id, 'Only Vienne can change a result someone else entered', 'FORBIDDEN');
+    if (user.role !== 'ADMIN') need(existing.enteredById === user.id, 'Only Mrs. Elliott can change a result someone else entered', 'FORBIDDEN');
   }
   const dupe = await db.fastResult.findFirst({ where: { studentId: v.studentId, schoolYear: v.schoolYear, window: v.window, ...(v.id && { id: { not: v.id } }) } });
   need(!dupe, `${v.window} ${v.schoolYear} is already entered. Edit that one instead.`);
@@ -97,7 +97,7 @@ export const deleteResult = action(async (input: { id: string }) => {
     // family's id get the same answer and nothing says which results exist.
     const own = await db.fastResult.findFirst({ where: { id: v.id, student: { parentId: user.id } } });
     need(own, 'You don’t have access to this result.', 'FORBIDDEN');
-    need(own.enteredById === user.id, 'Only Vienne can remove a result someone else entered', 'FORBIDDEN');
+    need(own.enteredById === user.id, 'Only Mrs. Elliott can remove a result someone else entered', 'FORBIDDEN');
   }
   const r = found(await db.fastResult.findUnique({ where: { id: v.id } }), 'Result');
   await db.fastResult.delete({ where: { id: r.id } });

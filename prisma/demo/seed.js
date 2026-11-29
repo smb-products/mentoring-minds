@@ -47,7 +47,7 @@ export function createSeed() {
     passwordHash: 'set', role: 'PARENT', status: 'ACTIVE', textSize: 'NORMAL', createdAt: ago(days * DAY), updatedAt: ago(2 * DAY), ...extra,
   });
   const users = [
-    U('u_admin', 'Vienne Elliott', '(305) 555-0142', 120, { email: 'vienne@example.com', role: 'ADMIN', textSize: 'LARGE' }),
+    U('u_admin', 'Mrs. Elliott', '(305) 555-0142', 120, { email: 'vienne@example.com', role: 'ADMIN', textSize: 'LARGE' }),
     U('u_monique', 'Monique Johnson', '(305) 555-0187', 90, { passwordHash: null }),
     U('u_daniel', 'Daniel Reyes', '(786) 555-0119', 75),
     U('u_priya', 'Priya Patel', '(305) 555-0163', 60, { passwordHash: null }),
@@ -105,7 +105,7 @@ export function createSeed() {
   const studentSubjects = students.map((s) => ({ studentId: s.id, subjectId: 'sub_math' }));
 
   const locations = [
-    { id: 'loc_studio', name: 'Vienne’s Studio', kind: 'TUTOR', address: '2140 Coral Way, Suite 3', active: true },
+    { id: 'loc_studio', name: 'Mrs. Elliott’s Studio', kind: 'TUTOR', address: '2140 Coral Way, Suite 3', active: true },
     { id: 'loc_home', name: 'Student’s Home', kind: 'HOME', address: null, active: true },
     { id: 'loc_library', name: 'Coral Pines Library', kind: 'LIBRARY', address: '410 SW 57th Ave', active: true },
   ];
@@ -437,7 +437,7 @@ export function createSeed() {
     const c = conversations.find((x) => x.id === conv);
     if (new Date(ago(hoursAgo * H)) > new Date(c.lastMessageAt)) c.lastMessageAt = ago(hoursAgo * H);
   };
-  M('conv_monique', 'u_monique', 'Hi Vienne! Ava has a math quiz on Friday about telling time. Could we spend a few minutes on it?', 74);
+  M('conv_monique', 'u_monique', 'Hi Mrs. Elliott! Ava has a math quiz on Friday about telling time. Could we spend a few minutes on it?', 74);
   M('conv_monique', 'u_admin', 'Absolutely! I’ll bring the practice clock and we’ll warm up with it.', 72);
   M('conv_monique', 'u_admin', 'Quick note from today: Ava did really well with regrouping. 15 minutes of practice is plenty this week.', 20);
   M('conv_daniel', 'u_daniel', 'Sofia’s soccer practice moved to Wednesdays. Could we switch to 5:30 that day?', 2);
@@ -445,7 +445,7 @@ export function createSeed() {
   M('conv_priya', 'u_admin', 'No problem at all, thanks for the heads up.', 24);
   M('conv_keisha', 'u_keisha', 'Thanks so much for the invite! Jordan is excited to get started. We ordered the book.', 121);
   M('conv_keisha', 'u_admin', 'Welcome, Keisha! Request a time whenever you’re ready and I’ll confirm it.', 120);
-  M('conv_ana', 'u_ana', 'Hi Vienne, could Lucia get an extra session before her next FAST test?', 4);
+  M('conv_ana', 'u_ana', 'Hi Mrs. Elliott, could Lucia get an extra session before her next FAST test?', 4);
   M('conv_grace', 'u_admin', 'Noah did really well on video today. I skipped the timer and he relaxed right away.', 50);
   M('conv_grace', 'u_grace', 'That’s wonderful, thank you for noticing that!', 47);
   M('conv_marcus', 'u_marcus', 'Eli finished his mini-test and says the book is easier now!', 9);
@@ -472,9 +472,9 @@ export function createSeed() {
   N('u_admin', 'SESSION_CANCELLED_BY_PARENT', 'Priya Patel cancelled a session', 'Arjun, School event ran late.', '/admin/schedule', 24, true, { studentId: 's_arjun', parentId: 'u_priya' });
   N('u_admin', 'INVITE_REDEEMED', 'Keisha Brooks joined', 'Invite code used. 1 child added.', '/admin/families', 6 * 24, true, { parentId: 'u_keisha' });
   N('u_monique', 'SESSION_REMINDER', 'Reminder: Ava’s session today', '3:30 PM at your home', '/parent/sessions', 20, false, { studentId: 's_ava' });
-  N('u_monique', 'SESSION_CONFIRMED', 'Vienne confirmed Ava’s session', '60 min at your home', '/parent/sessions', 20, false, { studentId: 's_ava' });
-  N('u_monique', 'REPORT_PUBLISHED', 'New progress report for Ava', 'Vienne shared Ava’s latest progress.', '/parent/progress', 14 * 24, true, { studentId: 's_ava' });
-  N('u_grace', 'SESSION_CONFIRMED', 'Vienne confirmed Noah’s video session', 'The Join call button appears 15 minutes before.', '/parent/sessions', 30, false, { studentId: 's_noah' });
+  N('u_monique', 'SESSION_CONFIRMED', 'Mrs. Elliott confirmed Ava’s session', '60 min at your home', '/parent/sessions', 20, false, { studentId: 's_ava' });
+  N('u_monique', 'REPORT_PUBLISHED', 'New progress report for Ava', 'Mrs. Elliott shared Ava’s latest progress.', '/parent/progress', 14 * 24, true, { studentId: 's_ava' });
+  N('u_grace', 'SESSION_CONFIRMED', 'Mrs. Elliott confirmed Noah’s video session', 'The Join call button appears 15 minutes before.', '/parent/sessions', 30, false, { studentId: 's_noah' });
 
   /* ── Invites ────────────────────────────────────────────── */
   // A redeemed code's planned entry keeps the id of the child it became, as redeemInvite stores it (S23b).

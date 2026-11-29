@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { requestInvite } from '@/server/requests';
 
 const GRADES = [0, 1, 2, 3, 4, 5, 6].map((g) => ({ value: String(g), label: g === 0 ? 'Kindergarten' : `Grade ${g}` }));
-const SENT = 'Thanks. Vienne will email you soon.';
+const SENT = 'Thanks. Mrs. Elliott will email you soon.';
 
 // Landing C's dark panel (docs/design/landing-c.html). text-field: 16px on phones (iOS zooms below that), 14px from 768px.
 const control =

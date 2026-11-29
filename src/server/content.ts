@@ -46,7 +46,7 @@ export const createUpload = action(async (input: { filename: string; mimeType: s
           // One reservation at a time per parent, so taps at once can't slip past the cap.
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`upload:${user.id}`}))`;
           const today = await tx.fileAsset.count({ where: { uploadedById: user.id, createdAt: { gte: new Date(Date.now() - 86400000) } } });
-          need(today < MAX_UPLOADS_PER_DAY, 'That’s the most files for today. Try again tomorrow, or message Vienne if you need to send more.', 'LIMIT');
+          need(today < MAX_UPLOADS_PER_DAY, 'That’s the most files for today. Try again tomorrow, or message Mrs. Elliott if you need to send more.', 'LIMIT');
           return tx.fileAsset.create({ data });
         });
   const upload = uploadTarget(file.id, key, v.mimeType);

@@ -22,8 +22,8 @@ const LOCK_MS = 60 * 60 * 1000;
  */
 const GLOBAL_REDEEM_FAILURES_PER_HOUR = 30;
 const GLOBAL_WINDOW_MS = 60 * 60 * 1000;
-const GLOBAL_LOCKED = 'Too many tries right now. Try again in an hour, or ask Vienne to check the code.';
-const ACCOUNT_LOCKED = 'Too many tries. Wait an hour, or ask Vienne to check the code.';
+const GLOBAL_LOCKED = 'Too many tries right now. Try again in an hour, or ask Mrs. Elliott to check the code.';
+const ACCOUNT_LOCKED = 'Too many tries. Wait an hour, or ask Mrs. Elliott to check the code.';
 const REDEEM_LIMIT_ALERT = 'INVITE_GUESSING';
 const MATH = 'sub_math';
 
@@ -106,10 +106,10 @@ export const regenerateInvite = action(async (input: { inviteId: string }) => {
  */
 export const redeemInvite = action(async (input: { code: string }) => {
   const user = await requireUser();
-  const { code } = parse(z.object({ code: z.string().trim().min(4, 'Enter the code from Vienne').max(20) }), input);
+  const { code } = parse(z.object({ code: z.string().trim().min(4, 'Enter the code from Mrs. Elliott').max(20) }), input);
   need(user.role === 'PARENT', 'Invite codes are for families');
   // A code must not undo Vienne pausing an account.
-  need(user.status !== 'PAUSED', 'Your account is paused. Message Vienne to turn it back on.', 'FORBIDDEN');
+  need(user.status !== 'PAUSED', 'Your account is paused. Message Mrs. Elliott to turn it back on.', 'FORBIDDEN');
   const now = new Date();
   const hourAgo = new Date(now.getTime() - GLOBAL_WINDOW_MS);
   // Locked refusals add no RedeemFailure row, so a locked account can't keep the global count up.
@@ -146,7 +146,7 @@ export const redeemInvite = action(async (input: { code: string }) => {
         href: '/admin/families',
       });
     }
-    throw new ApiError('INVALID_CODE', 'That code isn’t valid. Check it with Vienne.');
+    throw new ApiError('INVALID_CODE', 'That code isn’t valid. Check it with Mrs. Elliott.');
   }
 
   const planned = inv.plannedStudents as Planned[];
@@ -159,7 +159,7 @@ export const redeemInvite = action(async (input: { code: string }) => {
     if (fresh.redeemLockedUntil && fresh.redeemLockedUntil > now) throw new ApiError('LOCKED', ACCOUNT_LOCKED);
     // Claim the code atomically, so two people can't use it at once.
     const claimed = await tx.invite.updateMany({ where: { id: inv.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } }, data: { usedAt: now, usedById: user.id } });
-    if (claimed.count !== 1) throw new ApiError('INVALID_CODE', 'That code isn’t valid. Check it with Vienne.');
+    if (claimed.count !== 1) throw new ApiError('INVALID_CODE', 'That code isn’t valid. Check it with Mrs. Elliott.');
     // Each planned entry keeps the id of the child it became, so deleting that child finds it by id (S23b).
     const made: (Planned & { studentId: string })[] = [];
     for (const p of planned) {

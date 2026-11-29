@@ -148,7 +148,7 @@ describe('cancelling', () => {
     }
     if (!soon) throw new Error('No free half hour in the next 20 hours');
     as('u_ana');
-    fails(await scheduling.cancelSession({ sessionId: soon.id }), 'PAST_CUTOFF', /Message Vienne/);
+    fails(await scheduling.cancelSession({ sessionId: soon.id }), 'PAST_CUTOFF', /Message Mrs\. Elliott/);
     const far = await upcomingSession({ parentId: 'u_ana', minHoursAway: 30, not: [soon.id] });
     const later = ok(await scheduling.cancelSession({ sessionId: far.id, reason: 'Family visit' }));
     expect(later.status).toBe('CANCELLED');

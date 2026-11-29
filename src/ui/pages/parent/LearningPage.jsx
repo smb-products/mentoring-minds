@@ -40,15 +40,15 @@ function ParentLearning() {
   return (
     <>
       <PageHeader
-        tabs={{ label: 'Learning views', value: tab, onChange: setTab, items: [{ value: 'todo', label: 'To do', count: todo.length }, { value: 'redo', label: 'Redo', count: redo.length }, { value: 'done', label: 'Finished' }, { value: 'library', label: 'Library' }] }} title="Learning" subtitle={`Homework and resources Vienne has shared with ${kid.firstName}.`} />
+        tabs={{ label: 'Learning views', value: tab, onChange: setTab, items: [{ value: 'todo', label: 'To do', count: todo.length }, { value: 'redo', label: 'Redo', count: redo.length }, { value: 'done', label: 'Finished' }, { value: 'library', label: 'Library' }] }} title="Learning" subtitle={`Homework and resources Mrs. Elliott has shared with ${kid.firstName}.`} />
       <ChildSwitcher className="mb-5" />
 
       {tab === 'todo' && book && !kid.hasBook && <GetTheBook student={kid} book={book} className="mb-5" />}
 
       {tab === 'redo' && (
-        <Section title="Book questions to try again" description={`Do these again in ${kid.firstName}’s book. Vienne will go over them together.`}>
+        <Section title="Book questions to try again" description={`Do these again in ${kid.firstName}’s book. Mrs. Elliott will go over them together.`}>
           {redo.length === 0 ? (
-            <Empty icon={RotateCcw} title="Nothing to redo">Questions {kid.firstName} gets wrong show up here until Vienne marks them done.</Empty>
+            <Empty icon={RotateCcw} title="Nothing to redo">Questions {kid.firstName} gets wrong show up here until Mrs. Elliott marks them done.</Empty>
           ) : (
             redo.map((r) => (
               <div key={r.id} className="flex items-center gap-4 px-4 py-3 @3xl/page:px-5">
@@ -66,7 +66,7 @@ function ParentLearning() {
       {tab === 'todo' && (
         <Section>
           {todo.length === 0 ? (
-            <Empty icon={ClipboardList} title={`${kid.firstName} is all caught up`}>New homework from Vienne appears here.</Empty>
+            <Empty icon={ClipboardList} title={`${kid.firstName} is all caught up`}>New homework from Mrs. Elliott appears here.</Empty>
           ) : (
             todo.map((w) => {
               const late = w.assignment.dueAt && new Date(w.assignment.dueAt) < new Date();
@@ -111,7 +111,7 @@ function ParentLearning() {
                     <Stars count={w.stars} />
                   </div>
                 ) : (
-                  <StatusBadge status="SUBMITTED" label="With Vienne" />
+                  <StatusBadge status="SUBMITTED" label="With Mrs. Elliott" />
                 )}
               </Row>
             ))
@@ -122,7 +122,7 @@ function ParentLearning() {
       {tab === 'library' && (
         <Section>
           {library.length === 0 ? (
-            <Empty icon={BookOpen} title="Nothing shared yet">Worksheets, videos and notes from Vienne will appear here.</Empty>
+            <Empty icon={BookOpen} title="Nothing shared yet">Worksheets, videos and notes from Mrs. Elliott will appear here.</Empty>
           ) : (
             library.map((r) => {
               const Kind = KIND_META[r.kind];

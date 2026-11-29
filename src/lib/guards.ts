@@ -12,7 +12,7 @@ export async function requireUser() {
   // After Vienne's "Reset password", nothing works until the person picks their own (S21). The browser
   // shows only the change-password screen (AppRoot); this holds the server to the same rule.
   if (user.mustChangePassword) {
-    throw new ApiError('MUST_CHANGE_PASSWORD', 'Please choose a new password first. Enter the temporary password Vienne gave you, then pick your own.');
+    throw new ApiError('MUST_CHANGE_PASSWORD', 'Please choose a new password first. Enter the temporary password Mrs. Elliott gave you, then pick your own.');
   }
   return user;
 }
@@ -47,7 +47,7 @@ export async function requireCanMessage() {
 
 export async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== 'ADMIN') throw new ApiError('FORBIDDEN', 'Only Vienne can do that.');
+  if (user.role !== 'ADMIN') throw new ApiError('FORBIDDEN', 'Only Mrs. Elliott can do that.');
   return user;
 }
 

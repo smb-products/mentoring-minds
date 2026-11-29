@@ -10,9 +10,9 @@ import { expect, freshData, test } from './support/fixtures';
  */
 freshData();
 
-const HEADLINE = 'Math tutoring that builds real confidence';
-const SUBHEAD = 'One-on-one and small-group sessions with Vienne Elliott, with F.A.S.T. test prep for Florida students.';
-const SECTIONS = ['Ways to learn with Vienne', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Ready to get started?'];
+const HEADLINE = 'Math tutoring that closes the gap & builds real confidence.';
+const SUBHEAD = 'One-on-one and small-group sessions with Mrs. Elliott, with F.A.S.T. test prep for Florida students.';
+const SECTIONS = ['Ways to learn with Mrs. Elliott', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Ready to get started?'];
 const TRUST = ['Grades K–6', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
 const SERVICES: [string, string][] = [
   ['1-on-1 Tutoring', 'Individual support for students who need extra help in a subject.'],
@@ -22,17 +22,17 @@ const SERVICES: [string, string][] = [
 ];
 const APP_LINES = [
   'Book sessions online at a time that suits you',
-  'Homework with feedback from Vienne',
-  'Progress reports in Vienne’s words',
+  'Homework with feedback from Mrs. Elliott',
+  'Progress reports in Mrs. Elliott’s words',
   'F.A.S.T. score tracking and the area to work on next',
-  'Message Vienne directly, plus video sessions when needed',
+  'Message Mrs. Elliott directly, plus video sessions when needed',
 ];
 const STEPS: [string, string][] = [
-  ['Request an invite', 'Tell Vienne about your child. She replies with an invite code.'],
+  ['Request an invite', 'Tell Mrs. Elliott about your child. She replies with an invite code.'],
   ['Create your account', 'Sign up in a minute with your code.'],
   ['Book your first session', 'Then follow homework and progress in the app.'],
 ];
-const THANKS = 'Thanks. Vienne will email you soon.';
+const THANKS = 'Thanks. Mrs. Elliott will email you soon.';
 
 const css = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 const box = async (l: Locator) => (await l.boundingBox())!;
@@ -97,7 +97,7 @@ test.describe('signed out', () => {
     await expect(hero.locator('h1 + p')).toHaveText(SUBHEAD);
 
     const invite = hero.getByRole('link', { name: 'Request an invite' });
-    const rates = hero.getByRole('link', { name: '$50 per hour · See rates' });
+    const rates = hero.getByRole('link', { name: 'See rates' });
     await expect(invite).toHaveAttribute('href', '#request-invite');
     await expect(rates).toHaveAttribute('href', '#rates');
     await rates.click();
@@ -136,7 +136,7 @@ test.describe('signed out', () => {
     await page.goto('/');
     const services = page.locator('section#services');
     await expect(services).toHaveAttribute('aria-labelledby', 'services-title');
-    await expect(services.getByRole('heading', { level: 2 })).toHaveText('Ways to learn with Vienne');
+    await expect(services.getByRole('heading', { level: 2 })).toHaveText('Ways to learn with Mrs. Elliott');
     await expect(services).toContainText('Pick what fits your child. Every option includes the parent app.');
     const tiles = services.getByRole('listitem');
     await expect(tiles.getByRole('heading', { level: 3 })).toHaveText(SERVICES.map(([name]) => name));
@@ -163,7 +163,7 @@ test.describe('signed out', () => {
     const card = section.locator('figure[data-sample-screen]');
     await expect(card.locator('figcaption')).toHaveText('Sample screen with demo data.');
     expect(squish(await card.innerText())).toBe(
-      'Progress · Ella, grade 3 From Vienne Much more patient with word problems, and now draws a picture before solving. Average score 83% Next session Mon, 6:30 PM Sample screen with demo data.',
+      'Progress · Ella, grade 3 From Mrs. Elliott Much more patient with word problems, and now draws a picture before solving. Average score 83% Next session Mon, 6:30 PM Sample screen with demo data.',
     );
     expect(await css(card, 'background-color')).toBe('rgb(16, 24, 40)');
     // Static markup: the page makes no server call to draw it.
@@ -214,7 +214,7 @@ test.describe('signed out', () => {
     await page.goto('/');
     const panel = page.locator('section#request-invite');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Ready to get started?');
-    await expect(panel).toContainText('Send a request and Vienne will reply personally.');
+    await expect(panel).toContainText('Send a request and Mrs. Elliott will reply personally.');
     await expect(panel).toContainText('Have a code? Create your account');
     await expect(panel.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/sign-in');
     expect(await css(panel.locator('div').first(), 'background-color')).toBe('rgb(16, 24, 40)');

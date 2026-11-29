@@ -30,7 +30,7 @@ const HOUR_MS = 60 * 60 * 1000;
 /** One request at a time, so two at once can't both take the last slot. */
 const REQUESTS_LOCK = 7_300_530_002;
 const PAUSE_ALERT = 'INVITE_REQUESTS_PAUSED';
-const LIMITED = 'You’ve sent a few requests already. Vienne will reply by email; try again later if you need to.';
+const LIMITED = 'You’ve sent a few requests already. Mrs. Elliott will reply by email; try again later if you need to.';
 const RECEIVED = { received: true as const };
 
 /** Control characters (S32): refused everywhere, except a line break in the message. */

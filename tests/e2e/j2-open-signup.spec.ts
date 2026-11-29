@@ -10,14 +10,14 @@ import { expectToast, main, openAlerts } from './support/ui';
 requires('families', 'invites', 'scheduling', 'dashboard', 'notifications');
 
 const PASSWORD = 'family-password-1';
-const NOT_VALID = 'That code isn’t valid. Check it with Vienne.';
+const NOT_VALID = 'That code isn’t valid. Check it with Mrs. Elliott.';
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 /** Create account mode, opened straight from /sign-in?mode=new (the landing page's Get started). */
 async function signUp(page: Page, name: string, email: string, code?: string) {
   await page.goto('/sign-in?mode=new');
   await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
-  await expect(page.getByText('Have a code from Vienne? Enter it to join your family.')).toBeVisible();
+  await expect(page.getByText('Have a code from Mrs. Elliott? Enter it to join your family.')).toBeVisible();
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
@@ -94,7 +94,7 @@ test('no code: a new parent adds two children, lands on Home, books a request, a
   await drawer.getByRole('radiogroup', { name: /times$/ }).first().getByRole('radio').first().click();
   await drawer.getByRole('button', { name: 'Send request' }).click();
   await expect.poll(() => db.session.count({ where: { requestedById: made.id, status: 'REQUESTED' } })).toBe(1);
-  await expect(main(page).getByText('Waiting on Vienne')).toBeVisible();
+  await expect(main(page).getByText('Waiting on Mrs. Elliott')).toBeVisible();
 
   // Vienne's alert names the family and the count, never a child.
   const vienne = await openAs(browser, 'vienne');
