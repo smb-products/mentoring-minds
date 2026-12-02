@@ -12,8 +12,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **New:** tests/fraunces-design.test.ts. tests/r1-design.test.ts is unchanged: its Inter checks still hold.
 - **Polish pass (look only, same wording and labels):** the serif headlines' tracking is looser (display and
   headline -0.02em, price -0.03em; Inter's tighter values packed Fraunces' letters); "per hour" after "$50" stays
-  Inter; the auth screens' form title is Fraunces too; the sessions list's date reads "Mon, Dec 7" (the month was
-  missing); Settings → Weekly hours puts "Add hours" under each day's windows so a window's remove button stays on
+  Inter; the auth screens' form title is Fraunces too; Settings → Weekly hours puts "Add hours" under each day's windows so a window's remove button stays on
   its line; the Messages panel fills the screen on desktop (it stopped short).
 - **Empty states (a new account, as on production):**
   - Messages says "No messages yet" instead of a blank column.
