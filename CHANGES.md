@@ -19,6 +19,8 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   - Assignments → All assignments says "No assignments yet" with New assignment, instead of a bare table head.
   - Content says "No students in this grade yet" instead of "0 of 0 students have it".
   - A figure's label wraps rather than being cut off.
+- Approved by: Javaris, 2026-12-01.
+
 ## 2026-12-01: Invite links replace typed codes; sign-ups without a link wait for approval (part 2)
 - **What changed:**
   - Vienne's invite gives a link (`/join/<token>`, 14 days, one use, only a hash stored) to email or text.
