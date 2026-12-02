@@ -15,6 +15,11 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   Inter; the auth screens' form title is Fraunces too; the sessions list's date reads "Mon, Dec 7" (the month was
   missing); Settings → Weekly hours puts "Add hours" under each day's windows so a window's remove button stays on
   its line; the Messages panel fills the screen on desktop (it stopped short).
+- **Empty states (a new account, as on production):**
+  - Messages says "No messages yet" instead of a blank column.
+  - Assignments → All assignments says "No assignments yet" with New assignment, instead of a bare table head.
+  - Content says "No students in this grade yet" instead of "0 of 0 students have it".
+  - A figure's label wraps rather than being cut off.
 - Approved by: Javaris, 2026-12-01.
 
 ## 2026-11-29: P2c check 4 as built; S39 (a flake's lead ticket)

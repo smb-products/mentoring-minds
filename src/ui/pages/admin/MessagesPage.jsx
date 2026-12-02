@@ -25,7 +25,12 @@ export default function AdminMessagesPage({ params = {} }) {
     <Empty title="We couldn’t find that conversation. It may have been removed." action={<Link href="/admin/messages" className="text-small hit-area font-medium text-brand hover:underline">Back to Messages</Link>} />
   );
 
-  const inbox = (
+  const inbox = !loading && threads.length === 0 ? (
+    // No families yet (a new account): say so instead of an empty column.
+    <div className="p-4">
+      <Empty icon={MessagesSquare} title="No messages yet">Each family’s conversation starts here once they join.</Empty>
+    </div>
+  ) : (
     <ul className="divide-y divide-border">
       {threads.map((t) => (
         <li key={t.id}>
