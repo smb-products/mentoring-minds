@@ -15,7 +15,7 @@ export function LogoMark({ size = 40, className }) {
   );
 }
 
-/** Text wordmark, in the heading face (Bangers). In the app (rail, phone nav) it stands in for the logo. */
+/** Text wordmark, in the heading face (Anime Ace). In the app (rail, phone nav) it stands in for the logo. */
 export function Wordmark({ subtitle = 'with Mrs. Elliott', className }) {
   return (
     <div className={cn('min-w-0 leading-none', className)}>

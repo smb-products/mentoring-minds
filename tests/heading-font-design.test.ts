@@ -1,29 +1,31 @@
 /**
  * The heading face (2026-12-01): page titles, big numbers, the landing and auth headlines and the app's wordmark are
- * set in Bangers (SIL OFL), the free stand-in for the client's Anime Ace look; everything else stays Inter. Self-hosted.
+ * set in Anime Ace 2.0, the client's pick, in its regular (light) weight only; everything else stays Inter.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
-describe('Bangers for headings, Inter for the rest', () => {
-  it('is self-hosted from @fontsource/bangers and imported once, next to Inter; Fraunces is gone', () => {
+describe('Anime Ace for headings, Inter for the rest', () => {
+  it('ships one Anime Ace file (regular) with its license text; Bangers and Fraunces are gone', () => {
+    expect(existsSync('src/fonts/anime-ace/animeace2_reg.ttf')).toBe(true);
+    expect(read('src/fonts/anime-ace/font info.txt')).toMatch(/Nate Piekos/);
+    expect(existsSync('src/fonts/anime-ace/animeace2_bld.ttf')).toBe(false); // light: no bold face
     const pkg = JSON.parse(read('package.json'));
-    expect(pkg.dependencies['@fontsource/bangers']).toBeTruthy();
+    expect(pkg.dependencies['@fontsource/bangers']).toBeUndefined();
     expect(pkg.dependencies['@fontsource-variable/fraunces']).toBeUndefined();
     const layout = read('src/app/layout.tsx');
-    expect(layout.match(/import '@fontsource\/bangers';/g)).toHaveLength(1);
-    expect(layout).not.toMatch(/fraunces/);
+    expect(layout).not.toMatch(/bangers|fraunces/i);
     expect(layout.match(/import '@fontsource-variable\/inter';/g)).toHaveLength(1);
   });
 
-  it('the heading token is Bangers (never faked bold), the sans token stays Inter, and the heading tokens use the serif', () => {
+  it('the heading token is Anime Ace, from a bundled relative url, never faked bold; the sans token stays Inter', () => {
     const css = read('src/app/globals.css');
     expect(css).toMatch(/--font-sans: "Inter Variable"/);
-    expect(css).toMatch(/--font-serif: "Bangers"/);
+    expect(css).toMatch(/--font-serif: "Anime Ace"/);
+    expect(css).toMatch(/@font-face \{\s*font-family: "Anime Ace";\s*src: url\("\.\.\/fonts\/anime-ace\/animeace2_reg\.ttf"\)/);
     expect(css).toMatch(/font-synthesis: none/);
-    expect(css).not.toMatch(/Anime Ace|animeace/i); // its free license excludes commercial use
     expect(css).toMatch(/\.text-page, \.text-figure, \.text-display, \.text-headline, \.text-price \{ font-family: var\(--font-serif\); \}/);
   });
 

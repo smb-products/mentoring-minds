@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-01: Anime Ace 2.0 headings, light (replaces Bangers)
+- **Look:** the client's pick, Anime Ace 2.0 (Blambot), now sets every heading that was Bangers. Only its regular
+  weight ships, with `font-synthesis: none`, so the headings are lighter ("lighten it up, too dark"). The landing's
+  display and headline line height is 1.18 / 1.22, because comic capitals need room. Sizes are unchanged (l3 pins them).
+- **License:** Javaris checked and confirmed on 2026-12-01 that the business is free to use Anime Ace 2.0. The font's
+  own license text ships beside it (`src/fonts/anime-ace/font info.txt`), as it requires.
+- **Tests:** tests/heading-font-design.test.ts checks for Anime Ace, no bold face, and that Bangers and Fraunces are
+  gone. Locked tests/e2e/l4-landing-c.spec.ts: the hero h1 and section titles are Anime Ace (was Bangers).
+- Approved by: Javaris, 2026-12-01.
+
 ## 2026-12-01: Bangers headings (the client's comic look)
 - **Look:** every heading that was Fraunces is now Bangers (SIL OFL, `@fontsource/bangers`):
   - page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time.

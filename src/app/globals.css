@@ -3,6 +3,15 @@
  * Components use semantic tokens: bg-card, text-muted-foreground, bg-primary, etc.
  */
 @import "tailwindcss";
+
+/* Anime Ace 2.0 (Blambot), regular weight, for every weight a heading asks for: the headings stay light.
+   A relative url, so Next.js bundles it under /_next/static (open to signed-out visitors; src/proxy.ts). */
+@font-face {
+  font-family: "Anime Ace";
+  src: url("../fonts/anime-ace/animeace2_reg.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+}
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -228,17 +237,23 @@
   /* The landing page only (docs/DESIGN.md → Landing C): weight 700 and the mockup's tight tracking.
      display is the hero's headline, headline the section titles, price the "$50". */
   --text-display: clamp(38px, 5.6vw, 64px);
-  --text-display--line-height: 1.06;
+  --text-display--line-height: 1.18; /* comic capitals need room between lines */
   --text-display--font-weight: 700;
   --text-display--letter-spacing: -0.02em; /* 2026-12-01: Inter's -0.035em packs the heading face's letters too tight */
   --text-headline: clamp(30px, 3.6vw, 40px);
-  --text-headline--line-height: 1.15;
+  --text-headline--line-height: 1.22;
   --text-headline--font-weight: 700;
   --text-headline--letter-spacing: -0.02em;
   --text-price: clamp(56px, 7vw, 80px);
   --text-price--line-height: 1;
   --text-price--font-weight: 700;
   --text-price--letter-spacing: -0.03em;
+}
+/* The smallest phones (under 375px): Anime Ace's wide capitals need a smaller hero, or "CONFIDENCE" runs off. */
+@media (max-width: 374px) {
+  :root {
+    --text-display: 30px;
+  }
 }
 @media (min-width: 768px) {
   :root {
@@ -251,10 +266,10 @@
 
 @theme inline {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  /* Headings (Javaris, 2026-12-01: the client's comic look, in Bangers, a free OFL font; was Fraunces): page titles,
-     big numbers, the landing and auth headlines
-     and the wordmark. Everything else, body text, labels, buttons and fields included, stays Inter. */
-  --font-serif: "Bangers", "Inter Variable", ui-sans-serif, system-ui, sans-serif; /* the heading face; the name predates Bangers */
+  /* Headings (2026-12-01): Anime Ace 2.0, the client's pick, in its regular (light) weight only. Page titles, big
+     numbers, the landing and auth headlines and the wordmark; everything else stays Inter. Javaris confirmed
+     the business is free to use it (CHANGES.md); its license text ships beside the file. */
+  --font-serif: "Anime Ace", "Inter Variable", ui-sans-serif, system-ui, sans-serif; /* the heading face; the name predates it */
   /* App polish: 10px for controls, badges and nav items (rounded-md), 16px for cards, panels, drawers and
      dialogs (rounded-lg). The larger steps are 16px too, so nothing gets rounder than a card. */
   --radius-xs: 2px;
@@ -424,8 +439,8 @@
   body { font-size: var(--text-body); line-height: 1.45; }
   h1, h2, h3 { letter-spacing: -0.01em; line-height: 1.25; }
   .tabular { font-variant-numeric: tabular-nums; }
-  /* The heading tokens are set in the heading face, Bangers (docs/DESIGN.md → Type). Bangers has one weight, so the
-     tokens' 600–700 must not be faked bold. In base, so a `font-sans` class wins
+  /* The heading tokens are set in the heading face, Anime Ace (docs/DESIGN.md → Type). Only its regular weight
+     ships, so the tokens' 600–700 must never be faked bold: that keeps the headings light. In base, so a `font-sans` class wins
      where a number must stay Inter (the answer sheet's keypad). */
   .text-page, .text-figure, .text-display, .text-headline, .text-price { font-family: var(--font-serif); }
   .font-serif, .text-page, .text-figure, .text-display, .text-headline, .text-price { font-synthesis: none; }

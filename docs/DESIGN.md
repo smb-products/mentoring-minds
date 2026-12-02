@@ -16,12 +16,10 @@ If a test breaks, the change is wrong, not the test.
 
 ## Type
 
-- **Two fonts:** **Bangers** (`@fontsource/bangers`, SIL OFL) for headings, and **Inter** (variable,
-  `@fontsource-variable/inter`) for everything else. Both self-hosted. The client asked for Anime Ace 2.0's comic
-  look on every heading (2026-12-01). Its free license excludes commercial use and redistribution, so Bangers, the
-  closest free match, ships until a Blambot webfont license is bought. Then only `--font-serif` and the import change,
-  and the font file stays out of this public repo. It replaced Fraunces the same day.
-  - Bangers (`font-serif`, `--font-serif`; one weight, `font-synthesis: none`): the `text-page`, `text-figure`,
+- **Two fonts:** **Anime Ace 2.0** (Blambot, regular weight only, `src/fonts/anime-ace/` with its license text) for
+  headings, and **Inter** (variable, `@fontsource-variable/inter`) for everything else. Both self-hosted. The
+  client's pick (2026-12-01). Javaris confirmed the business is free to use it. It replaced Bangers and Fraunces.
+  - Anime Ace (`font-serif`, `--font-serif`; regular weight for every heading, `font-synthesis: none`, so it stays light): the `text-page`, `text-figure`,
     `text-display`, `text-headline` and `text-price` tokens (set in `globals.css`, so screens don't add a class), the
     app's "Mentoring Minds" wordmark, the auth panel's headline and form title, and the next session's day and time
     on the parent's Home.
