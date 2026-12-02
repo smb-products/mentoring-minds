@@ -21,7 +21,7 @@ If a test breaks, the change is wrong, not the test.
   heading (2026-12-01). Its license (personal and non-profit comics only; a fee for commercial use) doesn't cover this
   business site, so Comic Neue, a light comic lettering face, stands in until a Blambot webfont license is bought.
   Then only `--font-serif` and the import change. It replaced Fraunces.
-  - Comic Neue (`font-serif`, `--font-serif`; bold only, `font-synthesis: none`): the `text-page`, `text-figure`,
+  - Comic Neue (`font-serif`, `--font-serif`; bold only, `font-synthesis: none`, in capitals like Anime Ace, by CSS only, so the text itself is unchanged): the `text-page`, `text-figure`,
     `text-display`, `text-headline` and `text-price` tokens (set in `globals.css`, so screens don't add a class), the
     app's "Mentoring Minds" wordmark, the auth panel's headline and form title, and the next session's day and time
     on the parent's Home.

@@ -6,7 +6,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 ## 2026-12-01: Comic Neue headings (the client's comic look, free stand-in for Anime Ace)
 - **Look:** every heading that was Fraunces is now Comic Neue Bold (SIL OFL, `@fontsource/comic-neue`):
   - page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time.
-  - It's light comic lettering, per the client ("lighten it up, like Anime Ace, too dark").
+  - It's light comic lettering in capitals (CSS `text-transform` only), per the client ("lighten it up, like Anime Ace, too dark"; then "1st one", the all-capitals look).
   - Inter stays for everything else. The landing display line height is 1.12.
 - **Why not Anime Ace 2.0:** its license (in the font's own file, and on FontSpace and DaFont) is personal and
   non-profit comics only, with a fee for commercial use. Comic Neue ships until a Blambot webfont license is bought;

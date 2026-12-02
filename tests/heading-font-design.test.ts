@@ -22,7 +22,7 @@ describe('Comic Neue for headings, Inter for the rest', () => {
     const css = read('src/app/globals.css');
     expect(css).toMatch(/--font-sans: "Inter Variable"/);
     expect(css).toMatch(/--font-serif: "Comic Neue"/);
-    expect(css).toMatch(/font-synthesis: none/);
+    expect(css).toMatch(/font-synthesis: none; text-transform: uppercase;/); // capitals, like Anime Ace
     expect(css).not.toMatch(/animeace|@font-face[^}]*Anime Ace/i); // Anime Ace's free license excludes commercial use
     expect(css).toMatch(/\.text-page, \.text-figure, \.text-display, \.text-headline, \.text-price \{ font-family: var\(--font-serif\); \}/);
   });
