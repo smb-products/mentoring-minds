@@ -17,7 +17,7 @@ import { grade, id, ids, optText, parse, text } from '@/lib/validate';
 import { reportDTO, reportInclude, sessionDTO, sessionForParent, sessionInclude, studentDTO, studentInclude, submissionDTOs, submissionInclude, userSummary } from '@/lib/dto';
 import { bookResultsFor } from '@/lib/book-results';
 import { loadSettings, schoolYearOf } from '@/lib/settings';
-import { notifyAdmins } from '@/lib/notify';
+import { notify, notifyAdmins } from '@/lib/notify';
 
 const MATH = 'sub_math';
 const resultOrder = (r: { schoolYear: string; window: string }) => `${r.schoolYear}${r.window}`;
@@ -135,6 +135,23 @@ export const setParentStatus = action(async (input: { parentId: string; status: 
   await requireAdmin();
   const v = parse(z.object({ parentId: id, status: z.enum(['ACTIVE', 'PAUSED', 'PREVIEW'], 'Unknown status') }), input);
   await parentRow(v.parentId);
+  const now = new Date();
+  // Approving a family (PREVIEW → ACTIVE, 2026-12-01) also opens their conversation and tells them, once: only
+  // the update that moves the row out of PREVIEW does it, so a second tap doesn't notify again.
+  const approved = v.status === 'ACTIVE' && (await db.user.updateMany({ where: { id: v.parentId, status: 'PREVIEW' }, data: { status: 'ACTIVE' } })).count === 1;
+  if (approved) {
+    await db.conversation.upsert({ where: { parentId: v.parentId }, create: { parentId: v.parentId, lastMessageAt: now, adminLastReadAt: now, parentLastReadAt: now }, update: {} });
+    await notify({
+      userId: v.parentId,
+      audience: 'PARENT',
+      type: 'ACCOUNT_APPROVED',
+      title: 'You’re all set',
+      body: 'Mrs. Elliott approved your account. Welcome to Mentoring Minds!',
+      href: '/parent/home',
+      about: v.parentId,
+      parentId: v.parentId,
+    });
+  }
   return userSummary(await db.user.update({ where: { id: v.parentId }, data: { status: v.status } }));
 });
 
@@ -195,9 +212,10 @@ const childrenSchema = z.object({
 });
 
 /**
- * S36, open sign-up: a parent with no children yet adds them (one who signed up without a code).
- * Each becomes a student on this parent, as redeemInvite does for a code's planned children, and a
- * PREVIEW account becomes ACTIVE. A parent who already has children is refused: more go through Vienne.
+ * S36, open sign-up: a parent with no children yet adds them (one who signed up without an invite link).
+ * Each becomes a student on this parent, as an invite does for its planned children. The account stays
+ * PREVIEW until Vienne approves it (setParentStatus, 2026-12-01). A parent who already has children is
+ * refused: more go through Vienne.
  */
 export const addMyChildren = action(async (input: { children: { firstName: string; grade: number }[] }) => {
   const user = await requireUser();
@@ -220,16 +238,15 @@ export const addMyChildren = action(async (input: { children: { firstName: strin
       );
     }
     await tx.conversation.upsert({ where: { parentId: user.id }, create: { parentId: user.id, lastMessageAt: now, adminLastReadAt: now, parentLastReadAt: now }, update: {} });
-    await tx.user.updateMany({ where: { id: user.id, status: 'PREVIEW' }, data: { status: 'ACTIVE' } });
     return made;
   });
   // S30's rule: linked only to the family, so it names no child (deleting one leaves it). It counts them.
   const n = students.length;
   await notifyAdmins({
     type: 'FAMILY_JOINED',
-    title: `New family joined: ${user.name}`,
-    body: `${n} ${n === 1 ? 'child' : 'children'} added. They signed up without an invite code.`,
-    href: '/admin/families',
+    title: `${user.name} is waiting for your approval`,
+    body: `${n} ${n === 1 ? 'child' : 'children'} added. They signed up without an invite link. Approve them on their family page.`,
+    href: `/admin/families/${user.id}`,
     about: user.id,
     parentId: user.id,
   });

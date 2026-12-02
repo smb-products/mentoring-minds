@@ -5,13 +5,15 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Whole paths only, never a prefix: '/privacyx' and '/privacy/anything' still need a sign-in.
  */
 const OPEN_TO_ALL = new Set(['/privacy', '/opengraph-image']);
+/** An invite link (2026-12-01): opens for everyone. The page itself decides what each visitor sees. One segment only. */
+const JOIN_LINK = /^\/join\/[A-Za-z0-9_-]+$/;
 
 /**
  * Where a page request goes: null lets it through, a path redirects there.
  * Signed out, '/' is the landing page; signed in, it sends you home.
  */
 export function redirectFor(pathname: string, user: { role?: string } | null | undefined): string | null {
-  if (OPEN_TO_ALL.has(pathname)) return null;
+  if (OPEN_TO_ALL.has(pathname) || JOIN_LINK.test(pathname)) return null;
   const isAuthPage = pathname.startsWith('/sign-in');
   if (!user) return isAuthPage || pathname === '/' ? null : '/sign-in';
   const home = user.role === 'ADMIN' ? '/admin/today' : '/parent/home';

@@ -4,7 +4,7 @@
  */
 import bcrypt from 'bcryptjs';
 import { expect, requiresSignInWired, test } from '../e2e/support/fixtures';
-import { main, openAccount } from '../e2e/support/ui';
+import { main, openAccount, waitingForApproval } from '../e2e/support/ui';
 
 requiresSignInWired();
 
@@ -12,13 +12,14 @@ const OTHER_FAMILIES = /Mateo|Lucia|Noah|Sofia|Jordan/;
 
 test('a new sign-up the demo data doesn’t know gets a locked, empty shell of their own', async ({ page, db }) => {
   const email = `new-${Date.now()}@example.com`;
-  await db.user.create({ data: { name: 'Rosa Diaz', email, role: 'PARENT', status: 'PREVIEW', passwordHash: await bcrypt.hash('brand-new-pass-1', 10) } });
+  const rosa = await db.user.create({ data: { name: 'Rosa Diaz', email, role: 'PARENT', status: 'PREVIEW', passwordHash: await bcrypt.hash('brand-new-pass-1', 10) } });
+  await waitingForApproval(db, rosa.id); // she added a child and waits for approval: the locked app (2026-12-01)
   await page.goto('/sign-in');
   await page.locator('input[name=email]').fill(email);
   await page.locator('input[name=password]').fill('brand-new-pass-1');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/parent/home');
-  await expect(page.getByText('Enter your invite code')).toBeVisible();
+  await expect(page.getByText('You’re almost in.')).toBeVisible();
   const panel = await openAccount(page);
   await expect(panel).toContainText(email);
   await expect(panel).toContainText('Rosa Diaz');

@@ -40,18 +40,35 @@ In Google Cloud Console → APIs & Services → Credentials, create an OAuth cli
 - **Authorised JavaScript origin:** `https://mentoringmindsacademy.org`.
 - **Authorised redirect URI:** `https://mentoringmindsacademy.org/api/auth/callback/google`, plus `http://localhost:3000/api/auth/callback/google` for local work. Preview deployments have changing addresses, so Google won't work there: use email and password on previews.
 - **Client ID / secret** → `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`
-- **No `AUTH_URL`.** On Vercel, Auth.js trusts the forwarded host (`VERCEL` is set), so it builds its callback from the address the visitor used. `www.mentoringmindsacademy.org` and `mentoring-minds.vercel.app` redirect to the apex with a 308 before reaching the app, so that address is always the apex. The app builds no other absolute links: push links and sign-in redirects are paths, and there's no email yet. If `AUTH_URL` were set, sign-in on a Staged deployment's own address would send you to the live site.
+- **No `AUTH_URL`.** On Vercel, Auth.js trusts the forwarded host (`VERCEL` is set), so it builds its callback from the address the visitor used. `www.mentoringmindsacademy.org` and `mentoring-minds.vercel.app` redirect to the apex with a 308 before reaching the app, so that address is always the apex. The one other absolute link is an invite link (`src/lib/origin.ts`): `https://mentoringmindsacademy.org/join/…` in production, the deployment's own address elsewhere. Push links and sign-in redirects are paths. If `AUTH_URL` were set, sign-in on a Staged deployment's own address would send you to the live site.
 
 Google is optional. Without both keys, the sign-in screen simply doesn't show the Google button. If Google sign-in fails (say, an unconfirmed email), the parent lands back on the sign-in screen with a plain message.
 
 ### How sign-in behaves (for support questions)
 
-- **Accounts:** a parent creates one with email and password, or with Google. It starts locked ("preview") until they enter Vienne's invite code. Only `npm run db:seed` makes an admin.
+- **Accounts:** a parent creates one with email and password, or with Google. From an invite link (`/join/…`, made in Families → Create invite link) they're in at once, with the children Vienne planned. Without a link the account starts "Needs approval" (PREVIEW): they add their children, then wait until Vienne taps **Approve** on their family page (or enters an old invite code). Only `npm run db:seed` makes an admin.
 - **Same email, both ways:** a Google sign-in joins an existing email/password account with that address. If nobody ever proved they own that email (it was typed into the sign-up form), its password is removed and its sessions end, in case someone registered a parent's address first.
 - **Wrong passwords:** 5 in a row pause password sign-in for that account for 15 minutes. Google sign-in still works.
 - **Forgot password:** Vienne taps "Reset password" on the family page and passes on the temporary password. The parent is asked to choose a new one after signing in. There's no email reset link (no email service yet; see "Hardening later").
 - **Sessions** last 30 days. A password change or reset signs out every other device right away. Pausing a family takes effect on their next tap.
 - **Start-up check:** in production the server refuses to start if a secret is missing or unsafe (`src/lib/env-check.ts`). The deployment log names the problem.
+
+## 3b. Email (Resend, optional)
+
+Without it, Families → **Email it** opens Vienne's own mail app with the invite filled in, and nothing else changes.
+With it, Email it sends the invite from the app.
+
+1. Make a Resend account and verify the sending domain `mail.mentoringmindsacademy.org` (its DNS records).
+2. Create an API key with **Sending access** only, for that domain → `RESEND_API_KEY` (Production, in Vercel only).
+3. `EMAIL_FROM`: `Mrs. Elliott <hello@mail.mentoringmindsacademy.org>`.
+4. `EMAIL_REPLY_TO`: `mentoringminds3@gmail.com`, so parents' replies reach her.
+
+Set on Production on 2026-12-01. A key that was ever pasted anywhere (chat, a message) gets rotated: make a new
+one in Resend, replace it in Vercel, redeploy, then delete the old one.
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` together: the start-up check refuses one without the other. If Resend
+refuses a send, Vienne sees "The email didn’t send. Try again, or use Text it or Copy link." and the reason is in
+the function log. The app sends no other email.
 
 ## 4. Vercel
 
@@ -173,6 +190,8 @@ alert (`Notification.inviteRequestId`) by id. That's an irreversible op, so it's
 | `INVITE_PEPPER` | all | Long random string. **Never change it after launch**: existing invite codes would stop working. |
 | `BLOB_READ_WRITE_TOKEN` (+ `BLOB_STORE_ID`, set by Vercel) | all | Added when you connect the Blob store with a read-write token. Without it, production uploads are refused. |
 | `CRON_SECRET` | production | Random letters and numbers, 16 or more |
+| `RESEND_API_KEY`, `EMAIL_FROM` | optional | Both or neither (3b). With both, Email it sends invite links from the app. |
+| `EMAIL_REPLY_TO` | optional | Where replies to an invite email go (3b). |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional | `npx web-push generate-vapid-keys`. Push stays off until these are set. |
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | seed only | Vienne's account. With Google sign-in, use her Google address; the password is optional. |
 | `DATABASE_POOL_MAX` | optional | Connections per function instance (default 5) |

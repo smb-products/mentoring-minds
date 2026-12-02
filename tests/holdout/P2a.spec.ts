@@ -7,7 +7,7 @@ import type { Locator, Page } from '@playwright/test';
 import { MEETING_URL } from '../../prisma/demo/seed';
 import type { e2eDb } from '../../tests/e2e/support/db';
 import { expect, freshData, openAs, test } from '../../tests/e2e/support/fixtures';
-import { chooseChild, main, openAccount } from '../../tests/e2e/support/ui';
+import { chooseChild, main, openAccount, waitingForApproval } from '../../tests/e2e/support/ui';
 
 freshData();
 
@@ -55,6 +55,7 @@ async function nothingYet(db: ReturnType<typeof e2eDb>, parentId: string) {
 
 test('two children, no book, preview, and nothing yet: each parent screen fits 390px, in the new style, with only that family; signed out sees none', async ({ browser, page, db }) => {
   test.setTimeout(300_000);
+  await waitingForApproval(db); // Tom: a preview parent with a child, so the locked app (2026-12-01; with none, the Add your child step)
   await db.student.updateMany({ data: { adminNotes: 'HOLDOUT-ADMIN-NOTE' } });
   await nothingYet(db, 'u_daniel');
 

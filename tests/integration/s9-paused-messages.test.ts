@@ -68,8 +68,8 @@ describe('a paused parent and Messages', () => {
   it('a preview parent still gets NOT_ACTIVE from both, and signed out gets UNAUTHENTICATED', async () => {
     const before = await db.message.count();
     as('u_tom');
-    fails(await messages.getThread(), 'NOT_ACTIVE', /invite code/);
-    fails(await messages.sendMessage({ body: 'Hi' }), 'NOT_ACTIVE', /invite code/);
+    fails(await messages.getThread(), 'NOT_ACTIVE', /approves new families first/);
+    fails(await messages.sendMessage({ body: 'Hi' }), 'NOT_ACTIVE', /approves new families first/);
     as(null);
     fails(await messages.getThread(), 'UNAUTHENTICATED');
     fails(await messages.sendMessage({ body: 'Hi' }), 'UNAUTHENTICATED');

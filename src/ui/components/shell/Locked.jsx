@@ -16,7 +16,7 @@ export function useLocked() {
 
 /**
  * A parent page while the account is locked: its masthead, nothing to load. What to do is above the page:
- * the invite code form (PREVIEW, from AppRoot) or <PausedNotice /> (PAUSED, from AppShell).
+ * the waiting-for-approval card (PREVIEW, from AppRoot) or <PausedNotice /> (PAUSED, from AppShell).
  */
 export function LockedPage({ title, back }) {
   const locked = useLocked();
@@ -24,7 +24,7 @@ export function LockedPage({ title, back }) {
     <PageHeader
       back={back}
       title={title}
-      subtitle={locked === 'PAUSED' ? 'This opens again when Mrs. Elliott turns your account back on.' : 'This opens once you enter the invite code from Mrs. Elliott.'}
+      subtitle={locked === 'PAUSED' ? 'This opens again when Mrs. Elliott turns your account back on.' : 'This opens once Mrs. Elliott approves your account.'}
     />
   );
 }

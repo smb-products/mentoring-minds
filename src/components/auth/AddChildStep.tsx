@@ -9,7 +9,7 @@ import { api } from '@/ui/api';
 import { takeSignupCode } from './signup-code';
 
 const TITLE = 'Add your child';
-const LEDE = 'Tell us who Mrs. Elliott will be teaching. You can add more children later through Mrs. Elliott.';
+const LEDE = 'Tell us who Mrs. Elliott will be teaching. She approves new families herself, then you’re in. You can add more children later through Mrs. Elliott.';
 
 /**
  * J2: a signed-in parent with no children sees this before the app, in the auth screens' split layout (as the

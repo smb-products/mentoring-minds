@@ -11,7 +11,8 @@ requiresSignInWired();
 
 const HEADLINE = 'Welcome back. Your child’s math, all in one place.';
 const FEATURES = ['Book and manage sessions', 'Homework and Mrs. Elliott’s feedback', 'Progress and F.A.S.T. scores'];
-const FORGOT = 'Forgot your password? Message or text Mrs. Elliott and she’ll reset it.';
+const FORGOT = 'Forgot your password? Email Mrs. Elliott at mentoringminds3@gmail.com and she’ll reset it.';
+const FORGOT_HREF = `mailto:mentoringminds3@gmail.com?subject=${encodeURIComponent('Please reset my Mentoring Minds password')}`;
 
 const css = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 const box = async (l: Locator) => (await l.boundingBox())!;
@@ -140,6 +141,7 @@ test('the form: visible labels, the Show toggle, the Forgot line and Request an 
   await expect(page.getByRole('button', { name: /password/i })).toHaveCount(0);
 
   await expect(page.getByText(FORGOT, { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'mentoringminds3@gmail.com' })).toHaveAttribute('href', FORGOT_HREF);
   await expect(page.getByText(/^New family with an invite code\?/)).toBeVisible();
   await expect(page.getByText(/^Questions\? Message Mrs. Elliott$/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');

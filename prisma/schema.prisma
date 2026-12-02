@@ -223,6 +223,10 @@ model Invite {
   codeHint        String // "MM-••4Q" for Vienne's list
   parentName      String
   parentEmail     String?
+  /// Where "Text it" sends the link (optional).
+  parentPhone     String?
+  /// SHA-256 of the invite link's token (`link:<token>:INVITE_PEPPER`). The link itself is never stored.
+  linkHash        String?   @unique
   plannedStudents Json // [{ firstName, lastName, grade, school? }]
   expiresAt       DateTime
   usedAt          DateTime?

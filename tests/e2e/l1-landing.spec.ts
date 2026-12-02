@@ -17,6 +17,10 @@ const SERVICES: [string, string][] = [
 ];
 const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott'];
 
+// Mrs. Elliott's email is the one contact detail the public pages carry (client request, CHANGES.md 2026-12-01).
+const CONTACT_EMAIL = 'mentoringminds3@gmail.com';
+const FOOTER_LINE = 'Learn in person and online · $50 an hour';
+
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 test.describe('signed out', () => {
@@ -67,25 +71,35 @@ test.describe('signed out', () => {
     await expect(invite.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/sign-in?mode=new');
   });
 
-  test('no bio or contact details: the only images are the logo and the 4 service photos (L5)', async ({ page }) => {
+  test('no bio, and no contact details but Mrs. Elliott’s email: the only images are the logo and the 4 service photos (L5)', async ({ page }) => {
     await page.goto('/');
     const srcs = await page.locator('img').evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).getAttribute('src') ?? ''));
     const photos = srcs.filter((s) => !/\/logo-\d+\.png$/.test(s)).map((s) => s.match(/^\/_next\/image\?url=%2F_next%2Fstatic%2Fmedia%2F(one-on-one|small-groups|in-home|online)\.[\w-]+\.jpg&/)?.[1] ?? s);
     expect(photos).toEqual(['one-on-one', 'small-groups', 'in-home', 'online']);
-    const body = page.locator('body');
-    await expect(body).not.toContainText(/@[a-z0-9-]+\.[a-z]|\(\d{3}\)|\d{3}[-. ]\d{3}[-. ]\d{4}/i);
-    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0);
+    const text = (await page.locator('body').innerText()).split(CONTACT_EMAIL).join('');
+    expect(text).not.toMatch(/@[a-z0-9-]+\.[a-z]|\(\d{3}\)|\d{3}[-. ]\d{3}[-. ]\d{4}/i);
+    await expect(page.locator('a[href^="tel:"], a[href^="sms:"]')).toHaveCount(0);
+    const mailtos = await page.locator('a[href^="mailto:"]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+    expect(mailtos.length).toBeGreaterThan(0);
+    for (const href of mailtos) expect(href).toMatch(new RegExp(`^mailto:${CONTACT_EMAIL.replace(/\./g, '\\.')}(\\?subject=[^&]*)?$`));
+    await expect(page.locator('section#request-invite')).toContainText(`Prefer email? ${CONTACT_EMAIL}`);
   });
 
-  test('the footer has Privacy, Sign in and the copyright line', async ({ page }) => {
+  test('the footer has Privacy, Sign in, the copyright line, and the rate line with the email', async ({ page }) => {
     await page.goto('/');
     const footer = page.locator('footer');
     await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     await expect(footer.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/sign-in');
     await expect(footer).toContainText('© Mentoring Minds Academy');
+    await expect(footer).toContainText(FOOTER_LINE);
+    await expect(footer.getByRole('link', { name: CONTACT_EMAIL })).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`);
     await footer.getByRole('link', { name: 'Privacy' }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
+    // /privacy's footer (SiteChrome) carries the same line and link.
+    const privacyFooter = page.locator('footer');
+    await expect(privacyFooter).toContainText(FOOTER_LINE);
+    await expect(privacyFooter.getByRole('link', { name: CONTACT_EMAIL })).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`);
   });
 
   test('metadata: title, description, canonical and Open Graph on the site address', async ({ page, request }) => {

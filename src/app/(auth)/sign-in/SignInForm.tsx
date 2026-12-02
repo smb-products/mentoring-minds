@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState, useEffect, useId, useState } from 'react';
 import { AuthHeading } from '@/components/auth/AuthScreen';
 import { keepSignupCode as keepCode } from '@/components/auth/signup-code';
+import { CONTACT_EMAIL, mailtoTutor } from '@/components/landing/site';
 import { createAccount, signInWithGoogle, signInWithPassword } from './actions';
 
 const input = 'h-12 w-full rounded-[12px] border border-input/70 bg-card px-3.5 text-field text-foreground';
@@ -48,7 +49,7 @@ export function SignInForm({
       {mode === 'in' ? (
         <AuthHeading title="Sign in" lede="Families and Mrs. Elliott sign in here." />
       ) : (
-        <AuthHeading title="Create your account" lede="For families. An invite code from Mrs. Elliott is optional." />
+        <AuthHeading title="Create your account" lede="For families. Mrs. Elliott approves new accounts. Got an invite link from her? Open it instead to skip the wait." />
       )}
       {problem && (
         <p role="alert" className="mb-5 rounded-md bg-critical-soft px-4 py-3 text-body font-medium text-critical-soft-foreground">
@@ -122,7 +123,10 @@ export function SignInForm({
         </button>
       </form>
       {mode === 'in' && (
-        <p className="mt-4 text-body text-muted-foreground">Forgot your password? Message or text Mrs. Elliott and she’ll reset it.</p>
+        <p className="mt-4 text-body text-muted-foreground">
+          Forgot your password? Email Mrs. Elliott at{' '}
+          <a href={mailtoTutor('Please reset my Mentoring Minds password')} className={link}>{CONTACT_EMAIL}</a> and she’ll reset it.
+        </p>
       )}
 
       <div className="mt-7 space-y-1 border-t border-border pt-[22px] text-body text-muted-foreground">

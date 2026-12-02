@@ -1,11 +1,16 @@
 import type { Page } from '@playwright/test';
+import { codeHint, hashCode, makeCode } from '../../src/lib/codes-core';
 import { expect, openAs, requires, test } from './support/fixtures';
 import { expectToast, main, openAlerts } from './support/ui';
+import type { e2eDb } from './support/db';
+
+type TestDb = ReturnType<typeof e2eDb>;
 
 /**
- * J2, open sign-up (plan/specs/S36.md): no invite code is needed. A new parent is ACTIVE, adds their children on the
- * "Add your child" step, and lands on Home. A code is optional: typed at sign-up, or on the step, it joins the family
- * Vienne made. Vienne hears about a family that joined without a code, by count, never by a child's name.
+ * J2, open sign-up (plan/specs/S36.md): no invite code is needed. A new parent adds their children on the
+ * "Add your child" step, then waits for Vienne's approval (2026-12-01; was ACTIVE at once). A code is optional:
+ * typed at sign-up, or on the step, it joins the family Vienne made at once. Vienne hears about a family that
+ * signed up without a link, by count, never by a child's name.
  */
 requires('families', 'invites', 'scheduling', 'dashboard', 'notifications');
 
@@ -28,25 +33,22 @@ async function signUp(page: Page, name: string, email: string, code?: string) {
 
 const step = (page: Page) => page.getByRole('heading', { name: 'Add your child' });
 
-/** Vienne makes an invite code for a family, as on W2's walk. Returns the code. */
-async function inviteFamily(page: Page, parentName: string, child: string, grade: string) {
-  await page.goto('/admin/families');
-  await page.getByRole('button', { name: 'Invite family' }).first().click();
-  const dialog = page.getByRole('dialog', { name: /Invite a family/ });
-  await dialog.getByLabel('Parent’s name').fill(parentName);
-  await dialog.getByLabel('First name').fill(child);
-  await dialog.getByLabel('Grade').selectOption(grade);
-  await dialog.getByRole('button', { name: 'Create code' }).click();
-  const ready = page.getByRole('dialog', { name: /Invite ready/ });
-  const code = (await ready.getByText(/^MM-[A-Z0-9]{4}$/).textContent())!.trim();
-  await ready.getByRole('button', { name: 'Done' }).click();
+/**
+ * An invite with a typed code, as Vienne's invites were before links (2026-12-01): the app no longer shows codes,
+ * so it's made here, hashed the way the server hashes it.
+ */
+async function inviteFamily(db: TestDb, parentName: string, child: string, grade: number) {
+  const code = makeCode();
+  await db.invite.create({
+    data: { codeHash: hashCode(code), codeHint: codeHint(code), parentName, plannedStudents: [{ firstName: child, lastName: '', grade }], expiresAt: new Date(Date.now() + 14 * 86400000) },
+  });
   return code;
 }
 
-test('no code: a new parent adds two children, lands on Home, books a request, and Vienne hears by count', async ({ page, db, browser }) => {
+test('no code: a new parent adds two children, waits for approval, and Vienne hears by count; once approved they book a request', async ({ page, db, browser }) => {
   await signUp(page, 'Marisol Vega', 'marisol.vega@example.com');
   const made = await db.user.findUniqueOrThrow({ where: { email: 'marisol.vega@example.com' } });
-  expect(made).toMatchObject({ role: 'PARENT', status: 'ACTIVE' });
+  expect(made).toMatchObject({ role: 'PARENT', status: 'PREVIEW' });
 
   // The step comes before the app, in the auth screens' split layout, with the code form under it.
   await expect(step(page)).toBeVisible();
@@ -66,22 +68,50 @@ test('no code: a new parent adds two children, lands on Home, books a request, a
   await grade.nth(1).selectOption('4');
   await page.getByRole('button', { name: 'Continue' }).click();
 
-  // Home, with both children in the switcher.
+  // Home, locked, with the waiting card (2026-12-01).
   await page.waitForURL('**/parent/home');
+  await expect(step(page)).toHaveCount(0);
+  const user = await db.user.findUniqueOrThrow({ where: { id: made.id }, include: { students: { orderBy: { createdAt: 'asc' } } } });
+  expect(user.status).toBe('PREVIEW');
+  expect(user.students.map((s) => [s.firstName, s.grade])).toEqual([['Zuri', 0], ['Tobias', 4]]);
+  await expect(page.getByRole('heading', { name: 'Thanks, Marisol. You’re almost in.' })).toBeVisible();
+
+  // Vienne's alert names the family and the count, never a child.
+  const vienne = await openAs(browser, 'vienne');
+  try {
+    await vienne.page.goto('/admin/today');
+    const alerts = await openAlerts(vienne.page);
+    const title = alerts.getByText('Marisol Vega is waiting for your approval');
+    await expect(title).toBeVisible();
+    const joinedAlert = title.locator('xpath=..');
+    await expect(joinedAlert).toContainText('2 children added. They signed up without an invite link. Approve them on their family page.');
+    await expect(joinedAlert).not.toContainText('Zuri');
+    await expect(joinedAlert).not.toContainText('Tobias');
+    const joined = await db.notification.findMany({ where: { type: 'FAMILY_JOINED' } });
+    expect(joined.length).toBeGreaterThan(0);
+    expect(JSON.stringify(joined)).not.toMatch(/Zuri|Tobias/);
+    // She approves them on their family page.
+    await vienne.page.goto(`/admin/families/${made.id}`);
+    await vienne.page.getByRole('button', { name: 'Approve' }).click();
+    await expect.poll(async () => (await db.user.findUniqueOrThrow({ where: { id: made.id } })).status).toBe('ACTIVE');
+    expect(vienne.errors).toEqual([]);
+  } finally {
+    await vienne.close();
+  }
+
+  // Approved: Home, with both children in the switcher.
+  await page.goto('/parent/home');
   const switcher = page.getByRole('tablist', { name: 'Choose a child' }).first();
   await expect(switcher.getByRole('tab', { name: /^Zuri/ })).toBeVisible();
   await expect(switcher.getByRole('tab', { name: /^Tobias/ })).toBeVisible();
-  await expect(step(page)).toHaveCount(0);
-  const user = await db.user.findUniqueOrThrow({ where: { id: made.id }, include: { students: { orderBy: { createdAt: 'asc' } } } });
-  expect(user.status).toBe('ACTIVE');
-  expect(user.students.map((s) => [s.firstName, s.grade])).toEqual([['Zuri', 0], ['Tobias', 4]]);
 
-  // An ACTIVE parent never meets an invite-code gate.
+  // An approved parent never meets an invite-code gate or the waiting card.
   for (const path of ['/parent/home', '/parent/sessions', '/parent/learning', '/parent/messages']) {
     await page.goto(path);
     await expect(main(page), path).toBeVisible();
     await page.waitForLoadState('networkidle');
     await expect(page.getByText(/Enter your invite code/), path).toHaveCount(0);
+    await expect(page.locator('[data-waiting-for-approval]'), path).toHaveCount(0);
   }
 
   // A session request, waiting on Vienne.
@@ -96,36 +126,10 @@ test('no code: a new parent adds two children, lands on Home, books a request, a
   await expect.poll(() => db.session.count({ where: { requestedById: made.id, status: 'REQUESTED' } })).toBe(1);
   await expect(main(page).getByText('Waiting on Mrs. Elliott')).toBeVisible();
 
-  // Vienne's alert names the family and the count, never a child.
-  const vienne = await openAs(browser, 'vienne');
-  try {
-    await vienne.page.goto('/admin/today');
-    const alerts = await openAlerts(vienne.page);
-    const title = alerts.getByText('New family joined: Marisol Vega');
-    await expect(title).toBeVisible();
-    // The alert itself (title and body). Her session request's own alert names the child, as it always has.
-    const joinedAlert = title.locator('xpath=..');
-    await expect(joinedAlert).toContainText('2 children added. They signed up without an invite code.');
-    await expect(joinedAlert).not.toContainText('Zuri');
-    await expect(joinedAlert).not.toContainText('Tobias');
-    const joined = await db.notification.findMany({ where: { type: 'FAMILY_JOINED' } });
-    expect(joined.length).toBeGreaterThan(0);
-    expect(JSON.stringify(joined)).not.toMatch(/Zuri|Tobias/);
-    expect(vienne.errors).toEqual([]);
-  } finally {
-    await vienne.close();
-  }
 });
 
-test('a valid code at sign-up joins the family Vienne made', async ({ page, db, browser }) => {
-  const vienne = await openAs(browser, 'vienne');
-  let code: string;
-  try {
-    code = await inviteFamily(vienne.page, 'Paula Ortiz', 'Camila', '3');
-    expect(vienne.errors).toEqual([]);
-  } finally {
-    await vienne.close();
-  }
+test('a valid code at sign-up joins the family Vienne made', async ({ page, db }) => {
+  const code = await inviteFamily(db, 'Paula Ortiz', 'Camila', 3);
 
   await signUp(page, 'Paula Ortiz', 'paula.ortiz@example.com', code);
   await expect(main(page)).toContainText('Camila');
@@ -145,7 +149,7 @@ test('an invalid code at sign-up says so on the Add your child step', async ({ p
   await expect(page.getByLabel('Invite code')).toBeVisible();
   await expect(page.getByLabel('Child’s first name')).toBeVisible();
   const user = await db.user.findUniqueOrThrow({ where: { email: 'iris.baker@example.com' }, include: { students: true } });
-  expect([user.status, user.students.length]).toEqual(['ACTIVE', 0]);
+  expect([user.status, user.students.length]).toEqual(['PREVIEW', 0]);
 
   // A reload doesn't try the code again: it was kept only until the step read it.
   await page.reload();

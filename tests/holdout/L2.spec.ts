@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, freshData, openAs, test, type Who } from '../e2e/support/fixtures';
-import { openAlerts } from '../e2e/support/ui';
+import { openAlerts, waitingForApproval } from '../e2e/support/ui';
 
 /**
  * L2 holdout: the "Request an invite" form as a person uses it. A message typed over several lines, a repeat
@@ -43,6 +43,7 @@ test('a message on several lines arrives, a repeat looks the same, and only Vien
   expect(await db.inviteRequest.count()).toBe(1);
   expect(await page.content()).not.toMatch(/Rosa Delgado|rosa\.delgado|Second line about Tuesdays/);
 
+  await waitingForApproval(db); // Tom, a preview parent with a child: the locked app with its bell (2026-12-01)
   for (const who of ['ana', 'grace', 'tom'] as Who[]) {
     const s = await openAs(browser, who);
     try {

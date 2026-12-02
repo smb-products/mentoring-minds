@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { SiteFooter, SiteHeader } from '@/components/landing/SiteChrome';
-import { SITE_URL } from '@/components/landing/site';
+import { CONTACT_EMAIL, SITE_URL, mailtoTutor } from '@/components/landing/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -44,7 +44,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: 'How to delete it',
     body: (
       <p>
-        Ask Mrs. Elliott, and she deletes your family, or one child, with everything stored about them. Copies in the
+        Ask Mrs. Elliott (in Messages, or at{' '}
+        <a href={mailtoTutor('Please delete our Mentoring Minds data')} className="text-brand underline-offset-4 hover:underline">{CONTACT_EMAIL}</a>), and she deletes your family, or one child, with everything stored about them. Copies in the
         database’s backups clear on their own once its restore window passes.
       </p>
     ),
