@@ -25,7 +25,12 @@ export default function AdminMessagesPage({ params = {} }) {
     <Empty title="We couldn’t find that conversation. It may have been removed." action={<Link href="/admin/messages" className="text-small hit-area font-medium text-brand hover:underline">Back to Messages</Link>} />
   );
 
-  const inbox = (
+  const inbox = !loading && threads.length === 0 ? (
+    // No families yet (a new account): say so instead of an empty column.
+    <div className="p-4">
+      <Empty icon={MessagesSquare} title="No messages yet">Each family’s conversation starts here once they join.</Empty>
+    </div>
+  ) : (
     <ul className="divide-y divide-border">
       {threads.map((t) => (
         <li key={t.id}>
@@ -86,7 +91,7 @@ export default function AdminMessagesPage({ params = {} }) {
   return (
     <>
       <PageHeader title="Messages" subtitle="One conversation per family." />
-      <section className="grid h-[calc(100dvh-13rem)] min-h-[30rem] grid-cols-[18rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-border bg-card shadow-card @5xl/page:grid-cols-[21rem_minmax(0,1fr)]">
+      <section className="grid h-[calc(100dvh-10rem)] min-h-[30rem] grid-cols-[18rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-border bg-card shadow-card @5xl/page:grid-cols-[21rem_minmax(0,1fr)]">
         <div className="min-h-0 overflow-y-auto border-r border-border">{inbox}</div>
         {active ? (
           <Thread key={active.id} conversationId={active.id} header={threadHeader} className="h-full" />

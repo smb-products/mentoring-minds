@@ -102,10 +102,11 @@ function WeeklyHours() {
                   </span>
                 </div>
               ))}
+              {/* Under the windows, so a window's remove button stays on its line (polish, 2026-12-01). */}
+              <Button size="xs" variant="ghost" icon={Plus} className="self-start" onClick={() => setRows((r) => [...r, { weekday, startMin: 15 * 60, endMin: 18 * 60, modes: ['IN_PERSON', 'VIDEO'] }])}>
+                Add hours
+              </Button>
             </div>
-            <Button size="xs" variant="ghost" icon={Plus} className="self-start @xl/page:mt-1.5" onClick={() => setRows((r) => [...r, { weekday, startMin: 15 * 60, endMin: 18 * 60, modes: ['IN_PERSON', 'VIDEO'] }])}>
-              Add hours
-            </Button>
           </div>
         );
       })}

@@ -18,7 +18,7 @@ function ParentMessages() {
   return (
     <>
       <PageHeader title="Messages" subtitle="Your family’s conversation with Mrs. Elliott. She usually replies the same day." />
-      <div className={phone ? '-mx-4 flex h-[calc(100dvh-19.5rem)] min-h-[22rem] flex-col border-y border-border' : 'flex h-[calc(100dvh-13rem)] min-h-[30rem] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card'}>
+      <div className={phone ? '-mx-4 flex h-[calc(100dvh-19.5rem)] min-h-[22rem] flex-col border-y border-border' : 'flex h-[calc(100dvh-10rem)] min-h-[30rem] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card'}>
         <Thread
           className="h-full"
           header={

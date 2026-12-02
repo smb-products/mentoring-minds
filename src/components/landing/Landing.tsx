@@ -243,7 +243,7 @@ export function Landing() {
               <h2 id="rates-title" className="text-[14px] font-semibold text-landing-accent">Simple pricing</h2>
               <p className="mt-2 text-price">
                 <span>$50</span>
-                <span className="text-[18px] font-medium tracking-normal text-landing-muted">{' '}per hour</span>
+                <span className="font-sans text-[18px] font-medium tracking-normal text-landing-muted">{' '}per hour</span>
               </p>
               <p className="mt-3.5 text-landing-muted">In person or online, whichever works best for your child.</p>
             </div>

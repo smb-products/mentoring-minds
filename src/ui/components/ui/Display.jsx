@@ -216,7 +216,8 @@ export function Figures({ items, className }) {
               <Icon size={20} strokeWidth={1.75} aria-hidden />
             </span>
             <span className="block min-w-0">
-              <span className="block truncate text-small font-medium text-muted-foreground">{item.label}</span>
+              {/* Wraps rather than cutting a label off ("Waiting for approval" on a narrow card). */}
+              <span className="block text-pretty text-small font-medium text-muted-foreground">{item.label}</span>
               <span className="tabular mt-1 flex items-baseline gap-2 text-figure leading-none text-foreground">
                 {item.value}
                 {item.highlight && (

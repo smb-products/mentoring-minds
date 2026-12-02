@@ -29,7 +29,7 @@ const FEATURES: { label: string; icon: LucideIcon }[] = [
 export function AuthHeading({ title, lede }: { title: ReactNode; lede?: ReactNode }) {
   return (
     <div className="mb-7">
-      <h2 className="text-[26px] leading-[1.2] font-bold tracking-[-0.025em]">{title}</h2>
+      <h2 className="font-serif text-[26px] leading-[1.2] font-bold tracking-[-0.015em]">{title}</h2>
       {lede && <p className="mt-1.5 text-body text-muted-foreground">{lede}</p>}
     </div>
   );
@@ -70,7 +70,7 @@ export function AuthScreen({
           Mentoring Minds Academy
         </Link>
         <div>
-          <h1 className="max-w-[460px] text-[clamp(28px,3.6vw,44px)] leading-[1.08] font-bold tracking-[-0.035em]">
+          <h1 className="max-w-[460px] font-serif text-[clamp(28px,3.6vw,44px)] leading-[1.08] font-bold tracking-[-0.02em]">
             {welcome} Your child’s math, <span style={HIGHLIGHT} className="px-[3px]">all in one place</span>.
           </h1>
           <ul data-auth-features className="mt-8 hidden max-w-[420px] flex-col gap-3 lg:flex">

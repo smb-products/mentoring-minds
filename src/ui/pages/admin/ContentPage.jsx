@@ -74,7 +74,7 @@ function Books({ books }) {
       </p>
       <div className="grid gap-5 @4xl/page:grid-cols-2">
         {books.map((b) => (
-          <Section key={b.id} title={`${gradeLabel(b.grade)}`} description={`${b.title}. ${b.studentsWithBook} of ${b.studentsInGrade} students have it.`} flush>
+          <Section key={b.id} title={`${gradeLabel(b.grade)}`} description={b.studentsInGrade ? `${b.title}. ${b.studentsWithBook} of ${b.studentsInGrade} students have it.` : `${b.title}. No students in this grade yet.`} flush>
             <ul className="divide-y divide-border">
               {b.tests.map((t) => {
                 const done = t.keyed >= t.count;

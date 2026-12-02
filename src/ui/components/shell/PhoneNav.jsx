@@ -35,7 +35,7 @@ export function PhoneTop() {
   return (
     <>
       <div className="relative flex items-center gap-2.5 px-4 pt-3">
-        <span className="text-heading text-foreground">Mentoring Minds</span>
+        <span className="font-serif text-heading text-foreground">Mentoring Minds</span>
         <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => setPanel('alerts')} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} className="relative grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
             <Bell size={18} strokeWidth={1.75} aria-hidden />

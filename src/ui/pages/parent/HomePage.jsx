@@ -95,7 +95,7 @@ function ParentHome() {
             </div>
             <div className="min-w-0 flex-1 py-0.5">
               <p className="text-small font-medium text-muted-foreground">Next session</p>
-              <p className="mt-1 text-title">
+              <p className="mt-1 font-serif text-title">
                 {isToday(next.startsAt) ? 'Today' : isTomorrow(next.startsAt) ? 'Tomorrow' : fmtDateWith(next.startsAt, { weekday: 'long' })}, {fmtTimeRange(next.startsAt, next.endsAt)}
               </p>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">

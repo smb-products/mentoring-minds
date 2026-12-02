@@ -3,6 +3,24 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-01: Fraunces headings
+- **Look:** page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time are
+  set in Fraunces; everything else stays Inter (docs/DESIGN.md → Type). Wording and layouts don't change.
+- **Locked test edited:** tests/e2e/l4-landing-c.spec.ts, "Fraunces headings on Inter body text…": the hero h1 and
+  the section titles are now checked for Fraunces (was Inter), and the body for Inter. Weight 700 and the tight
+  tracking checks stay. Why: the font change itself.
+- **New:** tests/fraunces-design.test.ts. tests/r1-design.test.ts is unchanged: its Inter checks still hold.
+- **Polish pass (look only, same wording and labels):** the serif headlines' tracking is looser (display and
+  headline -0.02em, price -0.03em; Inter's tighter values packed Fraunces' letters); "per hour" after "$50" stays
+  Inter; the auth screens' form title is Fraunces too; Settings → Weekly hours puts "Add hours" under each day's windows so a window's remove button stays on
+  its line; the Messages panel fills the screen on desktop (it stopped short).
+- **Empty states (a new account, as on production):**
+  - Messages says "No messages yet" instead of a blank column.
+  - Assignments → All assignments says "No assignments yet" with New assignment, instead of a bare table head.
+  - Content says "No students in this grade yet" instead of "0 of 0 students have it".
+  - A figure's label wraps rather than being cut off.
+- Approved by: Javaris, 2026-12-01.
+
 ## 2026-12-01: Invite links replace typed codes; sign-ups without a link wait for approval (part 2)
 - **What changed:**
   - Vienne's invite gives a link (`/join/<token>`, 14 days, one use, only a hash stored) to email or text.
