@@ -169,7 +169,7 @@ export function AnswerSheet({ submission, onClose }) {
 
               {slot.format === 'NUMERIC' && (
                 <div className="mt-6">
-                  <output aria-live="polite" aria-label={`Your answer for question ${slot.number}`} className="tabular flex h-20 items-center justify-center rounded-lg border-2 border-primary bg-card px-4 text-figure">
+                  <output aria-live="polite" aria-label={`Your answer for question ${slot.number}`} className="tabular flex h-20 items-center justify-center rounded-lg border-2 border-primary bg-card px-4 font-sans text-figure">
                     {answers[slot.number] ? answers[slot.number].replace(/ /g, '  ') : <span className="text-subtle-foreground">?</span>}
                   </output>
                   <div className="mt-4 grid grid-cols-4 gap-2.5">
@@ -180,7 +180,7 @@ export function AnswerSheet({ submission, onClose }) {
                         aria-label={PAD_LABEL[k] ?? k}
                         onClick={() => press(k)}
                         className={cn(
-                          'grid h-16 place-items-center rounded-md border text-figure transition-colors',
+                          'grid h-16 place-items-center rounded-md border font-sans text-figure transition-colors',
                           /\d/.test(k) ? 'border-border bg-card hover:bg-accent' : 'border-transparent bg-muted text-muted-foreground hover:bg-accent',
                         )}
                       >
@@ -247,7 +247,7 @@ function Letter({ letter, selected, onClick, role }) {
       aria-checked={selected}
       onClick={onClick}
       className={cn(
-        'grid h-24 place-items-center rounded-lg border-2 text-figure transition-colors',
+        'grid h-24 place-items-center rounded-lg border-2 font-sans text-figure transition-colors',
         selected ? 'border-primary bg-brand-soft text-brand-soft-foreground' : 'border-border bg-card text-foreground hover:bg-accent',
       )}
     >

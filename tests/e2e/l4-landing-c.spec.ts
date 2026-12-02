@@ -65,7 +65,7 @@ test.describe('signed out', () => {
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 
-  test('Inter, no Google Fonts, and weight 700 with tight tracking for the hero and section titles', async ({ page }) => {
+  test('Fraunces headings on Inter body text, no Google Fonts, and weight 700 with tight tracking for the hero and section titles', async ({ page }) => {
     const fonts: string[] = [];
     page.on('request', (r) => {
       if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) fonts.push(r.url());
@@ -73,13 +73,16 @@ test.describe('signed out', () => {
     await page.goto('/');
     await expect(page.locator('link[href*="fonts.googleapis"], link[href*="fonts.gstatic"]')).toHaveCount(0);
     const h1 = page.getByRole('heading', { level: 1 });
-    expect(await css(h1, 'font-family')).toMatch(/^"?Inter/);
+    // Headings in Fraunces since 2026-12-01 (CHANGES.md); the body stays Inter.
+    expect(await css(h1, 'font-family')).toMatch(/^"?Fraunces/);
+    expect(await css(page.locator('body'), 'font-family')).toMatch(/^"?Inter/);
     expect(await css(page.locator('body'), 'font-family')).not.toMatch(/Jakarta/);
     expect(await css(h1, 'font-weight')).toBe('700');
     expect(parseFloat(await css(h1, 'letter-spacing'))).toBeLessThan(-1);
     for (const name of SECTIONS.filter((s) => s !== 'Simple pricing')) {
       const h2 = page.getByRole('heading', { level: 2, name });
       expect(await css(h2, 'font-weight'), name).toBe('700');
+      expect(await css(h2, 'font-family'), name).toMatch(/^"?Fraunces/);
       expect(parseFloat(await css(h2, 'letter-spacing')), name).toBeLessThan(-0.5);
     }
     expect(fonts).toEqual([]);

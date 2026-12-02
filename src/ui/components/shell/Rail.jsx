@@ -71,7 +71,7 @@ export function Rail() {
   return (
     <aside aria-label="Main navigation" className="relative z-20 flex h-full w-[232px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3.5 pb-3 pt-5">
       {/* Text wordmark in the app; the brain logo is only on sign-in and the landing page. */}
-      <Link href={nav.home} aria-label="Mentoring Minds home" className="mb-5 self-start rounded-md px-2 py-1 text-heading text-foreground focus-visible:outline-sidebar-ring">
+      <Link href={nav.home} aria-label="Mentoring Minds home" className="mb-5 self-start rounded-md px-2 py-1 font-serif text-heading text-foreground focus-visible:outline-sidebar-ring">
         Mentoring Minds
       </Link>
 

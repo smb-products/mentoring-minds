@@ -3,6 +3,20 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-01: Fraunces headings
+- **Look:** page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time are
+  set in Fraunces; everything else stays Inter (docs/DESIGN.md → Type). Wording and layouts don't change.
+- **Locked test edited:** tests/e2e/l4-landing-c.spec.ts, "Fraunces headings on Inter body text…": the hero h1 and
+  the section titles are now checked for Fraunces (was Inter), and the body for Inter. Weight 700 and the tight
+  tracking checks stay. Why: the font change itself.
+- **New:** tests/fraunces-design.test.ts. tests/r1-design.test.ts is unchanged: its Inter checks still hold.
+- **Polish pass (look only, same wording and labels):** the serif headlines' tracking is looser (display and
+  headline -0.02em, price -0.03em; Inter's tighter values packed Fraunces' letters); "per hour" after "$50" stays
+  Inter; the auth screens' form title is Fraunces too; the sessions list's date reads "Mon, Dec 7" (the month was
+  missing); Settings → Weekly hours puts "Add hours" under each day's windows so a window's remove button stays on
+  its line; the Messages panel fills the screen on desktop (it stopped short).
+- Approved by: Javaris, 2026-12-01.
+
 ## 2026-11-29: P2c check 4 as built; S39 (a flake's lead ticket)
 - **P2c check 4:**
   - It now says what the merged @phone test checks: a family with a long name and email, and scrollWidth ≤ clientWidth on documentElement, body and the app's page scroller, plus a one-column grid.

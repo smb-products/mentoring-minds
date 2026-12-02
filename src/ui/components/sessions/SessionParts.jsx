@@ -48,7 +48,7 @@ export function SessionRow({ session, onClick, actions, showDate, forParent, cla
         className={cn('flex min-w-0 flex-1 items-stretch gap-3 text-left', onClick && 'group')}
       >
         <div className="tabular w-[4.6rem] shrink-0 pt-0.5">
-          {showDate && <p className="text-small font-medium text-muted-foreground">{fmtDateWith(s.startsAt, { weekday: 'short', day: 'numeric' })}</p>}
+          {showDate && <p className="text-small font-medium text-muted-foreground">{fmtDateWith(s.startsAt, { weekday: 'short', month: 'short', day: 'numeric' })}</p>}
           <p className={cn('text-body font-semibold', muted ? 'text-subtle-foreground line-through' : 'text-foreground')}>{fmtTime(s.startsAt)}</p>
           <p className="text-small text-subtle-foreground">{s.durationMin} min</p>
         </div>
