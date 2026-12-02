@@ -3,6 +3,119 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-11-29: P2c check 4 as built; S39 (a flake's lead ticket)
+- **P2c check 4:**
+  - It now says what the merged @phone test checks: a family with a long name and email, and scrollWidth ≤ clientWidth on documentElement, body and the app's page scroller, plus a one-column grid.
+  - Why: the page scrolls inside the app's own scroller, so documentElement alone stays 390/390 even when the cards overflow. Fantem's amend on #206.
+  - No test changes. Approved: Axis.
+- **S39 (new):**
+  - The Request a session drawer keeps a chosen time when the open times reload and still offer it.
+  - Why: main's j2-open-signup.spec.ts:95 timed out once on a disabled 'Send request' (run 46302999841, attempt 1), and the rerun passed. A late reload of the Video times cleared the time the test had just picked. w6, s10 and the W6 holdout pick the same way, and a parent who taps quickly hits it too.
+  - The fix goes in the drawer, so no locked test changes. Approved: Axis (flaky-test rule).
+
+## 2026-11-29: P2c lead edit (r3-design follows P2c)
+- **tests/r3-design.test.ts:**
+  - The families grid it pins now reads `grid grid-cols-1 gap-4 …`.
+  - The rounded-full allowlist adds the Done column's not-finished initials (`data-pending`), which are an avatar.
+  - Why: P2c check 3 (one column on a phone) and check 2 (no opacity on unfinished avatars). Density and corners are otherwise unchanged. Lead edit by Axis.
+
+## 2026-11-29: S38 lead edits on #205 (L1, L3, L4 holdouts)
+- **Holdouts**, string only:
+  - L1:68, L3:12, L4:10: the hero h1 becomes "Math tutoring that closes the gap and builds real confidence".
+  - L3:29: the subhead becomes "One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.".
+  - L3:49: the page still names her, now as "Mrs. Elliott" (the sample card), not "Vienne Elliott".
+- **Amend from #205:** S38 check 8's lead edits include the L1 and L4 holdouts as well as L3. Builders can't edit tests/holdout/, so L3's place in S38's touches is a lead's.
+- **With S37 (#204):** the same holdout lines get S37's "&" h1. Whichever PR merges second takes S38's wording (above).
+- **S37 merged into S38 ahead of time (Axis):** the hero h1, the subhead, 'Ways to learn with confidence' and the request line take S38's wording. 'Questions? Message Mrs. Elliott' and the rest of S37 stay. tests/e2e/s37-name.spec.ts's HERO takes S38's h1 (a string-only lead edit).
+- Why: S38, a client request from Vienne. Approved by Javaris, 2026-11-29. Lead edits by Axis.
+## 2026-11-29: s7-session-guard makes its own session
+- **tests/integration/s7-session-guard.test.ts:** each test makes its own confirmed Grace session, 5 days out, instead of taking the seed's first one at least 48 hours away. Same assertions.
+  - Why: the seed books Noah on Tuesdays. From Sunday 15:00 UTC, the nearer Tuesday is under 48 hours away, so only one qualifying session is left. The second cancel test then found none (P2025) and failed every code PR's queue run until Monday.
+  - Approved by Axis (lead fix to a locked test; time-dependent, not a product change).
+
+## 2026-11-29: P2c adds the Families phone overflow
+- **P2c, new check 3:** Vienne's Families page is one column on a phone and doesn't scroll sideways at 390px with Large text. A @phone test checks it. Why: Rigg found an 8px overflow after the P2b holdouts. It's look-only, in the admin polish ticket. Approved by Axis (OSA told, no objection).
+
+## 2026-11-29: S38 (Vienne's landing copy)
+- **New ticket S38:** six copy changes on the landing page, in Vienne's exact wording:
+  - Services title: "Ways to learn with confidence".
+  - Hero h1: "Math tutoring that closes the gap and builds real confidence", with "and" and no full stop. This replaces S37's h1 wording.
+  - Subhead: "One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.".
+  - Rates card: "Acceptable methods of payment".
+  - Request line: "Send a request and we’ll reply within 48 hours.".
+  - Sample card: "From Mrs. Elliott".
+  - Why: a client request from Vienne (her marked-up screenshots, via Javaris). Approved by Javaris, 2026-11-29 (via OSA).
+- **Test edits for S38:** in locked tests outside the holdouts, only the strings it renames change. The L3 holdout is a lead edit. Lead-authorized by Axis.
+- **Not folded into S37:** S37's lane had already claimed its checks, so S38 follows it. It's ready the moment S37 merges.
+
+## 2026-11-27: L2, L3, L4 holdouts follow J3's landing words
+
+- **tests/holdout/L2.spec.ts, L4.spec.ts:** the form is "Questions? Message Vienne" and its button is "Send message".
+- **tests/holdout/L3.spec.ts:** the hero's "Get started" goes to `/sign-in?mode=new`, then the test returns to `/`
+  for Sign in. That replaces the old "Request an invite" link that scrolled to the form.
+- **J3 amend accepted:** check 5 also allows the panel heading swap ("Ready to get started?" → "Questions? Message
+  Vienne") in the L1, L3 and L4 specs, because check 3 changes that heading.
+- Why: J3 (open sign-up, approved by Javaris). Lead edits on #186, because lanes can't write holdouts. By Axis.
+## 2026-11-29: S37 lead edits on #204 ("Mrs. Elliott" in the locked specs and holdouts)
+- **Locked w* specs**, string only:
+  - w1:48 "Entered by Mrs. Elliott".
+  - w2:38 "Check it with Mrs. Elliott.".
+  - w5:84 "Mrs. Elliott will check your written answer".
+  - w6:32 "Anything Mrs. Elliott should know? (optional)".
+- **Holdouts**, string only:
+  - L1, L3, L4: the hero h1 becomes S37's "Math tutoring that closes the gap & builds real confidence.". S38 changes it again.
+  - L2 (spec and test), L3, R2, S8, S9, S10, W0, W2 (spec and test), W6: each "Vienne" a page or a refusal shows becomes "Mrs. Elliott".
+  - J2, J3, L2 and L4's form name (Zero) and P2a:109's "Noah with Mrs. Elliott" (Axis): the same rename, for holdouts that came with main.
+- Test titles, comments and test data stay. S6's negative /Vienne/ regex stays, and now guards the rename.
+- Why: S37, a client request from Vienne herself. Approved by Javaris, 2026-11-29. Lead edits by Axis.
+
+## 2026-11-29: S37 adds "1 day" and settles the hero's buttons; new ticket P2c
+- **S37, new check 5:** the FAST countdown says "1 day", not "1 days", on parent Home and Vienne's Today. Why: OSA found it while reviewing the screenshots for #190 and #191. Approved by OSA. It's a copy fix inside S37's own copy ticket.
+- **S37 check 4:** J3's second hero button drops the price and reads "See rates", and the new line reads "Learn in person and online · $50 an hour", so $50 isn't said twice. Approved by Javaris, 2026-11-29 (via OSA).
+- **S37 deps dropped (J2, J3, P1, P2a, P2b):** it's ready now and builds against today's main. Its spec reads each page's whole visible text, the Add your child step included, so a "Vienne" that J2 or J3 brings fails it. Approved by Javaris, 2026-11-29 (via OSA).
+- **S37 widened: no first name anywhere.** Vienne's own admin screens follow too.
+  - Today greets 'Mrs. Elliott' in full, not a first-name cut.
+  - The sidebar name, Thread, 'Entered by' and her avatar initials ('ME') follow.
+  - The admin refusals follow, and the spec walks every admin page.
+  - Why: the client's own request. Approved by Javaris, 2026-11-29 (via OSA).
+- **S37, auth panel:** 'Welcome back.' shows only when signing in. Create account and the Add your child step say 'Welcome.'. Why: OSA's nit. Approved by OSA.
+- **New ticket P2c:** in dark, the admin Assignments list's Done column avatars stop overlapping, and unfinished ones keep 4.5:1 contrast instead of 45% opacity. Look only. It waits for S37, which now also edits admin screens. Why: OSA's nit from #191's screenshots. Approved by OSA.
+
+## 2026-11-27: r3-design follows P2b's selected day
+
+- **tests/r3-design.test.ts line 159:** Today's selected weekday label is `text-primary-foreground` on the accent
+  (was `text-ink-muted` on navy). The assertion that it's a `text-caption` (500) label stays. Why: P2b nit 3
+  (OSA's review, under Javaris's polish approval). P2b's amend is accepted. A lead edit on #191, by Axis.
+## 2026-11-29: S37 (families see "Mrs. Elliott"; new landing hero copy)
+- **New ticket S37:**
+  - Every family-facing "Vienne" or "Vienne Elliott" becomes "Mrs. Elliott": the landing page, sign-in and sign-up, the parent app, and the server text families get. Vienne's own admin screens may stay.
+  - The demo seed's admin and family-facing demo text follow.
+  - The landing hero's h1 becomes "Math tutoring that closes the gap & builds real confidence.", with the highlight kept on "real confidence".
+  - A line at the bottom of the hero says "Learn in person and online" and "$50 an hour".
+  - Why: a client request from Vienne herself, relayed by Javaris. The wording is hers, used exactly. Approved by Javaris, 2026-11-29 (via OSA).
+- **Test edits for S37:**
+  - Locked tests outside the holdouts, auth.spec and the w* specs included: only a string S37 renamed may change, and the builder lists each edit in its report. Lead-authorized by Axis.
+  - Holdouts stay lead edits on S37's PR.
+  - Approved by Javaris, 2026-11-29.
+
+## 2026-11-28: J2 amends and lead edits (open sign-up in the app)
+- **J2 check 3:** an old PREVIEW row gets the Add your child step as a card at the top of its locked view, not
+  A1's split layout. Why: the split layout over the locked shell adds a second `<h1>` and breaks the R1, A1, L1
+  and S10 holdouts that read that shell. Check 4 ("keeps today's locked view, with the step on top") is unchanged.
+  Amend from #194; approved by Axis.
+- **J2 touches** add `tests/integration/s36-open-signup.test.ts` and `tests/e2e/change-password.spec.ts`. Why:
+  S36 pinned the state before the switch (PREVIEW), and change-password signs in a parent with no children, who
+  now gets the step. Amend from #194; approved by Axis.
+- **Lead edits on #194 (Zero):**
+  - `tests/e2e/auth.spec.ts:62` expects `'ACTIVE'`.
+  - `tests/holdout/W2.spec.ts` expects `['ACTIVE', 0]`.
+  - `tests/holdout/S14.spec.ts` signs out with the step's own 'Sign out' button.
+  - `tests/e2e/change-password.spec.ts` gives its parent a demo child (Pablo, grade 4).
+  - `tests/integration/s36-open-signup.test.ts` §1 expects ACTIVE.
+
+  Why: new sign-ups are ACTIVE (Javaris, 2026-11-27, via OSA). J2 check 5 now lists these edits instead of the
+  w2-families-invites edit, which wasn't needed (that spec passes unchanged). Approved by Zero and Axis.
+
 ## 2026-11-27: S36 lead edits (limits table, sign-up status, "Question from")
 
 - **docs/DEPLOY.md → Limits:** S36's six limits are added (uploads at 80). The "Sign-up" and "Messages, session

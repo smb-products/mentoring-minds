@@ -86,7 +86,8 @@ describe("Vienne's screens follow docs/DESIGN.md", () => {
 
   it('rounded-full only on avatars, status dots and counts', () => {
     // The status dots: the now marker on the day timeline and the week grid, and the day picker's "has sessions" dot.
-    const allowed = /size-2 -translate-x-1\/2 rounded-full|size-2\.5 rounded-full|h-1\.5 w-1\.5 rounded-full/;
+    // P2c: the Done column's not-finished initials are an avatar too (data-pending).
+    const allowed = /size-2 -translate-x-1\/2 rounded-full|size-2\.5 rounded-full|h-1\.5 w-1\.5 rounded-full|data-pending className="grid size-6 shrink-0 place-items-center rounded-full/;
     expect(lines(/rounded-full/).filter((l) => !allowed.test(l))).toEqual([]);
   });
 
@@ -156,7 +157,7 @@ describe('weights (OSA’s R1 taste review)', () => {
     expect(schedule).toMatch(/<div className="ml-auto flex items-center gap-4 text-caption text-muted-foreground">/);
     expect(schedule).toMatch(/\/>Open hours<\/span>/);
     expect(schedule).toMatch(/cn\('text-caption', today \? 'text-brand-soft-foreground' : 'text-muted-foreground'\)\}>\{fmtWeekday\(d\)\}/);
-    expect(read(ADMIN('TodayPage'))).toMatch(/cn\('text-caption', today \? 'text-ink-muted' : 'text-muted-foreground'\)\}>\{fmtDateWith/);
+    expect(read(ADMIN('TodayPage'))).toMatch(/cn\('text-caption', today \? 'text-primary-foreground' : 'text-muted-foreground'\)\}>\{fmtDateWith/); // P2b nit 3: the selected day is the accent, not navy
     // text-caption carries weight 500 by default.
     expect(read('src/app/globals.css')).toMatch(/--text-caption--font-weight: 500/);
   });
@@ -167,7 +168,7 @@ describe('density and status at a glance', () => {
     expect(read(ADMIN('SchedulePage'))).toMatch(/const HOUR_PX = 50;/);
     expect(read('src/ui/components/sessions/DayTimeline.jsx')).toMatch(/<div className="relative h-\[86px\]">/);
     expect(read(ADMIN('AssignmentsPage'))).toMatch(/gap-y-1\.5 px-4 py-3 text-left/);
-    expect(read(ADMIN('FamiliesPage'))).toMatch(/<div className="grid gap-4 @2xl\/page:grid-cols-2 @5xl\/page:grid-cols-3">/);
+    expect(read(ADMIN('FamiliesPage'))).toMatch(/<div className="grid grid-cols-1 gap-4 @2xl\/page:grid-cols-2 @5xl\/page:grid-cols-3">/); // P2c: one column on a phone
     expect(read(ADMIN('FamiliesPage'))).toMatch(/rounded-md bg-card px-2 py-1\.5/);
     // No row got taller padding: nothing in these files uses py-5 or more on a row.
     expect(lines(/<(li|Row|button)\b[^>]*\bpy-([5-9]|1\d)\b/)).toEqual([]);

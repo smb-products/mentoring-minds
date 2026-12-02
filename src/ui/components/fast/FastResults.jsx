@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { cn } from '../../lib/cn';
-import { fmtDate } from '../../lib/format';
+import { TUTOR } from '@/lib/tutor';
+import { firstName, fmtDate } from '../../lib/format';
 import { Button } from '../ui/Button';
 import { LEVEL_TEXT, LevelBadge } from '../ui/Display';
 import { Field, Input, Segmented, Select } from '../ui/Form';
@@ -55,7 +56,7 @@ export function FastResults({ student, canEdit = true, compact = false }) {
                   </p>
                   <p className="text-small text-muted-foreground">
                     Score {r.scaleScore}
-                    {r.percentile ? `, ${ordinal(r.percentile)} percentile` : ''}. Entered by {r.enteredBy?.role === 'ADMIN' ? 'Vienne' : r.enteredBy?.name.split(' ')[0]}, {fmtDate(r.enteredAt)}
+                    {r.percentile ? `, ${ordinal(r.percentile)} percentile` : ''}. Entered by {r.enteredBy?.role === 'ADMIN' ? TUTOR : firstName(r.enteredBy?.name)}, {fmtDate(r.enteredAt)}
                   </p>
                 </div>
                 <LevelBadge level={r.level} />

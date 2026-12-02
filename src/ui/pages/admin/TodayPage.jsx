@@ -13,7 +13,7 @@ import { PageLoading } from '../../components/ui/Display';
 import { useResultToast } from '../../components/ui/Toast';
 import { useShell } from '../../components/shell/ShellContext';
 import { cn } from '../../lib/cn';
-import { addDays, dayOfMonth, fmtAgo, fmtDateWith, fmtLongDay, fmtRelativeDay, fmtTime, fmtTimeRange, fullName, gradeLabel, greeting, isToday, mapsUrl, sameDay, startOfDay, startOfWeek } from '../../lib/format';
+import { addDays, dayOfMonth, daysLabel, firstName, fmtAgo, fmtDateWith, fmtLongDay, fmtRelativeDay, fmtTime, fmtTimeRange, fullName, gradeLabel, greeting, isToday, mapsUrl, sameDay, startOfDay, startOfWeek } from '../../lib/format';
 import { useRouter } from '../../lib/router';
 
 function useNow() {
@@ -54,7 +54,7 @@ export default function TodayPage() {
   return (
     <>
       <PageHeader
-        title={`${greeting()}, ${user.name.split(' ')[0]}`}
+        title={`${greeting()}, ${firstName(user.name)}`}
         subtitle={`${fmtLongDay(now)}. ${remaining.length ? `${remaining.length} session${remaining.length > 1 ? 's' : ''} still to go today.` : 'Nothing else on today.'}`}
         actions={<Button variant="glass" icon={CalendarPlus} onClick={() => setAdding(true)}>Add session</Button>}
       />
@@ -66,7 +66,7 @@ export default function TodayPage() {
           { label: 'Requests', value: data.pendingRequests.length, icon: MailQuestion, highlight: data.pendingRequests.length > 0, onClick: () => navigate('/admin/schedule'), note: oldest ? `Oldest asked ${fmtAgo(oldest.createdAt).toLowerCase()}` : 'Nothing waiting' },
           { label: 'To check', value: data.gradingQueue.length, icon: ClipboardCheck, highlight: data.gradingQueue.length > 0, onClick: () => navigate('/admin/assignments'), note: data.gradingQueue.length ? data.gradingQueue.map((g) => g.student.firstName).join(', ') : 'All caught up' },
           data.fastWindow
-            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'Now' : `${data.fastWindow.daysUntil} days`, icon: Flag, note: `${data.fastStudents} students in grades 3–6` }
+            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'Now' : daysLabel(data.fastWindow.daysUntil), icon: Flag, note: `${data.fastStudents} students in grades 3–6` }
             : { label: 'FAST', value: '—', icon: Flag, note: 'Add testing dates in Settings', onClick: () => navigate('/admin/settings') },
         ]}
       />
@@ -195,8 +195,7 @@ function UpNext({ session: s, later, now, onOpen, onSelect, onAdd }) {
   const live = new Date(s.startsAt) <= now && new Date(s.endsAt) > now;
   return (
     <section className="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card">
-      <span className={cn('absolute inset-y-0 left-0 w-1', sessionBg(s))} aria-hidden />
-      <div className="flex flex-1 flex-col gap-5 p-5 pl-6 @3xl/page:flex-row @3xl/page:items-center @3xl/page:p-6 @3xl/page:pl-7">
+      <div className="flex flex-1 flex-col gap-5 p-5 @3xl/page:flex-row @3xl/page:items-center @3xl/page:p-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-small font-medium text-muted-foreground">Up next</span>
@@ -259,16 +258,16 @@ function WeekGlance({ week, weekStart, now, onOpen }) {
           const today = sameDay(d, now);
           const past = d < startOfDay(now);
           return (
-            <li key={d.toISOString()} className={cn('flex min-w-0 flex-col items-center rounded-md px-1 pb-2 pt-1.5', today && 'bg-ink')}>
-              <span className={cn('text-caption', today ? 'text-ink-muted' : 'text-muted-foreground')}>{fmtDateWith(d, { weekday: 'narrow' })}</span>
-              <span className={cn('tabular text-heading', today ? 'text-ink-foreground' : past ? 'text-subtle-foreground' : 'text-foreground')}>{dayOfMonth(d)}</span>
+            <li key={d.toISOString()} className={cn('flex min-w-0 flex-col items-center rounded-md px-1 pb-2 pt-1.5', today && 'bg-primary text-primary-foreground')}>
+              <span className={cn('text-caption', today ? 'text-primary-foreground' : 'text-muted-foreground')}>{fmtDateWith(d, { weekday: 'narrow' })}</span>
+              <span className={cn('tabular text-heading', today ? 'text-primary-foreground' : past ? 'text-subtle-foreground' : 'text-foreground')}>{dayOfMonth(d)}</span>
               <span className="mt-2 flex flex-col items-center gap-1" role="img" aria-label={`${list.length} sessions`}>
-                {list.length === 0 && <span className={cn('h-1 w-3 rounded-xs', today ? 'bg-ink-foreground/30' : 'bg-border')} />}
+                {list.length === 0 && <span className={cn('h-1 w-3 rounded-xs', today ? 'bg-primary-foreground/40' : 'bg-border')} />}
                 {list.slice(0, 4).map((s) => (
                   <span
                     key={s.id}
                     title={`${fmtTime(s.startsAt)} ${s.student.firstName}${s.mode === 'VIDEO' ? ', video' : ''}`}
-                    className={cn('h-2.5 w-6 rounded-sm', s.status === 'REQUESTED' ? 'border-[1.5px] border-dashed border-warning' : sessionBg(s), past && 'opacity-45')}
+                    className={cn('h-2.5 w-6 rounded-xs', s.status === 'REQUESTED' ? 'border-[1.5px] border-dashed border-warning' : sessionBg(s), today && 'ring-1 ring-primary-foreground', past && 'opacity-45')}
                   />
                 ))}
               </span>

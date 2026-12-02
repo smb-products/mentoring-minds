@@ -57,9 +57,11 @@ export function RequestSessionDrawer({ open, onClose, student }) {
     return [...map.entries()].map(([key, list]) => ({ day: new Date(key), slots: list }));
   }, [slots]);
 
+  // The open times reloaded (length, how, place, or any write). The chosen day and time stay when the
+  // new list still has them; the time is the new list's slot, so the request sends what is offered now.
   useEffect(() => {
     if (days.length && (!day || !days.some((d) => sameDay(d.day, day)))) setDay(days[0].day);
-    setSlot(null);
+    setSlot((s) => (s && slots.find((n) => n.startsAt === s.startsAt)) || null);
   }, [days]);
 
   if (!student) return null;
@@ -77,7 +79,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
       onClose={onClose}
       width="w-[520px]"
       title={sent ? 'Request sent' : `Request a session for ${student.firstName}`}
-      subtitle={sent ? null : 'Vienne confirms every request. You’ll get a notification when she does.'}
+      subtitle={sent ? null : 'Mrs. Elliott confirms every request. You’ll get a notification when she does.'}
       footer={
         sent ? (
           <Button variant="primary" onClick={onClose}>Done</Button>
@@ -112,7 +114,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
           <p className="text-body">
             You asked for <span className="font-semibold">{fmtLongDay(sent.startsAt)} at {fmtTime(sent.startsAt)}</span>, {sent.durationMin} minutes{sent.mode === 'VIDEO' ? ' by video call' : ''} for {student.firstName}.
           </p>
-          <p className="text-body text-muted-foreground">The time is held for you until Vienne answers. You can see it under Sessions, in Waiting on Vienne.</p>
+          <p className="text-body text-muted-foreground">The time is held for you until Mrs. Elliott answers. You can see it under Sessions, in Waiting on Mrs. Elliott.</p>
         </div>
       ) : (
         <div className="space-y-7">
@@ -122,7 +124,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
           <Step n={2} title="How" done>
             <Segmented label="How" value={form.mode} onChange={(mode) => set({ mode })} className="w-full" options={[{ value: 'IN_PERSON', label: 'In person' }, { value: 'VIDEO', label: 'Video call' }]} />
             {form.mode === 'VIDEO' ? (
-              <p className="mt-3 text-body text-muted-foreground">1-on-1 with Vienne. {student.firstName} joins on your phone or tablet, and a Join call button appears just before it starts.</p>
+              <p className="mt-3 text-body text-muted-foreground">1-on-1 with Mrs. Elliott. {student.firstName} joins on your phone or tablet, and a Join call button appears just before it starts.</p>
             ) : (
             <>
             <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Where">
@@ -130,8 +132,8 @@ export function RequestSessionDrawer({ open, onClose, student }) {
                 const sel = form.locationId === l.id;
                 return (
                   <button key={l.id} type="button" role="radio" aria-checked={sel} onClick={() => set({ locationId: l.id })} className={cn('rounded-md border px-2.5 py-2.5 text-left transition-colors', sel ? 'border-primary bg-brand-soft ring-1 ring-primary' : 'border-border bg-card hover:bg-accent')}>
-                    <span className={cn('block text-small font-medium leading-tight', sel && 'text-brand-soft-foreground')}>{l.kind === 'HOME' ? 'Our home' : l.kind === 'TUTOR' ? 'Vienne’s studio' : 'Library'}</span>
-                    <span className="mt-0.5 block truncate text-caption font-normal text-muted-foreground">{l.kind === 'HOME' ? 'Vienne comes to you' : l.address}</span>
+                    <span className={cn('block text-small font-medium leading-tight', sel && 'text-brand-soft-foreground')}>{l.kind === 'HOME' ? 'Our home' : l.kind === 'TUTOR' ? 'Mrs. Elliott’s studio' : 'Library'}</span>
+                    <span className="mt-0.5 block truncate text-caption font-normal text-muted-foreground">{l.kind === 'HOME' ? 'Mrs. Elliott comes to you' : l.address}</span>
                   </button>
                 );
               })}
@@ -142,7 +144,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
           </Step>
           <Step n={3} title="Day" done={!!day}>
             {days.length === 0 ? (
-              <div className="rounded-lg border border-border"><Empty icon={CalendarSearch} title="No open times in the next four weeks">Try a shorter session or another place, or message Vienne.</Empty></div>
+              <div className="rounded-lg border border-border"><Empty icon={CalendarSearch} title="No open times in the next four weeks">Try a shorter session or another place, or message Mrs. Elliott.</Empty></div>
             ) : (
               <div className="scrollbar-none -mr-5 flex gap-2 overflow-x-auto pb-1 pr-5" role="radiogroup" aria-label="Day">
                 {days.map(({ day: d, slots: list }) => {
@@ -194,7 +196,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
               ))}
             </div>
           </Step>
-          <Field label="Anything Vienne should know? (optional)">
+          <Field label="Anything Mrs. Elliott should know? (optional)">
             {(id) => <Textarea id={id} rows={2} value={form.parentNote} onChange={(e) => set({ parentNote: e.target.value })} placeholder="Math quiz on Friday…" />}
           </Field>
         </div>

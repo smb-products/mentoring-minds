@@ -480,7 +480,7 @@ describe('limits: each named constant is reached', () => {
 
   it(`REQUESTS_PER_IP_PER_HOUR (${REQUESTS_PER_IP_PER_HOUR}) invite requests from one IP in an hour, then LIMIT`, async () => {
     for (let i = 0; i < REQUESTS_PER_IP_PER_HOUR; i++) ok(await inviteRequest());
-    fails(await inviteRequest(), 'LIMIT', /Vienne will reply by email/);
+    fails(await inviteRequest(), 'LIMIT', /Mrs\. Elliott will reply by email/);
     expect(await db.inviteRequest.count()).toBe(REQUESTS_PER_IP_PER_HOUR);
   });
 

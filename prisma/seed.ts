@@ -74,10 +74,10 @@ async function main() {
       console.log(await seedReference(db, { locationsFile: process.env.SEED_LOCATIONS_FILE }));
       const email = process.env.ADMIN_EMAIL;
       if (email) {
-        await ensureAdmin(db, { email, name: process.env.ADMIN_NAME ?? 'Vienne Elliott', password: process.env.ADMIN_PASSWORD });
+        await ensureAdmin(db, { email, name: process.env.ADMIN_NAME ?? 'Mrs. Elliott', password: process.env.ADMIN_PASSWORD });
         console.log(`Reference data loaded. Admin: ${email}`);
       } else {
-        console.log('Reference data loaded. Set ADMIN_EMAIL (and ADMIN_NAME) and run again to create Vienne’s account.');
+        console.log('Reference data loaded. Set ADMIN_EMAIL (and ADMIN_NAME) and run again to create Mrs. Elliott’s account.');
       }
     }
   } finally {

@@ -29,7 +29,7 @@ test('Grace requests a video call; Vienne confirms it from Today; Grace sees it 
   const before = await db.session.count({ where: { requestedById: 'u_grace', status: 'REQUESTED' } });
   await as('grace');
   const drawer = await pickVideoSlot(page);
-  await drawer.getByLabel('Anything Vienne should know? (optional)').fill('Noah has a quiz Friday.');
+  await drawer.getByLabel('Anything Mrs. Elliott should know? (optional)').fill('Noah has a quiz Friday.');
   await drawer.getByRole('button', { name: 'Send request' }).click();
   await expect.poll(() => db.session.count({ where: { requestedById: 'u_grace', status: 'REQUESTED' } })).toBe(before + 1);
   const requested = await db.session.findFirstOrThrow({ where: { requestedById: 'u_grace', status: 'REQUESTED', parentNote: 'Noah has a quiz Friday.' } });

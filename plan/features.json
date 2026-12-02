@@ -1864,6 +1864,32 @@
       ]
     },
     {
+      "id": "P2c",
+      "title": "Admin polish: the Assignments list's Done column reads clearly in dark; Families doesn't scroll sideways on a phone",
+      "spec": "tests/e2e/p2c-done-column.spec.ts (new)",
+      "deps": [
+        "P2b",
+        "S37"
+      ],
+      "touches": [
+        "src/ui/pages/admin/AssignmentsPage.jsx",
+        "src/ui/pages/admin/FamiliesPage.jsx",
+        "tests/e2e/p2c-done-column.spec.ts",
+        "plan/reports/P2c.md"
+      ],
+      "checks": [
+        "On Vienne's Assignments page (src/ui/pages/admin/AssignmentsPage.jsx, 'All' tab), the Done column's avatars no longer overlap (no negative spacing), so each child's initials read on their own, in light and dark.",
+        "A child who hasn't finished is shown without opacity on the whole avatar: use a muted style whose initials keep at least 4.5:1 contrast against the card, in light and dark (P1's tokens, no new colors). Finished children stay as they are. The 'n/m' count and every other column stay.",
+        "On Vienne's Families page (src/ui/pages/admin/FamiliesPage.jsx), the family cards' grid is one column below its @2xl breakpoint (grid-cols-1, so a long name or email can't widen it). The page has no sideways scroll at 390px with Large text (textSize LARGE), in light and dark. Rigg's finding after the P2b holdouts: it scrolls about 8px today.",
+        "Tests: tests/e2e/p2c-done-column.spec.ts, on a production build in dark mode, opens Assignments as Vienne with an assignment that has a finished and an unfinished child. It checks the two avatars' boxes don't overlap, and that the unfinished avatar's initials have at least 4.5:1 contrast against the card (computed colors, no opacity under 1). A @phone test adds a family whose name and email are long, opens /admin/families at 390px with Vienne's text size set to Large, and checks document.documentElement, body and the app's page scroller each have scrollWidth ≤ clientWidth (the page scrolls inside the app's own scroller, so the document alone stays 390/390 even when the cards overflow), and that the family cards' grid is one column. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did."
+      ],
+      "hints": [
+        "OSA's nit from #191's screenshots (2026-11-29). Only the look changes: layout, wording and every label a test reads stay (AGENTS.md rule 10).",
+        "The Families overflow is from Rigg, after the P2b holdouts (2026-11-29). P2b's 412px check passes; 390px with Large text doesn't."
+      ]
+    },
+    {
       "id": "S36",
       "title": "Open sign-up (server): addMyChildren, FAMILY_JOINED, sign-up and family limits (the ACTIVE switch is J2's)",
       "spec": "plan/specs/S36.md; tests/integration/s36-open-signup.test.ts (new)",
@@ -1926,14 +1952,16 @@
         "prisma/migrations/",
         "src/app/(auth)/sign-in/actions.ts",
         "tests/integration/s14-signup-password.test.ts",
-        "plan/reports/J2.md"
+        "plan/reports/J2.md",
+        "tests/integration/s36-open-signup.test.ts",
+        "tests/e2e/change-password.spec.ts"
       ],
       "checks": [
         "The switch (from S36, plan/specs/S36.md §1): a migration sets User.status's default to ACTIVE, with no row changed and PREVIEW kept for old rows, and createAccount creates ACTIVE. Google sign-up gets the default. In tests/integration/s14-signup-password.test.ts, line 70's 'PREVIEW' becomes 'ACTIVE', and nothing else. The migration goes on production (Javaris) before the build: name it in the report.",
         "Sign-up (Create account mode on /sign-in, also opened directly by /sign-in?mode=new) has 'Your name', 'Email', 'Password' and an optional 'Invite code (optional)' field, with the hint 'Have a code from Vienne? Enter it to join your family.' createAccount takes no code (S36). When the field is filled, J2 calls the existing redeemInvite right after the account is created and the parent is signed in, so code entry keeps its own limits and messages. An invalid code shows 'That code isn’t valid. Check it with Vienne.' on the Add your child step, where the code form sits. The sign-in side keeps 'Create an account', and its 'No code yet? Request an invite' line becomes 'Questions? Message Vienne' linking to /#request-invite. Every name the tests read stays: 'Create account', 'Your name', 'Email', 'Password', 'Sign in' and 'Already have an account?'.",
-        "A signed-in parent with no children (a new email or Google sign-up, or an old PREVIEW row) sees an 'Add your child' step before the app, in A1's split layout (AuthScreen), as the forced new-password screen does. It has one or more rows of 'Child’s first name' and 'Grade' (a select: K, 1–6), 'Add another child' up to MAX_CHILDREN_AT_SIGNUP, and 'Continue', which calls S36's addMyChildren and then shows the app (Home, with the children in the switcher). Below it, under 'Have an invite code?', is the existing InviteCodeForm, unchanged ('Enter your invite code', 'Invite code', 'Unlock' and its messages): redeeming a code there links Vienne's family and shows the app.",
+        "A signed-in parent with no children (a new email or Google sign-up, or an old PREVIEW row) sees an 'Add your child' step before the app, in A1's split layout (AuthScreen), as the forced new-password screen does. An old PREVIEW row gets the step as a card at the top of its locked view instead, not the split layout (a second <h1> over the locked shell breaks the R1/A1/L1/S10 holdouts). It has one or more rows of 'Child’s first name' and 'Grade' (a select: K, 1–6), 'Add another child' up to MAX_CHILDREN_AT_SIGNUP, and 'Continue', which calls S36's addMyChildren and then shows the app (Home, with the children in the switcher). Below it, under 'Have an invite code?', is the existing InviteCodeForm, unchanged ('Enter your invite code', 'Invite code', 'Unlock' and its messages): redeeming a code there links Vienne's family and shows the app.",
         "Gates: an ACTIVE parent never sees an invite-code gate or a 'Enter your invite code to unlock this' notice anywhere. Old PREVIEW rows keep today's locked view, with the Add your child step on top (they have no children). PAUSED stays as it is. Don't edit any screen under src/ui/pages (P2a and P2b own them): with new parents ACTIVE, the PREVIEW gates there never show for them.",
-        "Tests: tests/e2e/j2-open-signup.spec.ts, on a production build, signs up with no code, adds two children (K and 4), lands on Home with both in the switcher, books a session request and sees it waiting on Vienne. It signs up with a valid code and lands in Vienne's family. It checks an invalid code's message. It checks that Vienne's alerts show 'New family joined: <name>' with '2 children added. They signed up without an invite code.', and no child's name. And its @phone test checks the step has no sideways scroll. tests/e2e/w2-families-invites.spec.ts (a locked w* acceptance spec: its walk goes through the Add your child step's 'Have an invite code?' form), tests/e2e/auth.spec.ts line 62 (ACTIVE) and the W2 holdout's ['PREVIEW', 0] → ['ACTIVE', 0] are lead edits on this PR. List their failing lines in the report. Lead-authorized edit, and only this one: in tests/e2e/a1-auth-screens.spec.ts, the Request an invite link check becomes the 'Questions? Message Vienne' link to /#request-invite. Holdouts that fail (W2.spec.ts expects ['PREVIEW', 0] after sign-up) are listed in the report for a lead to edit. The whole browser suite passes.",
+        "Tests: tests/e2e/j2-open-signup.spec.ts, on a production build, signs up with no code, adds two children (K and 4), lands on Home with both in the switcher, books a session request and sees it waiting on Vienne. It signs up with a valid code and lands in Vienne's family. It checks an invalid code's message. It checks that Vienne's alerts show 'New family joined: <name>' with '2 children added. They signed up without an invite code.', and no child's name. And its @phone test checks the step has no sideways scroll. tests/e2e/auth.spec.ts line 62 (ACTIVE), the W2 holdout's ['PREVIEW', 0] → ['ACTIVE', 0], the S14 holdout's sign-out (the step's own 'Sign out' button), tests/e2e/change-password.spec.ts (its parent gets a child, so it skips the step) and tests/integration/s36-open-signup.test.ts §1 (ACTIVE after the switch) are lead edits on this PR. List their failing lines in the report. Lead-authorized edit, and only this one: in tests/e2e/a1-auth-screens.spec.ts, the Request an invite link check becomes the 'Questions? Message Vienne' link to /#request-invite. Holdouts that fail (W2.spec.ts expects ['PREVIEW', 0] after sign-up) are listed in the report for a lead to edit. The whole browser suite passes.",
         "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots the PR (desktop and phone), then asks a lead to queue it."
       ],
       "hints": [
@@ -1972,6 +2000,109 @@
       "hints": [
         "Javaris decided 2026-11-27 (via OSA). Landing only, so it runs in parallel with S36.",
         "/sign-in?mode=new opens Create account mode once J2 merges. Until then it's just the sign-in page, which is fine."
+      ]
+    },
+    {
+      "id": "S37",
+      "title": "Copy: 'Mrs. Elliott' everywhere, never 'Vienne' (families and her own admin screens); the landing hero's new headline and its in-person, online and $50 line",
+      "spec": "tests/e2e/s37-name.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/components/landing/",
+        "src/components/auth/",
+        "src/components/family/",
+        "src/app/(auth)/sign-in/",
+        "src/app/privacy/page.tsx",
+        "src/app/layout.tsx",
+        "src/app/manifest.ts",
+        "src/app/api/files/[id]/route.ts",
+        "src/ui/AppRoot.jsx",
+        "src/ui/pages/parent/",
+        "src/ui/components/",
+        "src/ui/lib/format.js",
+        "src/server/",
+        "src/lib/",
+        "prisma/seed.ts",
+        "prisma/demo/seed.js",
+        "tests/e2e/",
+        "tests/integration/",
+        "tests/proxy.test.ts",
+        "tests/r3-design.test.ts",
+        "tests/s24-sign-out.test.ts",
+        "tests/s31-sign-in-error.test.ts",
+        "plan/reports/S37.md",
+        "tests/s37-name.test.ts",
+        "src/ui/pages/admin/"
+      ],
+      "checks": [
+        "Every text anyone can see, a family or Vienne herself, says 'Mrs. Elliott' where it said 'Vienne' or 'Vienne Elliott', and never her first name. That covers the landing page, privacy, sign-in and sign-up (and the Add your child step), the parent app (pages, drawers, the locked and paused views, the Wordmark's 'with Vienne Elliott'), the page title and the app manifest, and the server text families get: errors and refusals (invites, families, scheduling, messages, guards, file routes), notification titles and bodies (alerts and push), and email if any is sent. A possessive becomes 'Mrs. Elliott’s'. Keep the rest of each sentence as it is, with 'she' and 'her' unchanged. Her own admin screens are included too (the client's own request, widened 2026-11-29): src/ui/pages/admin, the sidebar's account name, admin alerts and refusals ('Mrs. Elliott’s own account can’t be deleted'). Only code comments and docs stay.",
+        "Her name in the UI: Vienne's Today greets with her full name ('Good afternoon, Mrs. Elliott', not user.name.split(' ')[0], which would say 'Mrs.'). Any other first-name cut of the admin's name (split(' ')[0], firstName() from src/ui/lib/format.js) shows 'Mrs. Elliott' whole. That covers the page header, FastResults' 'Entered by' (r.enteredBy.name.split), Thread's 'Message Vienne' placeholder ('Message Mrs. Elliott'), the sidebar account name, Thread's sender name and the parent's view of her. Her avatar's initials come from the name, so they read 'ME' (initials() takes the first letter of the first two words). Parents' and children's first names keep their cut: 'Good afternoon, Ana' and 'Message Ana' stay.",
+        "Auth panel: AuthScreen's left panel says 'Welcome back.' only in Sign in mode. Create account (and /sign-in?mode=new) and the Add your child step say 'Welcome.' instead, with the rest ('Your child’s math, all in one place.') and its highlight unchanged. OSA's nit.",
+        "Names in data: prisma/seed.ts's default admin name (ADMIN_NAME unset) becomes 'Mrs. Elliott', and prisma/demo/seed.js's admin user u_admin becomes 'Mrs. Elliott'. In the demo seed's family-facing text, 'Vienne' becomes 'Mrs. Elliott' too: the parents' messages ('Hi Mrs. Elliott!'), the notifications and the studio location's name ('Mrs. Elliott’s Studio'). Ids, emails and phones stay. The production admin already exists with that name (OSA, 2026-11-29); no migration and no production data change.",
+        "Landing hero: the h1 reads 'Math tutoring that closes the gap & builds real confidence.' with the highlight (data-highlight) still on 'real confidence' and the full stop outside it. id='hero-title' stays.",
+        "Landing hero: J3's buttons stay, but the second one drops the price and reads 'See rates' (still linking to #rates), so $50 isn't said twice. Below the buttons, at the bottom of the hero, one line reads 'Learn in person and online · $50 an hour'. It's one line on desktop and may wrap on a phone, with no sideways scroll at 390px. The Rates section stays as it is. Locked tests that read '$50 per hour · See rates' are check 7's string-only edit.",
+        "The FAST countdown says '1 day', not '1 days', when daysUntil is 1, on parent Home (src/ui/pages/parent/HomePage.jsx) and on Vienne's Today (src/ui/pages/admin/TodayPage.jsx). Every other count keeps 'N days'. The S37 browser spec checks the parent's card with a FAST window one day away. OSA's nit from #190.",
+        "Tests: tests/e2e/s37-name.spec.ts, on a production build, walks the landing page, /privacy, /sign-in and /sign-in?mode=new signed out, then signs up a new parent with no children and reads whatever comes before the app (the Add your child step once J2 is on main), and Home, Sessions, Messages, Learning and Progress signed in as a demo parent, and every admin page (Today, Families, a family, Schedule, Assignments, an assignment, Content, Reports, a report, Messages and the sidebar) signed in as Vienne, whose demo name is 'Mrs. Elliott', plus a session the parent requested being confirmed and the parent's alert for it. It asserts that no page, step or alert, for a parent or for her, contains 'Vienne' (the whole visible text of each, not named strings, so text J2 and J3 add is caught too), and that 'Mrs. Elliott' appears. It checks the Today greeting reads 'Mrs. Elliott' in full and her avatar reads 'ME'. It checks the h1 text and the highlight, the 'Learn in person and online · $50 an hour' line in the hero, and the 'See rates' button. A @phone test checks no sideways scroll. An integration test calls the parent-facing refusals in src/server (a wrong invite code, a paused account, a past-cutoff cancel, too many requests) and checks that no message contains 'Vienne'. A unit test (tests/s37-name.test.ts) reads every file under src/server, src/lib, src/app, src/components and src/ui and fails on 'Vienne' outside comments, admin screens included. The whole browser suite and npm test pass.",
+        "Lead-authorized edit, and only this one: in tests outside tests/holdout and plan/holdouts (including tests/e2e/auth.spec.ts and the w* specs), a string a test reads that this ticket renamed changes to the new text, and nothing else in that test changes. List every such edit in the report (file:line, old → new). Holdouts that fail are listed in the report for a lead to edit, and the run ends status: blocked with 'waiting for holdout lead edits' if any do."
+      ],
+      "hints": [
+        "Javaris decided 2026-11-29 (via OSA). It's a client request from Vienne herself, so use her wording exactly. Javaris set it ready at once with no deps: build against today's main. J2 (#194), J3 (#186), P1, P2a and P2b may land while it runs, and the lane's heal merges main in. Rename any 'Vienne' they bring before the run ends. The spec and tests/s37-name.test.ts then catch any that land after, in the queue.",
+        "Held for Zero: the server text is in src/server and src/lib, and the demo seed is in prisma/.",
+        "Zero's suggestion: one constant, TUTOR = 'Mrs. Elliott', in a plain src/lib module (no 'server-only'), so server text and the UI share it. Zero's inventory: about 29 family-facing server strings on main, in assignments, reports, scheduling, invites, families, requests, messages, content, guards, fast, and sign-in errors.ts and actions.ts. families.ts's 'Vienne’s own account' refusal changes too (widened).",
+        "`grep -rn Vienne src prisma/demo prisma/seed.ts` finds them. Most mentions are comments or admin-only, which stay.",
+        "tests/contract/mock/ is the frozen mock: leave it. The contract test compares shapes, not text.",
+        "Rows Vienne typed on production (location names, invite notes) are data, not code. She renames any that say Vienne herself.",
+        "Widened 2026-11-29 (Javaris, the client's own request): no first name anywhere, admin screens included. P2c touches src/ui/pages/admin/AssignmentsPage.jsx too, so it waits for S37 (P2c deps: P2b, S37)."
+      ],
+      "held": "zero"
+    },
+    {
+      "id": "S38",
+      "title": "Landing copy from Vienne's marked-up screenshots: services title, hero h1 and subhead, payment methods, the request line, the sample card",
+      "spec": "tests/e2e/s38-landing-copy.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/components/landing/",
+        "tests/e2e/",
+        "tests/holdout/L3.spec.ts",
+        "tests/e2e/s38-landing-copy.spec.ts",
+        "plan/reports/S38.md"
+      ],
+      "checks": [
+        "Services section title (id='services-title'): 'Ways to learn with confidence' (was 'Ways to learn with Vienne').",
+        "Hero h1 (id='hero-title'): 'Math tutoring that closes the gap and builds real confidence', with 'and', not '&', and no full stop, as in her markup. The highlight (data-highlight) stays on 'real confidence'. This replaces S37 check 4's h1 wording.",
+        "Hero subhead, the paragraph under the h1: 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.' It has no name in it.",
+        "Rates card: the 'Ways to pay' heading and its list's aria-label both become 'Acceptable methods of payment'. The methods listed stay.",
+        "The closing request section's line: 'Send a request and we’ll reply within 48 hours.' (was 'Send a request and Vienne will reply personally.').",
+        "The sample progress card's label: 'From Mrs. Elliott'.",
+        "Wording: use these strings exactly, character for character (a typographic apostrophe in 'we’ll', as the landing page uses). Change nothing else on the page: S37's name change, its bottom hero line and its 'See rates' button stay as S37 left them. Landing only, with no src/server or src/lib edits.",
+        "Tests: tests/e2e/s38-landing-copy.spec.ts, on a production build, reads each of the six strings on / and checks the highlight wraps exactly 'real confidence'. A @phone test checks no sideways scroll at 390px. Lead-authorized edit, and only this one: a locked test outside the holdouts that reads an old string here changes to the new text, and nothing else in it. Each edit is listed in the report. tests/holdout/L3.spec.ts is a lead edit (list its failing lines in the report). The whole browser suite passes."
+      ],
+      "hints": [
+        "A client request from Vienne herself (marked-up landing screenshots via Javaris, 2026-11-29): her wording exactly.",
+        "Built in parallel with S37 (Javaris, 2026-11-29: hurry). They overlap on Landing.tsx's hero h1 and subhead lines. Whichever PR merges second takes S38's wording there, and a lead fixes that conflict. S37's 'no Vienne' spec covers the rest. Its touches overlap S37's, so a lane can't claim it: it's reserved for a lane with `lane.py --feature S38`.",
+        "Today's lines in Landing.tsx: 'From Vienne' (the sample card), the h1, the subhead, 'Ways to learn with Vienne', 'Ways to pay' (heading and aria-label) and 'Send a request and Vienne will reply personally.'"
+      ]
+    },
+    {
+      "id": "S39",
+      "title": "Request a session: a chosen time stays chosen when the open times reload",
+      "spec": "tests/e2e/s39-slot-kept.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/sessions/RequestSessionDrawer.jsx",
+        "tests/e2e/s39-slot-kept.spec.ts",
+        "plan/reports/S39.md"
+      ],
+      "checks": [
+        "In the parent's Request a session drawer (src/ui/components/sessions/RequestSessionDrawer.jsx), the open times reload after a choice of length, how or place, and after any write (useQuery re-runs). Today every reload clears the chosen time (the effect on `days` calls setSlot(null)), even when the new list still offers it. After this ticket, a reload keeps the chosen day and time when the new list still has a slot with the same startsAt, and keeps the slot from the new list. Only when the time is gone does the choice clear: the footer then says 'Choose a time to continue' and 'Send request' is off, as today. Likewise the chosen day stays when it's still in the list, else the first day is chosen, as today.",
+        "Only that behaviour changes: wording, layout, roles and every label a test reads stay (AGENTS.md rule 10). The drawer still fetches with the same arguments.",
+        "Tests: tests/e2e/s39-slot-kept.spec.ts, on a production build, signs in as a demo parent and opens Request a session. It picks '45 min', 'Video call', the second day and its first time while the Video times are still reloading, and makes that reload land after the pick with the same list (as in the flake; for example, page.route holds the reload's response until the time is clicked). It then checks the same time is still chosen (aria-checked=\"true\"), the footer names it and 'Send request' is on. It doesn't send. The report shows this test failing on main's drawer before the fix. Then tests/e2e/j2-open-signup.spec.ts, w6-scheduling.spec.ts and s10-paused-while-signed-in.spec.ts pass with --repeat-each=5 on the desktop project. The whole browser suite passes. Don't edit those three specs."
+      ],
+      "hints": [
+        "Lead ticket for a flake (RULES: Tests). Main's run 46302999841, attempt 1 (2026-11-29): j2-open-signup.spec.ts:95 timed out on a disabled 'Send request'. The test picks the day and time right after 'Video call', and when that reload lands after the time is picked, the drawer clears it. The rerun passed. w6's pickVideoSlot, s10 and the W6 holdout pick the same way, so the fix goes in the drawer, not the four tests.",
+        "A parent who taps quickly hits it too: her time silently clears and Send stays off.",
+        "Keep the slot object from the new list (match on startsAt), so the request sends what the server offers now."
       ]
     }
   ]

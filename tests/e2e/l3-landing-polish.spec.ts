@@ -12,8 +12,8 @@ freshData();
 
 // Landing C (L4) replaced the hero, the gray bands, the header's logo size, the Rates panel and the steps' circles;
 // L4's report lists each changed line, and tests/e2e/l4-landing-c.spec.ts checks the new page.
-const HERO = 'Math tutoring that builds real confidence';
-const SUBHEAD = 'One-on-one and small-group sessions with Vienne Elliott, with F.A.S.T. test prep for Florida students.';
+const HERO = 'Math tutoring that closes the gap and builds real confidence';
+const SUBHEAD = 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.';
 
 const css = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 const box = async (l: Locator) => (await l.boundingBox())!;
@@ -41,8 +41,8 @@ test.describe('signed out', () => {
     const heading = await box(h1);
     expect(heading.x + heading.width).toBeGreaterThan(vw / 2 + 150);
 
-    await expect(hero.getByRole('link', { name: 'Request an invite' })).toHaveAttribute('href', '#request-invite');
-    await expect(hero.getByRole('link', { name: '$50 per hour · See rates' })).toHaveAttribute('href', '#rates');
+    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(hero.getByRole('link', { name: 'See rates' })).toHaveAttribute('href', '#rates');
     // The page title keeps K-6: only the hero's text changed.
     await expect(page).toHaveTitle('Mentoring Minds Academy: math tutoring K-6');
   });
@@ -108,7 +108,7 @@ test.describe('signed out', () => {
     expect(tops.every((w) => w === '0px')).toBe(true);
 
     // Landing C: the four services sit in one row of pastel tiles on a desktop.
-    const services = page.getByRole('region', { name: 'Ways to learn with Vienne' }).getByRole('listitem');
+    const services = page.getByRole('region', { name: 'Ways to learn with confidence' }).getByRole('listitem');
     await expect(services).toHaveCount(4);
     const cells = await Promise.all([0, 1, 2, 3].map(async (i) => box(services.nth(i))));
     expect(new Set(cells.map((c) => Math.round(c.y))).size).toBe(1);
@@ -127,7 +127,7 @@ test.describe('signed out', () => {
 
     const vw = await viewportWidth(page);
     // At most about 1160px wide, with gutters: every section's title sits inside a centered 1160px column.
-    for (const name of ['Ways to learn with Vienne', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Ready to get started?']) {
+    for (const name of ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott']) {
       const heading = await box(page.getByRole('heading', { level: 2, name }));
       expect(heading.x, name).toBeGreaterThanOrEqual((vw - 1160) / 2 + 20);
     }
@@ -137,10 +137,10 @@ test.describe('signed out', () => {
     expect(photos).toEqual(['one-on-one', 'small-groups', 'in-home', 'online']);
   });
 
-  test('the Request an invite form and the footer are still there', async ({ page }) => {
+  test('the Questions? Message Mrs. Elliott form and the footer are still there', async ({ page }) => {
     await page.goto('/');
     const invite = page.locator('section#request-invite');
-    await expect(invite.getByRole('heading', { name: 'Ready to get started?' })).toBeVisible();
+    await expect(invite.getByRole('heading', { name: 'Questions? Message Mrs. Elliott' })).toBeVisible();
     await expect(invite.locator('form')).toHaveCount(1);
     const footer = page.locator('footer');
     await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
@@ -160,7 +160,7 @@ test.describe('signed out', () => {
     expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     if (vw < 768) {
       expect(await css(h1, 'font-size')).toBe('38px');
-      const services = page.getByRole('region', { name: 'Ways to learn with Vienne' }).getByRole('listitem');
+      const services = page.getByRole('region', { name: 'Ways to learn with confidence' }).getByRole('listitem');
       const [first, second] = [await box(services.nth(0)), await box(services.nth(1))];
       expect(second.y).toBeGreaterThan(first.y + first.height - 1);
       // The header's Sign in fits too.

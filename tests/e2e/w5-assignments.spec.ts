@@ -81,7 +81,7 @@ test('Vienne assigns book questions; Lucia answers on Ana’s phone with a photo
   await sheet.getByRole('button', { name: 'Check my answers' }).click();
   await sheet.getByRole('button', { name: 'Hand it in' }).click();
   await expect(sheet.getByText(`${checkable.length - 1} of ${checkable.length} right`)).toBeVisible();
-  await expect(sheet.getByText('Vienne will check your written answer')).toBeVisible();
+  await expect(sheet.getByText('Mrs. Elliott will check your written answer')).toBeVisible();
   for (const body of await sent()) expect(body, 'the answer key reached a family’s browser').not.toMatch(/"answer":/);
   expect(ana.errors).toEqual([]);
   await ana.close();

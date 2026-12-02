@@ -45,7 +45,7 @@ test.describe('FAST results', () => {
     await main(page).getByRole('button', { name: 'Add result' }).first().click();
     const dialog = await addFastResult(page, { window: 'PM2', score: 215, level: 2 });
     await expect(dialog).toBeHidden();
-    await expect(main(page)).toContainText('Score 215. Entered by Vienne');
+    await expect(main(page)).toContainText('Score 215. Entered by Mrs. Elliott');
 
     const row = await db.fastResult.findFirstOrThrow({ where: { studentId: 's_mateo', window: 'PM2' } });
     expect(row).toMatchObject({ scaleScore: 215, level: 2, enteredById: 'u_admin', schoolYear: '2026–27' });

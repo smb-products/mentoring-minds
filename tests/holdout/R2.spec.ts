@@ -68,14 +68,14 @@ test('Grace’s restyled screens and drawers: nothing of Ana’s, no private not
 
   await settle(page, '/parent/sessions');
   await check('/parent/sessions');
-  await main(page).getByRole('button', { name: /Noah with Vienne/ }).first().click();
+  await main(page).getByRole('button', { name: /Noah with Mrs\. Elliott/ }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await check('upcoming session drawer');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Past' }).click();
   await check('past sessions');
-  await main(page).getByRole('button', { name: /Noah with Vienne/ }).first().click();
+  await main(page).getByRole('button', { name: /Noah with Mrs\. Elliott/ }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await check('past session drawer');
 

@@ -5,7 +5,7 @@ import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
 
 export const metadata: Metadata = {
   title: { default: 'Mentoring Minds', template: '%s · Mentoring Minds' },
-  description: 'Math tutoring with Vienne Elliott.',
+  description: 'Math tutoring with Mrs. Elliott.',
   applicationName: 'Mentoring Minds',
   appleWebApp: { capable: true, title: 'Mentoring Minds', statusBarStyle: 'black-translucent' },
   icons: { apple: '/icons/apple-touch-icon.png' },

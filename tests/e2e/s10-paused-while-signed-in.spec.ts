@@ -9,8 +9,8 @@ import { main } from './support/ui';
  */
 requires('families', 'dashboard', 'scheduling', 'assignments');
 
-const PAUSED = 'Your account is paused. Message Vienne to turn it back on.';
-const LOCKED = 'This opens again when Vienne turns your account back on.';
+const PAUSED = 'Your account is paused. Message Mrs. Elliott to turn it back on.';
+const LOCKED = 'This opens again when Mrs. Elliott turns your account back on.';
 
 /** A rail (desktop) or bottom-bar (phone) link. Its badge count can come first ("2 Learning"). */
 const nav = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^(\\d+ ?)?${name}`) }).first();

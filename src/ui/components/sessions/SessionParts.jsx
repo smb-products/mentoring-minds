@@ -19,7 +19,7 @@ export function placeLabel(session, { forParent } = {}) {
   const kind = session.location?.kind;
   if (kind === 'HOME') return forParent ? 'At your home' : `Home visit, ${session.address}`;
   if (kind === 'LIBRARY') return session.location.name;
-  return forParent ? 'Vienne’s studio' : 'Studio';
+  return forParent ? 'Mrs. Elliott’s studio' : 'Studio';
 }
 
 export function Place({ session, forParent, className }) {
@@ -57,7 +57,7 @@ export function SessionRow({ session, onClick, actions, showDate, forParent, cla
           <div className="flex items-center gap-2">
             {!forParent && <Avatar name={fullName(s.student)} tone={s.student.avatarColor} size="xs" />}
             <p className={cn('truncate text-heading group-hover:underline group-hover:decoration-border group-hover:underline-offset-4', muted && 'text-muted-foreground')}>
-              {forParent ? `${s.student.firstName} with Vienne` : fullName(s.student)}
+              {forParent ? `${s.student.firstName} with Mrs. Elliott` : fullName(s.student)}
             </p>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">

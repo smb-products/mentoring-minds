@@ -16,7 +16,7 @@ test('a parent whose phone is on Pacific time is offered and told Miami times', 
   const time = drawer.getByRole('radiogroup', { name: /times$/ }).first().getByRole('radio').first();
   const offered = (await time.textContent())!.trim();
   await time.click();
-  await drawer.getByLabel('Anything Vienne should know? (optional)').fill('HOLDOUT-PACIFIC');
+  await drawer.getByLabel('Anything Mrs. Elliott should know? (optional)').fill('HOLDOUT-PACIFIC');
   await drawer.getByRole('button', { name: 'Send request' }).click();
   await expect.poll(() => db.session.count({ where: { parentNote: 'HOLDOUT-PACIFIC' } })).toBe(1);
   const saved = await db.session.findFirstOrThrow({ where: { parentNote: 'HOLDOUT-PACIFIC' } });

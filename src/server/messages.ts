@@ -73,7 +73,7 @@ export const sendMessage = action(async (input: { conversationId?: string; body:
       // S36: one message at a time per parent, so taps at once can't both take the last slot. Vienne is never limited.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`message:${user.id}`}))`;
       const today = await tx.message.count({ where: { senderId: user.id, createdAt: { gt: new Date(now.getTime() - DAY_MS) } } });
-      need(today < MESSAGES_PER_DAY, 'That’s a lot of messages today. Vienne will read them; try again tomorrow.', 'LIMIT');
+      need(today < MESSAGES_PER_DAY, 'That’s a lot of messages today. Mrs. Elliott will read them; try again tomorrow.', 'LIMIT');
     }
     const created = await tx.message.create({ data: { conversationId: conv.id, senderId: user.id, body: v.body, createdAt: now } });
     await tx.conversation.update({ where: { id: conv.id }, data: { lastMessageAt: now, ...(user.role === 'ADMIN' ? { adminLastReadAt: now } : { parentLastReadAt: now }) } });

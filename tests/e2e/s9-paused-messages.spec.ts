@@ -7,7 +7,7 @@ import { main, openAlerts } from './support/ui';
  */
 requires('messages', 'notifications');
 
-const PAUSED = 'Your account is paused. Message Vienne to turn it back on.';
+const PAUSED = 'Your account is paused. Message Mrs. Elliott to turn it back on.';
 
 test.describe('a paused parent', () => {
   test.beforeEach(async ({ db }) => {
@@ -23,13 +23,13 @@ test.describe('a paused parent', () => {
     await page.goto('/parent/messages');
     const notice = page.getByRole('status').filter({ hasText: PAUSED });
     await expect(notice).toBeVisible();
-    await expect(main(page).getByText('Vienne Elliott').first()).toBeVisible();
+    await expect(main(page).getByText('Mrs. Elliott').first()).toBeVisible();
     // Daniel's thread from the demo data.
     await expect(main(page).getByText('Sofia’s soccer practice moved to Wednesdays.', { exact: false })).toBeVisible();
     const box = page.getByRole('textbox', { name: 'Message' });
     const [n, b] = [await notice.boundingBox(), await box.boundingBox()];
     expect(n && b && n.y + n.height <= b.y, 'the notice is above the thread').toBe(true);
-    await expect(main(page).getByText('This opens again when Vienne turns your account back on.')).toHaveCount(0);
+    await expect(main(page).getByText('This opens again when Mrs. Elliott turns your account back on.')).toHaveCount(0);
 
     await box.fill(text);
     await page.getByRole('button', { name: 'Send' }).click();
@@ -59,7 +59,7 @@ test.describe('a paused parent', () => {
       await expect(page.getByText('This page couldn’t load'), url).toHaveCount(0);
     }
     await page.goto('/parent/sessions');
-    await expect(main(page).getByText('This opens again when Vienne turns your account back on.')).toBeVisible();
+    await expect(main(page).getByText('This opens again when Mrs. Elliott turns your account back on.')).toBeVisible();
   });
 });
 
@@ -67,7 +67,7 @@ test('a preview parent’s Messages still asks for the invite code @phone', asyn
   await as('tom');
   await page.goto('/parent/messages');
   await expect(page.getByText('Enter your invite code').first()).toBeVisible();
-  await expect(main(page).getByText('This opens once you enter the invite code from Vienne.')).toBeVisible();
+  await expect(main(page).getByText('This opens once you enter the invite code from Mrs. Elliott.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
   await expect(page.getByText('This page couldn’t load')).toHaveCount(0);
 });

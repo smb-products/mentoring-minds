@@ -12,7 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from './helpers';
 import { LOCATION_ADDRESS_MAX, LOCATION_NAME_MAX, NO_LOCATIONS, loadDemo, seedReference, truncateAll } from '../../prisma/data';
 
-const DEMO_NAMES = ['Vienne’s Studio', 'Student’s Home', 'Coral Pines Library'];
+const DEMO_NAMES = ['Mrs. Elliott’s Studio', 'Student’s Home', 'Coral Pines Library'];
 const PLACES = [
   { name: 'Example Library', kind: 'LIBRARY', address: '1 Example St' },
   { name: 'Example Studio', kind: 'TUTOR', address: '2 Sample Ave, Suite 9' },

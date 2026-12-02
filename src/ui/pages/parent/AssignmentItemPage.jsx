@@ -49,11 +49,11 @@ function AssignmentItem({ params }) {
       <PageHeader back={{ href: '/parent/learning', label: 'Learning' }} title={a.title} subtitle={`For ${kid.firstName}. ${fmtDue(a.dueAt)}.`} />
       <div className="mb-5"><StatusBadge status={w.status} /></div>
 
-      <div className="grid items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           {w.status === 'RETURNED' && w.feedback && (
             <div className="rounded-lg border border-serious/40 bg-serious-soft px-4 py-3 text-body text-serious-soft-foreground">
-              <span className="font-semibold">Vienne asked for a redo: </span>{w.feedback}
+              <span className="font-semibold">Mrs. Elliott asked for a redo: </span>{w.feedback}
             </div>
           )}
 
@@ -110,11 +110,11 @@ function AssignmentItem({ params }) {
                   return (
                     <li key={ans.number} className="flex items-center gap-3 px-4 py-2.5 @3xl/page:px-5">
                       <span className={cn('grid size-7 shrink-0 place-items-center rounded-md', ans.correct === true ? 'bg-good-soft text-good-soft-foreground' : ans.correct === false ? 'bg-critical-soft text-critical-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground')}>
-                        {ans.correct === true ? <Check size={15} strokeWidth={3} aria-label="Right" /> : ans.correct === false ? <RotateCcw size={14} strokeWidth={2.6} aria-label="Try again" /> : <Clock size={14} strokeWidth={2.6} aria-label="Vienne will check" />}
+                        {ans.correct === true ? <Check size={15} strokeWidth={3} aria-label="Right" /> : ans.correct === false ? <RotateCcw size={14} strokeWidth={2.6} aria-label="Try again" /> : <Clock size={14} strokeWidth={2.6} aria-label="Mrs. Elliott will check" />}
                       </span>
                       <span className="tabular w-10 text-body font-semibold">#{ans.number}</span>
                       <span className="min-w-0 flex-1 text-body text-muted-foreground">
-                        {slot?.format === 'OPEN' ? (ans.correct == null ? 'Written answer, Vienne will check' : 'Written answer') : <>Answered <span className="tabular font-medium text-foreground">{ans.value}</span></>}
+                        {slot?.format === 'OPEN' ? (ans.correct == null ? 'Written answer, Mrs. Elliott will check' : 'Written answer') : <>Answered <span className="tabular font-medium text-foreground">{ans.value}</span></>}
                       </span>
                       <AreaTag area={slot?.area} className="hidden @xl/page:inline-flex" />
                     </li>
@@ -134,7 +134,7 @@ function AssignmentItem({ params }) {
                   {w.maxScore != null && <p className="tabular text-figure">{w.score} of {w.maxScore}</p>}
                   {w.feedback && (
                     <div>
-                      <p className="text-small font-medium text-muted-foreground">Vienne’s note</p>
+                      <p className="text-small font-medium text-muted-foreground">Mrs. Elliott’s note</p>
                       <p className="mt-0.5 text-body">{w.feedback}</p>
                     </div>
                   )}
@@ -142,7 +142,7 @@ function AssignmentItem({ params }) {
                 </>
               ) : (
                 <p className="text-body text-muted-foreground">
-                  Handed in {fmtDate(w.submittedAt)}. {w.autoScore} of {w.answers.filter((x) => x.correct !== null).length} checked right so far. Vienne will look at the written answers.
+                  Handed in {fmtDate(w.submittedAt)}. {w.autoScore} of {w.answers.filter((x) => x.correct !== null).length} checked right so far. Mrs. Elliott will look at the written answers.
                 </p>
               )}
             </div>
