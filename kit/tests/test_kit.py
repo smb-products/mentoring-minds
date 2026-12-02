@@ -314,6 +314,15 @@ class Kit(unittest.TestCase):
         (panes / "atlas").write_text(idle)
         self.kit("watch.py", "--seats", env=env)
         self.assertIn("New message from OSA: run kit/msg.py inbox atlas", typed()[-1])
+        send("atlas", "and the preview")
+        (panes / "atlas").write_text("  Remote Control\n    Disconnect this session\n  ❯ Continue\n\n  ↑/↓ to navigate · Enter to select · Esc to close\n")
+        self.kit("watch.py", "--seats", env=env)
+        self.assertEqual(len(typed()), 2, "typed into an open menu")
+        code = "import sys; sys.path.insert(0, 'kit'); import watch; print(repr(watch.unsent('atlas')))"
+        r = run([sys.executable, "-c", code], self.repo, {**self.env, "PANES": str(panes), "KEYS_LOG": str(keys)})
+        self.assertEqual(r.stdout.strip(), "''", "a menu's highlighted choice read as an unsent prompt")
+        (panes / "atlas").write_text(idle)
+        self.kit("msg.py", "inbox", "atlas")
         lines = keys.read_text().splitlines()
         self.assertEqual(lines[1], "t-axis send-keys -t t-axis Enter")  # its own call, after the text
         (panes / "axis").write_text("❯ New message from OSA: run kit/msg.py inbox axis and act on it.\n")

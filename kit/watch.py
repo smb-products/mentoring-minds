@@ -64,6 +64,8 @@ def has_seat(seat):
 def unsent(seat):
     """Text typed into the seat's input box and not sent (Claude Code dims its own suggestions)."""
     out = tmux("capture-pane", "-e", "-p", "-t", f"{P}-{seat}") or ""
+    if MENU.search("\n".join(out.splitlines()[-15:])):
+        return ""  # a menu is open: its ❯ marks the highlighted choice, not typed text
     lines = [l for l in out.splitlines() if "❯" in l]
     if not lines:
         return ""
@@ -100,7 +102,9 @@ def unread(seat, all_msgs):
     return len(waiting(seat, all_msgs))
 
 
-BUSY = re.compile(r"esc to interrupt|Do you want to", re.I)  # working, or a permission prompt Enter would answer
+# Working, a permission prompt Enter would answer, or a menu (/remote-control, /model, …) whose cursor is also ❯
+BUSY = re.compile(r"esc to interrupt|Do you want to|Enter to select", re.I)
+MENU = re.compile(r"Enter to select", re.I)
 
 
 def idle_box(seat):
