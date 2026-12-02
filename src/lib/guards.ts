@@ -31,7 +31,11 @@ export async function requireSignedIn() {
 
 export async function requireActive() {
   const user = await requireUser();
-  if (user.role !== 'ADMIN' && user.status !== 'ACTIVE') throw new ApiError('NOT_ACTIVE', 'Mrs. Elliott approves new families first. You can do this once she does.');
+  if (user.role !== 'ADMIN' && user.status !== 'ACTIVE') {
+    // A paused family isn't waiting for approval: tell them what Locked.jsx's PAUSED_MESSAGE says.
+    const message = user.status === 'PAUSED' ? 'Your account is paused. Message Mrs. Elliott to turn it back on.' : 'Mrs. Elliott approves new families first. You can do this once she does.';
+    throw new ApiError('NOT_ACTIVE', message);
+  }
   return user;
 }
 

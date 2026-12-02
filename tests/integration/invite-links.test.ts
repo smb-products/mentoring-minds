@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { as, db, fails, freshDemo, ok } from './helpers';
 import { findJoinInvite, LINK_GONE } from '@/lib/join';
 import { createAccountFromLink } from '@/app/(auth)/join/[token]/actions';
+import * as content from '@/server/content';
 import * as families from '@/server/families';
 import * as invites from '@/server/invites';
 
@@ -332,5 +333,14 @@ describe('approval (sign-ups without a link)', () => {
     ok(await families.setParentStatus({ parentId: parent.id, status: 'PAUSED' }));
     ok(await families.setParentStatus({ parentId: parent.id, status: 'ACTIVE' }));
     expect(await db.notification.count({ where: { userId: parent.id, type: 'ACCOUNT_APPROVED' } })).toBe(0);
+  });
+
+  it('a paused family is told it is paused, not that it waits for approval (lead edit, Zero)', async () => {
+    const paused = await newParent('PAUSED');
+    as(paused.id);
+    fails(await content.createUpload({ filename: 'a.jpg', mimeType: 'image/jpeg', sizeBytes: 100 }), 'NOT_ACTIVE', /^Your account is paused\. Message Mrs\. Elliott to turn it back on\.$/);
+    const waiting = await newParent('PREVIEW');
+    as(waiting.id);
+    fails(await content.createUpload({ filename: 'a.jpg', mimeType: 'image/jpeg', sizeBytes: 100 }), 'NOT_ACTIVE', /^Mrs\. Elliott approves new families first\./);
   });
 });
