@@ -143,7 +143,7 @@ both inline CSS gradients from the landing page's patterns.
 - **Phone:** stacked, with the panel's logo and headline above the form and the feature rows left out.
 - **Form:** visible labels above the fields that stay put while typing (no placeholder-only fields). The
   password has a Show/Hide toggle (`aria-pressed`) whose name never contains "password". Then "Forgot your
-  password? Message or text Vienne and she’ll reset it.", "New family with an invite code?" with the existing
+  password? Email Mrs. Elliott at mentoringminds3@gmail.com and she’ll reset it." (see Contact and footer line), "New family with an invite code?" with the existing
   Create an account button, "No code yet? Request an invite" linking to `/#request-invite`, and Privacy.
   Fields stay `text-field`.
 
@@ -167,7 +167,7 @@ The sections, in order:
 5. **In person or online:** no place names.
 6. **Request an invite:** the form from L2.
 
-7. **Footer:** Privacy, Sign in, and "© Mentoring Minds Academy".
+7. **Footer:** Privacy, Sign in, "© Mentoring Minds Academy", and the footer line (see Contact and footer line).
 
 **Layout:** generous whitespace, content at most about 1080px wide, and phone first (one column on a phone).
 The services are a quiet 2×2 grid, one column on phones. Each service gets one 18px line icon (lucide, 1.75
@@ -243,7 +243,33 @@ Javaris decided on 2026-11-27 that no invite code is needed to join.
 - **Sign-up:** an optional "Invite code (optional)" field. A parent with no children sees an **Add your child**
   step in the auth layout (first name and grade, one or more rows) with the existing invite-code form under "Have an
   invite code?".
-- New parents are ACTIVE, so they never see an invite-code gate. The PREVIEW lock remains only for old rows.
+- ~~New parents are ACTIVE~~. Replaced on 2026-12-01 by Invite links and approval below.
+
+### Contact and footer line (2026-12-01)
+
+Client request, approved by Javaris on 2026-12-01. Mrs. Elliott's public email, `mentoringminds3@gmail.com`
+(`CONTACT_EMAIL` in `src/components/landing/site.ts`), is the only contact detail on the public pages: no phone,
+no other email, no address. Links to it use `mailtoTutor(subject)`.
+- **Landing:** the "Questions? Message Mrs. Elliott" panel adds "Prefer email? mentoringminds3@gmail.com" under
+  "Send a request and we’ll reply within 48 hours."
+- **Footers** (landing and `/privacy`): a line under the links, "Learn in person and online · $50 an hour"
+  (`FOOTER_LINE`), then the email link.
+- **Sign-in:** "Forgot your password? Email Mrs. Elliott at mentoringminds3@gmail.com and she’ll reset it.", the
+  link's subject "Please reset my Mentoring Minds password".
+- **Privacy → How to delete it:** "Ask Mrs. Elliott (in Messages, or at mentoringminds3@gmail.com), and she deletes…".
+
+### Invite links and approval (2026-12-01)
+
+Approved by Javaris on 2026-12-01. Invite links replace typed codes.
+- **Invite drawer (Families):** parent name, email, "Mobile (optional)" (hint "Where Text it sends the link.")
+  and the children. The button is **Create invite link**. Afterwards the link shows in a select-all box with
+  **Email it** (Resend when it's set up, otherwise a mailto), **Text it** (`sms:`) and **Copy link**.
+- **Invites tab:** "Send a new link" (the old link and code stop working) and "Cancel invite". No code is shown.
+- **/join/<token>:** the auth layout ("Welcome."). The parent creates an account from the link (or signs in, or
+  uses Google) and is ACTIVE with the children Mrs. Elliott planned. A spent link says "This link doesn’t work
+  anymore" with the email.
+- **Without a link:** a sign-up is PREVIEW ("Needs approval"). They add their children, then see a "You’re almost
+  in" card until Mrs. Elliott presses **Approve** on their family page. An old invite code still works from the card.
 
 ## Privacy page (L1)
 

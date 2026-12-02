@@ -1,7 +1,8 @@
 'use server';
 /**
- * server/invites — single-use family invite codes. Only a peppered hash of each
- * code is stored; the plain code is returned once, to Vienne, when it's made.
+ * server/invites — single-use family invites. Since 2026-12-01 each one is a link (/join/<token>) Vienne emails
+ * or texts; the typed code still works for invites made before. Only peppered hashes of the code and the link
+ * are stored; the plain ones are returned once, to Vienne, when they're made.
  * Contract: tests/contract/mock/server/invites.js (the frozen mock)
  */
 import { z } from 'zod';
@@ -9,9 +10,12 @@ import { db } from '@/lib/db';
 import { requireAdmin, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
 import { grade, id, optText, parse, text } from '@/lib/validate';
-import { codeHint, hashCode, makeCode } from '@/lib/codes';
+import { codeHint, hashCode, hashLink, makeCode, makeLinkToken } from '@/lib/codes';
+import { emailEnabled, inviteEmail, sendEmail } from '@/lib/email';
+import { childrenAdded, claimInTx, claimLinkForUser, inviteStatus, LINK_GONE, type Planned } from '@/lib/join';
 import { notifyAdmins } from '@/lib/notify';
-import { loadSettings, schoolYearOf } from '@/lib/settings';
+import { siteOrigin } from '@/lib/origin';
+import { loadSettings } from '@/lib/settings';
 
 const VALID_DAYS = 14;
 const MAX_FAILURES = 10;
@@ -25,15 +29,27 @@ const GLOBAL_WINDOW_MS = 60 * 60 * 1000;
 const GLOBAL_LOCKED = 'Too many tries right now. Try again in an hour, or ask Mrs. Elliott to check the code.';
 const ACCOUNT_LOCKED = 'Too many tries. Wait an hour, or ask Mrs. Elliott to check the code.';
 const REDEEM_LIMIT_ALERT = 'INVITE_GUESSING';
-const MATH = 'sub_math';
+const EMAIL_FAILED = 'The email didn’t send. Try again, or use Text it or Copy link.';
 
-/** A child on a code. `studentId` is set by redeemInvite on the child it created (S23b). */
-type Planned = { firstName: string; lastName?: string; grade: number; school?: string | null; studentId?: string };
+const statusOf = inviteStatus;
 
-const statusOf = (inv: { revokedAt: Date | null; usedAt: Date | null; expiresAt: Date }, now = new Date()) =>
-  inv.revokedAt ? 'REVOKED' : inv.usedAt ? 'USED' : inv.expiresAt < now ? 'EXPIRED' : 'ACTIVE';
+const publicInvite = <T extends { codeHash: string; linkHash?: string | null; revokedAt: Date | null; usedAt: Date | null; expiresAt: Date }>({ codeHash: _secret, linkHash: _link, ...inv }: T) => ({
+  ...inv,
+  status: statusOf({ ...inv }),
+});
 
-const publicInvite = <T extends { codeHash: string; revokedAt: Date | null; usedAt: Date | null; expiresAt: Date }>({ codeHash: _secret, ...inv }: T) => ({ ...inv, status: statusOf({ ...inv }) });
+/** A new link for an invite: the plain token (returned once) and its hash (stored). */
+async function newLink() {
+  const token = makeLinkToken();
+  return { link: `${await siteOrigin()}/join/${token}`, linkHash: hashLink(token) };
+}
+
+/** A phone number for "Text it": digits, spaces and + ( ) - . only, 7 to 15 digits. */
+const phone = z
+  .union([z.string().trim().max(30, 'Check the mobile number'), z.null()])
+  .optional()
+  .transform((v) => (v ? v : null))
+  .refine((v) => v === null || (/^[+\d\s().-]+$/.test(v) && (v.match(/\d/g)?.length ?? 0) >= 7 && (v.match(/\d/g)?.length ?? 0) <= 15), 'Check the mobile number');
 
 export const listInvites = query(async () => {
   await requireAdmin();
@@ -46,29 +62,36 @@ const plannedSchema = z
   .min(1, 'Add at least one child')
   .max(8);
 
-/** Returns the plain code ONCE. Only its hash is stored. */
-export const createInvite = action(async (input: { parentName: string; parentEmail?: string | null; plannedStudents: Planned[] }) => {
+/**
+ * Returns the plain code and the link ONCE. Only their hashes are stored. `canEmail` says whether Email it
+ * can send from the app (Resend is set up and the invite has an email); otherwise it opens a mailto.
+ */
+export const createInvite = action(async (input: { parentName: string; parentEmail?: string | null; parentPhone?: string | null; plannedStudents: Planned[] }) => {
   await requireAdmin();
   const v = parse(
     z.object({
       parentName: text(80).min(1, 'Add the parent’s name'),
       parentEmail: z.union([z.email('Check the email address'), z.literal(''), z.null()]).optional(),
+      parentPhone: phone,
       plannedStudents: plannedSchema,
     }),
     input,
   );
   const code = makeCode();
+  const { link, linkHash } = await newLink();
   const invite = await db.invite.create({
     data: {
       codeHash: hashCode(code),
       codeHint: codeHint(code),
+      linkHash,
       parentName: v.parentName,
       parentEmail: v.parentEmail || null,
+      parentPhone: v.parentPhone,
       plannedStudents: v.plannedStudents,
       expiresAt: new Date(Date.now() + VALID_DAYS * 86400000),
     },
   });
-  return { invite: publicInvite(invite), code };
+  return { invite: publicInvite(invite), code, link, canEmail: emailEnabled() && !!invite.parentEmail };
 });
 
 export const revokeInvite = action(async (input: { inviteId: string }) => {
@@ -89,15 +112,52 @@ export const restoreInvite = action(async (input: { inviteId: string }) => {
   return null;
 });
 
-/** Replaces the code (the old one stops working) and gives it 14 more days. */
+/** Replaces the link and the code (the old ones stop working) and gives them 14 more days. */
 export const regenerateInvite = action(async (input: { inviteId: string }) => {
   await requireAdmin();
   const { inviteId } = parse(z.object({ inviteId: id }), input);
   const inv = found(await db.invite.findUnique({ where: { id: inviteId } }), 'Invite');
-  need(!inv.usedAt, 'This code was already used');
+  need(!inv.usedAt, 'This invite was already used');
   const code = makeCode();
-  await db.invite.update({ where: { id: inviteId }, data: { codeHash: hashCode(code), codeHint: codeHint(code), expiresAt: new Date(Date.now() + VALID_DAYS * 86400000), revokedAt: null } });
-  return { code };
+  const { link, linkHash } = await newLink();
+  const expiresAt = new Date(Date.now() + VALID_DAYS * 86400000);
+  await db.invite.update({ where: { id: inviteId }, data: { codeHash: hashCode(code), codeHint: codeHint(code), linkHash, expiresAt, revokedAt: null } });
+  return { code, link, expiresAt, canEmail: emailEnabled() && !!inv.parentEmail };
+});
+
+/**
+ * Email it, when Resend is set up (docs/DEPLOY.md → 3b): sends the link Vienne was just shown to the invite's
+ * email. The link must be this invite's current one (its token hashes to the stored linkHash), so this can't
+ * send any other address or text.
+ */
+export const emailInvite = action(async (input: { inviteId: string; link: string }) => {
+  await requireAdmin();
+  const v = parse(z.object({ inviteId: id, link: z.string().trim().min(1, 'Something’s missing').max(300) }), input);
+  const inv = found(await db.invite.findUnique({ where: { id: v.inviteId } }), 'Invite');
+  need(statusOf(inv) === 'ACTIVE', 'This invite can’t be used anymore. Send a new link.');
+  need(!!inv.parentEmail, 'This invite has no email. Use Text it or Copy link.');
+  const token = v.link.match(/\/join\/([A-Za-z0-9_-]+)$/)?.[1];
+  need(!!token && !!inv.linkHash && hashLink(token) === inv.linkHash, 'That isn’t this invite’s link. Send a new link.');
+  need(emailEnabled(), 'Email isn’t set up. Use Text it or Copy link.');
+  const settings = await loadSettings();
+  const planned = inv.plannedStudents as Planned[];
+  const mail = inviteEmail({ parentName: inv.parentName, children: planned.map((p) => p.firstName), link: `${await siteOrigin()}/join/${token}`, expiresAt: inv.expiresAt, timeZone: settings.timezone });
+  try {
+    await sendEmail({ to: inv.parentEmail!, ...mail });
+  } catch (e) {
+    console.error('emailInvite: the invite email didn’t send', e instanceof Error ? e.message : e);
+    throw new ApiError('SERVER', EMAIL_FAILED);
+  }
+  return { sent: true as const };
+});
+
+/** A signed-in parent opens an invite link: the account becomes ACTIVE with the invite's children. */
+export const joinWithLink = action(async (input: { token: string }) => {
+  const user = await requireUser();
+  const { token } = parse(z.object({ token: z.string().trim().min(1, LINK_GONE).max(100, LINK_GONE) }), input);
+  need(user.role === 'PARENT', 'Invite links are for families.', 'FORBIDDEN');
+  need(user.status !== 'PAUSED', 'Your account is paused. Message Mrs. Elliott to turn it back on.', 'FORBIDDEN');
+  return claimLinkForUser(token, user.id);
 });
 
 /**
@@ -149,40 +209,19 @@ export const redeemInvite = action(async (input: { code: string }) => {
     throw new ApiError('INVALID_CODE', 'That code isn’t valid. Check it with Mrs. Elliott.');
   }
 
-  const planned = inv.plannedStudents as Planned[];
   const settings = await loadSettings();
-  await db.$transaction(async (tx) => {
+  const added = await db.$transaction(async (tx) => {
     // Same lock as the failure path, so the limits are checked against the latest count before the code is claimed.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(7300530001)`;
     if ((await tx.redeemFailure.count({ where: { at: { gt: hourAgo } } })) > GLOBAL_REDEEM_FAILURES_PER_HOUR) throw new ApiError('LOCKED', GLOBAL_LOCKED);
     const fresh = await tx.user.findUniqueOrThrow({ where: { id: user.id }, select: { redeemLockedUntil: true } });
     if (fresh.redeemLockedUntil && fresh.redeemLockedUntil > now) throw new ApiError('LOCKED', ACCOUNT_LOCKED);
-    // Claim the code atomically, so two people can't use it at once.
-    const claimed = await tx.invite.updateMany({ where: { id: inv.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } }, data: { usedAt: now, usedById: user.id } });
-    if (claimed.count !== 1) throw new ApiError('INVALID_CODE', 'That code isn’t valid. Check it with Mrs. Elliott.');
-    // Each planned entry keeps the id of the child it became, so deleting that child finds it by id (S23b).
-    const made: (Planned & { studentId: string })[] = [];
-    for (const p of planned) {
-      const child = await tx.student.create({
-        data: {
-          parentId: user.id,
-          firstName: p.firstName,
-          lastName: p.lastName ?? '',
-          grade: p.grade,
-          school: p.school || null,
-          schoolYear: schoolYearOf(now, settings.timezone),
-          subjects: { create: [{ subjectId: MATH }] },
-        },
-        select: { id: true },
-      });
-      made.push({ ...p, studentId: child.id });
-    }
-    await tx.invite.update({ where: { id: inv.id }, data: { plannedStudents: made } });
-    await tx.user.update({ where: { id: user.id }, data: { status: 'ACTIVE', redeemFailures: 0, redeemLockedUntil: null } });
-    await tx.conversation.upsert({ where: { parentId: user.id }, create: { parentId: user.id, lastMessageAt: now, adminLastReadAt: now, parentLastReadAt: now }, update: {} });
+    // Claim the code atomically (lib/join.ts), so two people can't use it at once.
+    const n = await claimInTx(tx, inv, user.id, now, settings.timezone);
+    if (n === null) throw new ApiError('INVALID_CODE', 'That code isn’t valid. Check it with Mrs. Elliott.');
+    return n;
   });
   // S30: this alert is linked only to the family, so it names no child (deleting one child leaves it). It counts them.
-  const added = `${planned.length} ${planned.length === 1 ? 'child' : 'children'} added.`;
-  await notifyAdmins({ type: 'INVITE_REDEEMED', title: `${user.name} joined`, body: `Invite code used. ${added}`, href: '/admin/families', about: inv.id, parentId: user.id });
+  await notifyAdmins({ type: 'INVITE_REDEEMED', title: `${user.name} joined`, body: `Invite code used. ${childrenAdded(added)}`, href: '/admin/families', about: inv.id, parentId: user.id });
   return { status: 'ACTIVE' as const };
 });

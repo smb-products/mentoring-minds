@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BookCheck, BookX, CalendarCheck, CalendarRange, CalendarX, ClipboardCheck, FileBarChart, KeyRound, Mail, MessageSquare, NotebookText, Pause, Phone, Play, Plus, Trash2 } from 'lucide-react';
+import { BookCheck, BookX, Check, CalendarCheck, CalendarRange, CalendarX, ClipboardCheck, FileBarChart, KeyRound, Mail, MessageSquare, NotebookText, Pause, Phone, Play, Plus, Trash2 } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { AdminSessionDrawer } from '../../components/sessions/AdminSessionDrawer';
 import { Button } from '../../components/ui/Button';
@@ -49,6 +49,9 @@ export default function FamilyPage({ params }) {
             <Button variant="glass" icon={KeyRound} onClick={async () => { const d = show(await resetPw({ parentId: p.id })); if (d) setTempPw(d.temporaryPassword); }}>Reset password</Button>
             {p.status === 'ACTIVE' ? (
               <Button variant="glass" icon={Pause} onClick={async () => undoable(await setStatus({ parentId: p.id, status: 'PAUSED' }), 'Account paused', () => setStatus({ parentId: p.id, status: 'ACTIVE' }), 'They can sign in but can’t book or open content.')}>Pause</Button>
+            ) : p.status === 'PREVIEW' ? (
+              // Signed up without an invite link (2026-12-01): approving opens the app to them and tells them.
+              <Button variant="primary" icon={Check} onClick={async () => show(await setStatus({ parentId: p.id, status: 'ACTIVE' }), 'Approved. They’re in.')}>Approve</Button>
             ) : (
               <Button variant="glass" icon={Play} onClick={async () => show(await setStatus({ parentId: p.id, status: 'ACTIVE' }), 'Account is active')}>Make active</Button>
             )}

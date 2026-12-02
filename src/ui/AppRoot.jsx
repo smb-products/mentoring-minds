@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { InviteCodeForm } from '@/components/family/InviteCodeForm';
 import { ChangePasswordForm } from '@/components/family/ChangePasswordForm';
 import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AddChildStep } from '@/components/auth/AddChildStep';
+import { WaitingForApproval } from '@/components/family/WaitingForApproval';
 import { api } from './api';
 import { useStoredState } from './lib/useStoredState';
 import { AppShell } from './components/shell/AppShell';
@@ -31,7 +31,7 @@ export function AppRoot({ user, children }) {
 
   const themeValue = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
 
-  // J2, open sign-up: a parent with no children yet (a new sign-up, or an old PREVIEW row) adds them first.
+  // J2, open sign-up: a parent with no children yet (a new sign-up, PREVIEW included) adds them first.
   // Read once per full load (the step ends with one). The app shows meanwhile, so nothing waits on it, and a failed
   // read leaves the app as before. PAUSED stays as it is.
   const asks = user.role === 'PARENT' && user.status !== 'PAUSED' && !user.mustChangePassword;
@@ -54,15 +54,17 @@ export function AppRoot({ user, children }) {
   let content = (
     <ShellProvider key={user.id} sessionUser={user}>
       <AppShell>
-        {/* Old PREVIEW rows keep their locked view; with no children, the step sits on top, holding the code form. */}
-        {user.status === 'PREVIEW' && (
-          <div className="mb-5">{noChildren ? <AddChildStep inline onAlreadyAdded={() => setSkipped(true)} /> : <InviteCodeForm />}</div>
+        {/* A PREVIEW parent with children waits for Mrs. Elliott's approval (2026-12-01), in the locked app. */}
+        {user.status === 'PREVIEW' && known && !noChildren && (
+          <div className="mb-5">
+            <WaitingForApproval name={user.name ?? ''} />
+          </div>
         )}
         {children}
       </AppShell>
     </ShellProvider>
   );
-  if (noChildren && user.status !== 'PREVIEW') {
+  if (noChildren) {
     content = (
       <div className="h-full w-full overflow-y-auto">
         <AddChildStep onAlreadyAdded={() => setSkipped(true)} />

@@ -27,8 +27,10 @@ export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.A
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: {
     ...adapter,
-    // Google can return no display name; the app needs one.
-    createUser: ({ id: _id, ...data }) => adapter.createUser!({ ...data, id: '', name: data.name?.trim() || data.email.split('@')[0] }),
+    // Google can return no display name; the app needs one. A new Google account starts PREVIEW, like an email
+    // sign-up (2026-12-01): Vienne approves it, or an invite link (/join) makes it ACTIVE.
+    createUser: ({ id: _id, ...data }) =>
+      adapter.createUser!({ ...data, id: '', name: data.name?.trim() || data.email.split('@')[0], status: 'PREVIEW' } as Parameters<NonNullable<typeof adapter.createUser>>[0]),
   },
   session: { strategy: 'jwt' }, // required for the Credentials provider
   // Failures (a Google account with an unverified email, a misconfigured provider) come back to

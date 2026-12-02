@@ -47,5 +47,8 @@ test('with made-up query and cookie values the polished page carries no family o
   expect(res.status()).toBe(200);
   const body = await res.text();
   expect(body).toContain('Mrs. Elliott');
-  expect(body).not.toMatch(/Mateo|Lucia|Noah|Sofia|Mendoza|Grace Kim|@example\.com|adminNotes|meetingUrl|mailto:|tel:/);
+  expect(body).not.toMatch(/Mateo|Lucia|Noah|Sofia|Mendoza|Grace Kim|@example\.com|adminNotes|meetingUrl|tel:/);
+  // mailto: only to Mrs. Elliott's public email (CHANGES.md 2026-12-01).
+  // The page's inline data escapes quotes (\"), so a link ends at a backslash too.
+  for (const [href] of body.matchAll(/mailto:[^"'\\\s>]*/g)) expect(href).toMatch(/^mailto:mentoringminds3@gmail\.com(\?|$)/);
 });

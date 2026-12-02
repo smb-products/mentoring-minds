@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import type { e2eDb } from '../e2e/support/db';
 import { expect, freshData, test } from '../e2e/support/fixtures';
-import { main } from '../e2e/support/ui';
+import { main, waitingForApproval } from '../e2e/support/ui';
 
 freshData();
 // Each test walks every parent route on a fresh load.
@@ -79,11 +79,12 @@ test.describe('on a phone', () => {
 
   test('a preview parent: every route and the bell ask for the code, with no child or secret', async ({ page, as, db }) => {
     await plantSecrets(db);
+    await waitingForApproval(db); // Tom: a preview parent with a child, so the locked app (2026-12-01; with none, the Add your child step)
     await as('tom');
     const received = wire(page);
     for (const url of await routes(db)) {
       await settled(page, url);
-      await expect(page.getByText('Enter your invite code'), url).toBeVisible();
+      await expect(page.getByText('You’re almost in.'), url).toBeVisible(); // the waiting card, with the code folded in it (2026-12-01)
       await expect(page.locator('body'), url).not.toContainText(CHILDREN);
       await expect(page.getByText('This page couldn’t load'), url).toHaveCount(0);
     }
