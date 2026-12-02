@@ -270,7 +270,7 @@ describe('emailInvite (Resend, optional)', () => {
     expect(init.method).toBe('POST');
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer re_test_key');
     const body = JSON.parse(init.body as string);
-    expect(body).toMatchObject({ from: 'Mrs. Elliott <hello@example.com>', to: [made.invite.parentEmail], subject: 'Your invitation to Mentoring Minds', reply_to: 'reply@example.com' });
+    expect(body).toMatchObject({ from: 'Mrs. Elliott <hello@example.com>', to: [made.invite.parentEmail], subject: 'Mrs. Elliott invited you to Mentoring Minds', reply_to: 'reply@example.com' });
     expect(body.text).toContain(made.link);
     expect(body.text).toMatch(/^Hi Imani,/);
     expect(body.text).toContain('for Zuri and Kofi');

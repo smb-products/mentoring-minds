@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-01: A polished invite email
+- **What a parent sees:** the invite email is branded and reads as professional:
+  - subject "Mrs. Elliott invited you to Mentoring Minds" (was "Your invitation to Mentoring Minds"), also on the mail-app fallback;
+  - its own inbox preview line ("Your private link for Mateo and Lucia. It works once, until December 15.");
+  - the logo, a "Create your account" button, the expiry in a callout, a copy-me link and a short footer.
+- **Same as before:** the link, its expiry, who it's from and where replies go.
+- **Locked test edited:** tests/integration/invite-links.test.ts, the Resend call's expected subject. Why: the new subject.
+- **New:** tests/invite-email.test.ts covers the subject, preview line, logo, button, footer and escaping.
+- Approved by: Javaris, 2026-12-01 ("Polish").
+
 ## 2026-12-01: Comic Neue headings (the client's comic look, free stand-in for Anime Ace)
 - **Look:** every heading that was Fraunces is now Comic Neue Bold (SIL OFL, `@fontsource/comic-neue`):
   - page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time.

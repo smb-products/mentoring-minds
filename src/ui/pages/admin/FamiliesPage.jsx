@@ -158,7 +158,7 @@ function LinkReveal({ inviteId, link, name, email, phone, children, expiresAt, c
               if (show(await send({ inviteId, link }))) toast({ title: `Email sent to ${email}` });
               return;
             }
-            window.location.href = `mailto:${email ? encodeURIComponent(email).replace('%40', '@') : ''}?subject=${encodeURIComponent('Your invitation to Mentoring Minds')}&body=${encodeURIComponent(message)}`;
+            window.location.href = `mailto:${email ? encodeURIComponent(email).replace('%40', '@') : ''}?subject=${encodeURIComponent('Mrs. Elliott invited you to Mentoring Minds')}&body=${encodeURIComponent(message)}`;
           }}
         >
           Email it
