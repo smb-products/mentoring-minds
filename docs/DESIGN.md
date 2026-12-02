@@ -16,11 +16,15 @@ If a test breaks, the change is wrong, not the test.
 
 ## Type
 
-- **Two fonts (2026-12-01, Javaris: "Option 3: Fraunces"):** **Fraunces** (variable, `@fontsource-variable/fraunces`)
-  for headings, and **Inter** (variable, `@fontsource-variable/inter`) for everything else. Both self-hosted.
-  - Fraunces (`font-serif`, `--font-serif`): the `text-page`, `text-figure`, `text-display`, `text-headline` and
-    `text-price` tokens (set in `globals.css`, so screens don't add a class), the app's "Mentoring Minds" wordmark,
-    the auth panel's headline, and the next session's day and time on the parent's Home.
+- **Two fonts:** **Comic Neue** (bold, `@fontsource/comic-neue`, SIL OFL) for headings, and **Inter** (variable,
+  `@fontsource-variable/inter`) for everything else. Both self-hosted. The client asked for Anime Ace 2.0 on every
+  heading (2026-12-01). Its license (personal and non-profit comics only; a fee for commercial use) doesn't cover this
+  business site, so Comic Neue, a light comic lettering face, stands in until a Blambot webfont license is bought.
+  Then only `--font-serif` and the import change. It replaced Fraunces.
+  - Comic Neue (`font-serif`, `--font-serif`; bold only, `font-synthesis: none`, in capitals like Anime Ace, by CSS only, so the text itself is unchanged): the `text-page`, `text-figure`,
+    `text-display`, `text-headline` and `text-price` tokens (set in `globals.css`, so screens don't add a class), the
+    app's "Mentoring Minds" wordmark, the auth panel's headline and form title, and the next session's day and time
+    on the parent's Home.
   - Inter: body text, labels, buttons, fields, badges, card and section titles (`text-heading`, `text-title`).
     The answer sheet's keypad and answer box stay Inter (`font-sans`): kids read those digits.
   - Fredoka and Nunito Sans stay gone, along with the `font-display` class. Numbers use `tabular-nums` where they

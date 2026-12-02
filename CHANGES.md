@@ -3,6 +3,20 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-01: Comic Neue headings (the client's comic look, free stand-in for Anime Ace)
+- **Look:** every heading that was Fraunces is now Comic Neue Bold (SIL OFL, `@fontsource/comic-neue`):
+  - page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time.
+  - It's light comic lettering in capitals (CSS `text-transform` only), per the client ("lighten it up, like Anime Ace, too dark"; then "1st one", the all-capitals look).
+  - Inter stays for everything else. The landing display line height is 1.12.
+- **Why not Anime Ace 2.0:** its license (in the font's own file, and on FontSpace and DaFont) is personal and
+  non-profit comics only, with a fee for commercial use. Comic Neue ships until a Blambot webfont license is bought;
+  then only `--font-serif` and the import change. #214, which carried the Anime Ace file, was closed and its branch
+  deleted.
+- **Tests:**
+  - tests/fraunces-design.test.ts becomes tests/heading-font-design.test.ts. It checks for Comic Neue, that Fraunces is gone, and that no Anime Ace file is in the repo.
+  - Locked tests/e2e/l4-landing-c.spec.ts: the hero h1 and section titles are Comic Neue. Weight 700 and tight tracking stay.
+- Approved by: Javaris, 2026-12-01 ("use it").
+
 ## 2026-12-01: Fraunces headings
 - **Look:** page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time are
   set in Fraunces; everything else stays Inter (docs/DESIGN.md → Type). Wording and layouts don't change.
