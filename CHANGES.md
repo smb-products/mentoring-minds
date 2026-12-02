@@ -3,6 +3,18 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-01: Bangers headings (the client's comic look)
+- **Look:** every heading that was Fraunces is now Bangers (SIL OFL, `@fontsource/bangers`):
+  - page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time.
+  - Inter stays for everything else. Bangers has one weight, so the heading tokens use `font-synthesis: none`.
+- **Why:** the client wants Anime Ace 2.0 on every heading. Its free license excludes commercial use and
+  redistribution (this repo is public), so Bangers, the closest free match, ships until a Blambot webfont license
+  is bought. Then only `--font-serif` and the import change, and the font file stays out of git.
+- **Tests:**
+  - tests/fraunces-design.test.ts becomes tests/heading-font-design.test.ts. It checks for Bangers, that Fraunces is gone, and that no Anime Ace file is in the repo.
+  - Locked tests/e2e/l4-landing-c.spec.ts: the hero h1 and section titles are Bangers (was Fraunces). Weight 700 and tight tracking stay.
+- Approved by: Javaris, 2026-12-01 ("ship it to production").
+
 ## 2026-12-01: Fraunces headings
 - **Look:** page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time are
   set in Fraunces; everything else stays Inter (docs/DESIGN.md → Type). Wording and layouts don't change.

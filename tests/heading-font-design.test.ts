@@ -1,29 +1,33 @@
 /**
- * Fraunces headings (Javaris, 2026-12-01, "Option 3: Fraunces"): page titles, big numbers, the landing and auth
- * headlines and the app's wordmark are set in Fraunces; everything else stays Inter. Self-hosted, like Inter.
+ * The heading face (2026-12-01): page titles, big numbers, the landing and auth headlines and the app's wordmark are
+ * set in Bangers (SIL OFL), the free stand-in for the client's Anime Ace look; everything else stays Inter. Self-hosted.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
-describe('Fraunces for headings, Inter for the rest', () => {
-  it('is self-hosted from @fontsource-variable/fraunces and imported once, next to Inter', () => {
+describe('Bangers for headings, Inter for the rest', () => {
+  it('is self-hosted from @fontsource/bangers and imported once, next to Inter; Fraunces is gone', () => {
     const pkg = JSON.parse(read('package.json'));
-    expect(pkg.dependencies['@fontsource-variable/fraunces']).toBeTruthy();
+    expect(pkg.dependencies['@fontsource/bangers']).toBeTruthy();
+    expect(pkg.dependencies['@fontsource-variable/fraunces']).toBeUndefined();
     const layout = read('src/app/layout.tsx');
-    expect(layout.match(/import '@fontsource-variable\/fraunces';/g)).toHaveLength(1);
+    expect(layout.match(/import '@fontsource\/bangers';/g)).toHaveLength(1);
+    expect(layout).not.toMatch(/fraunces/);
     expect(layout.match(/import '@fontsource-variable\/inter';/g)).toHaveLength(1);
   });
 
-  it('the serif token is Fraunces, the sans token stays Inter, and the heading tokens use the serif', () => {
+  it('the heading token is Bangers (never faked bold), the sans token stays Inter, and the heading tokens use the serif', () => {
     const css = read('src/app/globals.css');
     expect(css).toMatch(/--font-sans: "Inter Variable"/);
-    expect(css).toMatch(/--font-serif: "Fraunces Variable"/);
+    expect(css).toMatch(/--font-serif: "Bangers"/);
+    expect(css).toMatch(/font-synthesis: none/);
+    expect(css).not.toMatch(/Anime Ace|animeace/i); // its free license excludes commercial use
     expect(css).toMatch(/\.text-page, \.text-figure, \.text-display, \.text-headline, \.text-price \{ font-family: var\(--font-serif\); \}/);
   });
 
-  it('the wordmark, the auth headline and the next session’s time are Fraunces; the answer keypad stays Inter', () => {
+  it('the wordmark, the auth headline and the next session’s time are the heading face; the answer keypad stays Inter', () => {
     expect(read('src/ui/components/shell/Rail.jsx')).toMatch(/font-serif text-heading[^"]*">\s*Mentoring Minds/);
     expect(read('src/ui/components/shell/PhoneNav.jsx')).toMatch(/font-serif text-heading text-foreground">Mentoring Minds/);
     expect(read('src/ui/components/brand/Logo.jsx')).toMatch(/font-serif text-title/);

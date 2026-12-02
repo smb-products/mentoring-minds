@@ -16,11 +16,15 @@ If a test breaks, the change is wrong, not the test.
 
 ## Type
 
-- **Two fonts (2026-12-01, Javaris: "Option 3: Fraunces"):** **Fraunces** (variable, `@fontsource-variable/fraunces`)
-  for headings, and **Inter** (variable, `@fontsource-variable/inter`) for everything else. Both self-hosted.
-  - Fraunces (`font-serif`, `--font-serif`): the `text-page`, `text-figure`, `text-display`, `text-headline` and
-    `text-price` tokens (set in `globals.css`, so screens don't add a class), the app's "Mentoring Minds" wordmark,
-    the auth panel's headline, and the next session's day and time on the parent's Home.
+- **Two fonts:** **Bangers** (`@fontsource/bangers`, SIL OFL) for headings, and **Inter** (variable,
+  `@fontsource-variable/inter`) for everything else. Both self-hosted. The client asked for Anime Ace 2.0's comic
+  look on every heading (2026-12-01). Its free license excludes commercial use and redistribution, so Bangers, the
+  closest free match, ships until a Blambot webfont license is bought. Then only `--font-serif` and the import change,
+  and the font file stays out of this public repo. It replaced Fraunces the same day.
+  - Bangers (`font-serif`, `--font-serif`; one weight, `font-synthesis: none`): the `text-page`, `text-figure`,
+    `text-display`, `text-headline` and `text-price` tokens (set in `globals.css`, so screens don't add a class), the
+    app's "Mentoring Minds" wordmark, the auth panel's headline and form title, and the next session's day and time
+    on the parent's Home.
   - Inter: body text, labels, buttons, fields, badges, card and section titles (`text-heading`, `text-title`).
     The answer sheet's keypad and answer box stay Inter (`font-sans`): kids read those digits.
   - Fredoka and Nunito Sans stay gone, along with the `font-display` class. Numbers use `tabular-nums` where they

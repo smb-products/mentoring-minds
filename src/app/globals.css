@@ -230,7 +230,7 @@
   --text-display: clamp(38px, 5.6vw, 64px);
   --text-display--line-height: 1.06;
   --text-display--font-weight: 700;
-  --text-display--letter-spacing: -0.02em; /* Fraunces (2026-12-01): Inter's -0.035em packs its letters too tight */
+  --text-display--letter-spacing: -0.02em; /* 2026-12-01: Inter's -0.035em packs the heading face's letters too tight */
   --text-headline: clamp(30px, 3.6vw, 40px);
   --text-headline--line-height: 1.15;
   --text-headline--font-weight: 700;
@@ -251,9 +251,10 @@
 
 @theme inline {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  /* Headings (Javaris, 2026-12-01: "Option 3: Fraunces"): page titles, big numbers, the landing and auth headlines
+  /* Headings (Javaris, 2026-12-01: the client's comic look, in Bangers, a free OFL font; was Fraunces): page titles,
+     big numbers, the landing and auth headlines
      and the wordmark. Everything else, body text, labels, buttons and fields included, stays Inter. */
-  --font-serif: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
+  --font-serif: "Bangers", "Inter Variable", ui-sans-serif, system-ui, sans-serif; /* the heading face; the name predates Bangers */
   /* App polish: 10px for controls, badges and nav items (rounded-md), 16px for cards, panels, drawers and
      dialogs (rounded-lg). The larger steps are 16px too, so nothing gets rounder than a card. */
   --radius-xs: 2px;
@@ -423,9 +424,11 @@
   body { font-size: var(--text-body); line-height: 1.45; }
   h1, h2, h3 { letter-spacing: -0.01em; line-height: 1.25; }
   .tabular { font-variant-numeric: tabular-nums; }
-  /* The heading tokens are set in Fraunces (docs/DESIGN.md → Type). In base, so a `font-sans` class wins
+  /* The heading tokens are set in the heading face, Bangers (docs/DESIGN.md → Type). Bangers has one weight, so the
+     tokens' 600–700 must not be faked bold. In base, so a `font-sans` class wins
      where a number must stay Inter (the answer sheet's keypad). */
   .text-page, .text-figure, .text-display, .text-headline, .text-price { font-family: var(--font-serif); }
+  .font-serif, .text-page, .text-figure, .text-display, .text-headline, .text-price { font-synthesis: none; }
   :focus { outline: none; }
   /* Focus ring: 2px ring + 2px offset in the surface colour, visible on every surface */
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 10px; }
