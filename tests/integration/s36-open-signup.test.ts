@@ -96,21 +96,21 @@ beforeEach(async () => {
   ip.current = null;
 });
 
-/* ── §1. Sign-up status: ACTIVE since J2 (the switch moved to J2, CHANGES 2026-11-27) ── */
+/* ── §1. Sign-up status: PREVIEW until Vienne approves, or an invite link (CHANGES 2026-12-01; was ACTIVE since J2) ── */
 
-describe('S36 §1: sign-up makes an ACTIVE parent (J2’s switch)', () => {
-  it('email sign-up (createAccount) makes an ACTIVE parent', async () => {
+describe('S36 §1: sign-up makes a PREVIEW parent, waiting for approval (2026-12-01)', () => {
+  it('email sign-up (createAccount) makes a PREVIEW parent', async () => {
     const email = 's36.email@example.com';
     expect(await signUp(email)).toBeUndefined();
-    expect(await db.user.findUniqueOrThrow({ where: { email } })).toMatchObject({ role: 'PARENT', status: 'ACTIVE', name: 'New Parent' });
+    expect(await db.user.findUniqueOrThrow({ where: { email } })).toMatchObject({ role: 'PARENT', status: 'PREVIEW', name: 'New Parent' });
   });
 
-  it('Google sign-up (the adapter, the column default) makes an ACTIVE parent, and isn’t counted', async () => {
+  it('Google sign-up (the adapter) makes a PREVIEW parent, and isn’t counted', async () => {
     await vi.importActual<typeof import('@/lib/auth')>('@/lib/auth');
     const createUser = authConfig.current?.adapter.createUser;
     expect(createUser, 'the adapter in lib/auth.ts').toBeTypeOf('function');
     const made = await createUser!({ id: 'ignored', email: 's36.google@example.com', name: 'Google Parent', emailVerified: new Date(), image: null });
-    expect(await db.user.findUniqueOrThrow({ where: { id: made.id } })).toMatchObject({ role: 'PARENT', status: 'ACTIVE' });
+    expect(await db.user.findUniqueOrThrow({ where: { id: made.id } })).toMatchObject({ role: 'PARENT', status: 'PREVIEW' });
     expect(await db.signupAttempt.count()).toBe(0);
   });
 
@@ -137,11 +137,11 @@ describe('S36 §1: sign-up makes an ACTIVE parent (J2’s switch)', () => {
     ]);
   });
 
-  it('guards don’t change: a PREVIEW parent (an old row) is still refused with the same message', async () => {
+  it('a PREVIEW parent is refused, with the waiting-for-approval message (2026-12-01)', async () => {
     const old = await db.user.create({ data: { email: 's36.old@example.com', name: 'Old Preview', role: 'PARENT', status: 'PREVIEW' } });
     as(old.id);
-    fails(await scheduling.cancelSession({ sessionId: 'sess_none' }), 'NOT_ACTIVE', /^Enter your invite code to unlock this\.$/);
-    fails(await messages.getThread({}), 'NOT_ACTIVE', /^Enter your invite code to unlock this\.$/);
+    fails(await scheduling.cancelSession({ sessionId: 'sess_none' }), 'NOT_ACTIVE', /^Mrs\. Elliott approves new families first\. You can do this once she does\.$/);
+    fails(await messages.getThread({}), 'NOT_ACTIVE', /^Mrs\. Elliott approves new families first\. You can do this once she does\.$/);
     expect(await db.conversation.count({ where: { parentId: old.id } })).toBe(0);
   });
 });
@@ -171,21 +171,21 @@ describe('S36 §2: addMyChildren', () => {
     const alerts = await db.notification.findMany({ where: { type: 'FAMILY_JOINED', parentId: parent.id } });
     expect(alerts.map((a) => a.userId).sort()).toEqual([...admins].sort());
     for (const a of alerts) {
-      expect(a).toMatchObject({ audience: 'ADMIN', title: 'New family joined: Marisol Quintero', body: '2 children added. They signed up without an invite code.', href: '/admin/families', studentId: null });
+      expect(a).toMatchObject({ audience: 'ADMIN', title: 'Marisol Quintero is waiting for your approval', body: '2 children added. They signed up without an invite link. Approve them on their family page.', href: `/admin/families/${parent.id}`, studentId: null });
       expect(`${a.title} ${a.body}`).not.toMatch(/Tomasz|Elowen/);
     }
     const [push] = await pushes(1);
-    expect(push).toMatchObject({ title: 'New family joined: Marisol Quintero', body: '2 children added. They signed up without an invite code.' });
+    expect(push).toMatchObject({ title: 'Marisol Quintero is waiting for your approval', body: '2 children added. They signed up without an invite link. Approve them on their family page.' });
     expect(JSON.stringify(push)).not.toMatch(/Tomasz|Elowen/);
   });
 
-  it('one child: "1 child added."; a PREVIEW parent becomes ACTIVE', async () => {
+  it('one child: "1 child added."; a PREVIEW parent stays PREVIEW until Vienne approves (2026-12-01)', async () => {
     const old = await db.user.create({ data: { email: 's36.preview@example.com', name: 'Ruth Preview', role: 'PARENT', status: 'PREVIEW' } });
     as(old.id);
     ok(await families.addMyChildren({ children: [{ firstName: 'Adaeze', grade: 3 }] }));
-    expect((await db.user.findUniqueOrThrow({ where: { id: old.id } })).status).toBe('ACTIVE');
+    expect((await db.user.findUniqueOrThrow({ where: { id: old.id } })).status).toBe('PREVIEW');
     const alert = await db.notification.findFirstOrThrow({ where: { type: 'FAMILY_JOINED', parentId: old.id } });
-    expect(alert.body).toBe('1 child added. They signed up without an invite code.');
+    expect(alert.body).toBe('1 child added. They signed up without an invite link. Approve them on their family page.');
   });
 
   it('a second call, or a parent who already has children (by code), is CONFLICT and adds nothing', async () => {

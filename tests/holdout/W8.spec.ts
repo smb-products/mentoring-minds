@@ -5,7 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, requires, signIn, test } from '../e2e/support/fixtures';
-import { main, openAccount } from '../e2e/support/ui';
+import { main, openAccount, waitingForApproval } from '../e2e/support/ui';
 
 requires('families', 'scheduling', 'messages', 'dashboard');
 
@@ -77,8 +77,10 @@ test('the app’s scripts carry no demo family, even on Vienne’s screens', asy
   expect(found(scripts, [...VIENNES, ROOM, 'Mendoza', 'grace.kim@example.com', 'Coral Terrace Elementary'])).toEqual([]);
 });
 
-test('one browser, one parent after another: nothing of the last family stays, and PREVIEW or signed out sees none', async ({ page }) => {
+test('one browser, one parent after another: nothing of the last family stays, and PREVIEW or signed out sees none', async ({ page, db }) => {
   test.setTimeout(120_000);
+  await waitingForApproval(db); // Tom: a preview parent with a child, so the locked app (2026-12-01; with none, the Add your child step)
+
   const signOut = async () => {
     const panel = await openAccount(page);
     await panel.getByRole('button', { name: 'Sign out' }).click();

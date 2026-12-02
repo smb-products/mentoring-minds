@@ -36,6 +36,17 @@ describe('production settings check', () => {
     expect(problems.join('\n')).toMatch(/ALLOW_LOCAL_UPLOADS/);
   });
 
+  it('Resend email (2026-12-01): RESEND_API_KEY and EMAIL_FROM come together, or not at all', () => {
+    expect(productionProblems({ ...good, RESEND_API_KEY: 're_x', EMAIL_FROM: 'Mrs. Elliott <hello@example.com>', EMAIL_REPLY_TO: 'reply@example.com' })).toEqual([]);
+    expect(productionProblems({ ...good, RESEND_API_KEY: 're_x' }).join('\n')).toMatch(/both RESEND_API_KEY and EMAIL_FROM/);
+    expect(productionProblems({ ...good, EMAIL_FROM: 'hello@example.com' }).join('\n')).toMatch(/both RESEND_API_KEY and EMAIL_FROM/);
+    expect(productionProblems({ ...good, EMAIL_REPLY_TO: 'reply@example.com' })).toEqual([]);
+    const example = readFileSync('.env.example', 'utf8');
+    // Commented placeholders only: the real key lives in Vercel, never in the repo.
+    for (const name of ['RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO']) expect(example).toMatch(new RegExp(`^# ${name}=`, 'm'));
+    expect(example).not.toMatch(/re_[A-Za-z0-9]{8,}/);
+  });
+
   it('outside Vercel production (CI, a local production build) only the core secrets are required', () => {
     expect(productionProblems({ DATABASE_URL: 'x', AUTH_SECRET: 'x'.repeat(32), INVITE_PEPPER: 'p' })).toEqual([]);
   });

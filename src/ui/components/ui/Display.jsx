@@ -31,7 +31,7 @@ const STATUS = {
   RETURNED: ['Redo', 'serious', 'ring'],
   ACTIVE: ['Active', 'good', 'dot'],
   PAUSED: ['Paused', 'neutral', 'bar'],
-  PREVIEW: ['Preview', 'warning', 'ring'],
+  PREVIEW: ['Needs approval', 'warning', 'ring'],
   USED: ['Used', 'neutral', 'check'],
   EXPIRED: ['Expired', 'serious', 'bar'],
   REVOKED: ['Revoked', 'neutral', 'bar'],

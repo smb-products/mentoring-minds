@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, freshData, openAs, test } from '../e2e/support/fixtures';
-import { main } from '../e2e/support/ui';
+import { main, waitingForApproval } from '../e2e/support/ui';
 
 freshData();
 test.describe.configure({ timeout: 90_000 });
@@ -118,6 +118,7 @@ test.describe('on a phone', () => {
 
   for (const first of ['an item from the open list', 'Progress'] as const) {
     test(`paused, then ${first}: locked without a reload; Ana and a preview parent see no change`, async ({ page, as, db, browser }) => {
+    await waitingForApproval(db); // Tom: a preview parent with a child, so the locked app (2026-12-01; with none, the Add your child step)
       await as('grace');
       await page.goto('/parent/learning');
       await settled(page);
@@ -152,7 +153,7 @@ test.describe('on a phone', () => {
         expect(other.errors).toEqual([]);
       }
       await expect(main(ana.page)).toContainText(/Mateo|Lucia/);
-      await expect(tom.page.getByText('Enter your invite code').first()).toBeVisible();
+      await expect(tom.page.getByText('You’re almost in.').first()).toBeVisible(); // the waiting card (2026-12-01)
       await ana.close();
       await tom.close();
     });

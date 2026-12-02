@@ -3,6 +3,59 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-01: Invite links replace typed codes; sign-ups without a link wait for approval (part 2)
+- **What changed:**
+  - Vienne's invite gives a link (`/join/<token>`, 14 days, one use, only a hash stored) to email or text.
+  - A parent who signs up from it is ACTIVE with the planned children.
+  - A sign-up without a link is PREVIEW ("Needs approval"). They add their children, see a waiting card, and are in once Vienne taps **Approve** (one ACCOUNT_APPROVED notice).
+  - Old typed codes still work. Optional email goes through Resend (RESEND_API_KEY + EMAIL_FROM).
+  - Any parent with no children gets the full-screen Add your child step, PREVIEW included.
+  - The locked pages say "This opens once Mrs. Elliott approves your account."
+  - Families: "Invite codes"/"Waiting for a code" become "Invites"/"Waiting for approval"; the PREVIEW badge says "Needs approval".
+- **Locked tests edited, and why:**
+  - tests/e2e/auth.spec.ts: a new account starts PREVIEW (was ACTIVE, J2).
+  - tests/e2e/w2-families-invites.spec.ts: the invite walk now goes invite → link → sign up from the link → in (the drawer no longer shows a code).
+  - tests/e2e/j2-open-signup.spec.ts:
+    - A no-code sign-up waits for approval.
+    - Vienne's alert reads "<name> is waiting for your approval".
+    - She approves, then the session request runs.
+    - Code invites are made in the database (the app no longer shows codes).
+  - tests/e2e/s9-paused-messages.spec.ts: the preview parent has a child and sees the waiting card and the new locked line.
+  - tests/integration/s36-open-signup.test.ts:
+    - §1: email and Google sign-ups are PREVIEW.
+    - The NOT_ACTIVE message is "Mrs. Elliott approves new families first. You can do this once she does."
+    - §2: addMyChildren leaves PREVIEW alone, with the new alert wording and a link to the family page.
+  - tests/integration/s14-signup-password.test.ts: the new account is PREVIEW.
+  - tests/integration/s30-joined-alert.test.ts: ACCOUNT_APPROVED joins COVERED, with a test that it names no child.
+  - tests/integration/s9-paused-messages.test.ts: the NOT_ACTIVE message.
+  - tests/env-check.test.ts: Resend keys come in pairs; .env.example has commented placeholders.
+  - tests/proxy.test.ts: /join/<token> opens for everyone.
+  - Holdouts J2, L1, L2, P1, P2a, R1, S6, S8, S9, S10, W0, W8:
+    - The demo PREVIEW parent (Tom) has no children, so he now gets the full-screen step.
+    - Where a test means "a preview parent in the locked app", it first gives him a child (`waitingForApproval` in tests/e2e/support/ui.ts) and looks for the waiting card instead of the visible code form.
+    - J2's old-PREVIEW-card test now checks the full-screen step, then the waiting card.
+  - W2: a sign-up is PREVIEW.
+  - S23: the tab is "Invites".
+- **New:** tests/integration/invite-links.test.ts, tests/e2e/invite-links.spec.ts.
+- Approved by: Javaris, 2026-12-01.
+
+## 2026-12-01: Contact email and footer line (part 1)
+- **What changed:**
+  - Mrs. Elliott's email, mentoringminds3@gmail.com, is the one contact detail on the public pages:
+    - "Prefer email?" on the landing panel.
+    - Both footers, with "Learn in person and online · $50 an hour".
+    - Sign-in's Forgot line (subject "Please reset my Mentoring Minds password").
+    - Privacy → How to delete it.
+  - docs/DESIGN.md → Contact and footer line.
+- **Locked tests edited, and why:**
+  - tests/e2e/l1-landing.spec.ts:
+    - The no-contact check allows exactly that address as mailto links, and still no phone, tel: or other email.
+    - The footer test checks the line and the link on / and /privacy.
+  - tests/e2e/a1-auth-screens.spec.ts: the FORGOT text and its mailto href.
+  - Holdout L1: /privacy may carry only that email.
+  - Holdout L3: mailto: only to that email. The page's inline data escapes quotes, so a link also ends at a backslash.
+- Approved by: Javaris, 2026-12-01.
+
 ## 2026-11-29: P2c check 4 as built; S39 (a flake's lead ticket)
 - **P2c check 4:**
   - It now says what the merged @phone test checks: a family with a long name and email, and scrollWidth ≤ clientWidth on documentElement, body and the app's page scroller, plus a one-column grid.

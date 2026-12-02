@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { BadgeDollarSign, BookOpen, ClipboardCheck, GraduationCap, type LucideIcon } from 'lucide-react';
 import { LogoMark } from '@/ui/components/brand/Logo';
-import { SITE_NAME, STEP_UP_URL } from './site';
+import { CONTACT_EMAIL, FOOTER_LINE, SITE_NAME, STEP_UP_URL, mailtoTutor } from './site';
 import { RequestInvite } from './RequestInvite';
 // Static imports: served from /_next/static and /_next/image, which src/proxy.ts lets through signed out (L5).
 import oneOnOne from '../../../public/landing/services/one-on-one.jpg';
@@ -118,6 +118,10 @@ function LandingFooter() {
           </nav>
           <span>© Mentoring Minds Academy</span>
         </div>
+        <p data-footer-line className="w-full text-landing-subtle">
+          {FOOTER_LINE} ·{' '}
+          <a href={mailtoTutor()} className="text-landing-subtle underline underline-offset-4 hover:text-landing-ink">{CONTACT_EMAIL}</a>
+        </p>
       </div>
     </footer>
   );
@@ -284,6 +288,12 @@ export function Landing() {
             <div className="min-w-0 flex-[1_1_300px]">
               <SectionTitle id="request-invite-title" onDark>Questions? Message Mrs. Elliott</SectionTitle>
               <p className="mt-3.5 text-[17px] text-landing-night-text">Send a request and we’ll reply within 48 hours.</p>
+              <p className="mt-3 text-[15px] text-landing-night-muted">
+                Prefer email?{' '}
+                <a href={mailtoTutor('Question about Mentoring Minds')} className="text-landing-night-link underline underline-offset-4 hover:no-underline">
+                  {CONTACT_EMAIL}
+                </a>
+              </p>
               <p className="mt-[22px] text-[15px] text-landing-night-muted">
                 Ready to start?{' '}
                 <Link href={SIGN_UP} className="text-landing-night-link underline underline-offset-4 hover:no-underline">

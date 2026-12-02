@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BookX, CalendarPlus, Clock, Copy, GraduationCap, KeyRound, MessageSquare, Plus, Search, Ticket, Trash2, Users, UsersRound } from 'lucide-react';
+import { BookX, CalendarPlus, Clock, Copy, GraduationCap, KeyRound, Mail, MessageSquare, Plus, Search, Smartphone, Ticket, Trash2, Users, UsersRound } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { Button } from '../../components/ui/Button';
 import { Avatar, Empty, Figures, LevelBadge, PageHeader, Section, StatusBadge } from '../../components/ui/Display';
@@ -34,9 +34,9 @@ export default function FamiliesPage() {
   return (
     <>
       <PageHeader
-        tabs={{ label: 'Families views', value: tab, onChange: setTab, items: [{ value: 'families', label: 'Families' }, { value: 'invites', label: 'Invite codes', count: activeInvites }] }}
+        tabs={{ label: 'Families views', value: tab, onChange: setTab, items: [{ value: 'families', label: 'Families' }, { value: 'invites', label: 'Invites', count: activeInvites }] }}
         title="Families"
-        subtitle="Everyone you teach, and the invite codes you’ve shared."
+        subtitle="Everyone you teach, and the invites you’ve sent."
         actions={<Button variant="primary" icon={KeyRound} onClick={() => setInviting(true)}>Invite family</Button>}
       />
 
@@ -45,8 +45,8 @@ export default function FamiliesPage() {
         items={[
           { label: 'Active families', value: families.filter((f) => f.status === 'ACTIVE').length, icon: Users, note: `${families.filter((f) => f.nextSession).length} with a session booked` },
           { label: 'Students', value: families.reduce((n, f) => n + f.students.length, 0), icon: GraduationCap, note: 'Kindergarten to grade 6' },
-          { label: 'Open invite codes', value: activeInvites, icon: KeyRound, onClick: () => setTab('invites'), note: 'Single use, 14 days' },
-          { label: 'Waiting for a code', value: families.filter((f) => f.status === 'PREVIEW').length, icon: Clock, highlight: families.some((f) => f.status === 'PREVIEW'), note: families.filter((f) => f.status === 'PREVIEW').map((f) => f.name.split(' ')[0]).join(', ') || 'None' },
+          { label: 'Open invites', value: activeInvites, icon: KeyRound, onClick: () => setTab('invites'), note: 'Single use, 14 days' },
+          { label: 'Waiting for approval', value: families.filter((f) => f.status === 'PREVIEW').length, icon: Clock, highlight: families.some((f) => f.status === 'PREVIEW'), note: families.filter((f) => f.status === 'PREVIEW').map((f) => f.name.split(' ')[0]).join(', ') || 'None' },
         ]}
       />
 
@@ -68,7 +68,7 @@ export default function FamiliesPage() {
         shown.length === 0 ? (
           <Section>
             <Empty icon={UsersRound} title={families.length ? 'No families match' : 'No families yet'} action={!families.length && <Button size="sm" variant="primary" onClick={() => setInviting(true)}>Invite family</Button>}>
-              {families.length ? 'Try another name or filter.' : 'Create an invite code and text it to a parent. Their family appears here when they join.'}
+              {families.length ? 'Try another name or filter.' : 'Create an invite link and send it to a parent. Their family appears here when they join.'}
             </Empty>
           </Section>
         ) : (
@@ -124,29 +124,71 @@ export default function FamiliesPage() {
   );
 }
 
-function CodeReveal({ code, name, expiresAt }) {
+/** "Mateo", "Mateo and Lucia", "Mateo, Lucia and Noah". */
+const namesList = (names) => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/** The text Email it (as a mailto) and Text it send. */
+function inviteMessage({ name, children, link, expiresAt }) {
+  const first = name.trim().split(/\s+/)[0] || name;
+  const kids = namesList(children);
+  return `Hi ${first}! Here’s your link to join Mentoring Minds${kids ? ` for ${kids}` : ''}: ${link}\n\nIt works once and expires ${fmtDate(expiresAt)}.\n\nMrs. Elliott`;
+}
+
+/**
+ * An invite's link, shown once (only its hash is stored), with three ways to send it. Email it sends from the app
+ * when Resend is set up (canEmail) and the invite has an email; otherwise it opens Vienne's mail app.
+ */
+function LinkReveal({ inviteId, link, name, email, phone, children, expiresAt, canEmail }) {
   const toast = useToast();
+  const show = useResultToast();
+  const [send, sending] = useAction(api.invites.emailInvite);
+  const message = inviteMessage({ name, children, link, expiresAt });
+  const first = name.split(' ')[0];
   return (
-    <div className="rounded-lg border border-border bg-muted/50 p-5 text-center">
-      <p className="text-small font-medium text-muted-foreground">Invite code for {name}</p>
-      <p className="tabular mt-2 select-all text-figure tracking-[0.06em] text-foreground">{code}</p>
-      <Button
-        size="sm"
-        icon={Copy}
-        className="mt-3"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(code);
-            toast({ title: 'Code copied' });
-          } catch {
-            toast({ tone: 'error', title: 'Couldn’t copy. Select the code and copy it.' });
-          }
-        }}
-      >
-        Copy code
-      </Button>
+    <div className="rounded-lg border border-border bg-muted/50 p-5">
+      <p className="text-small font-medium text-muted-foreground">Invite link for {name}</p>
+      <p data-invite-link className="mt-2 select-all break-all rounded-md border border-border bg-card px-3 py-2.5 text-body text-foreground">{link}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          icon={Mail}
+          disabled={sending}
+          onClick={async () => {
+            if (canEmail && email) {
+              if (show(await send({ inviteId, link }))) toast({ title: `Email sent to ${email}` });
+              return;
+            }
+            window.location.href = `mailto:${email ? encodeURIComponent(email).replace('%40', '@') : ''}?subject=${encodeURIComponent('Your invitation to Mentoring Minds')}&body=${encodeURIComponent(message)}`;
+          }}
+        >
+          Email it
+        </Button>
+        <Button
+          size="sm"
+          icon={Smartphone}
+          onClick={() => {
+            window.location.href = `sms:${(phone ?? '').replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(message)}`;
+          }}
+        >
+          Text it
+        </Button>
+        <Button
+          size="sm"
+          icon={Copy}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              toast({ title: 'Link copied' });
+            } catch {
+              toast({ tone: 'error', title: 'Couldn’t copy. Select the link and copy it.' });
+            }
+          }}
+        >
+          Copy link
+        </Button>
+      </div>
       <p className="mt-4 text-small leading-relaxed text-muted-foreground">
-        Text this to {name.split(' ')[0]}. It works once and expires {fmtDate(expiresAt)}. You won’t be able to see it again, but you can always make a new one.
+        Send this to {first}. It works once and expires {fmtDate(expiresAt)}. You won’t be able to see it again, but you can always send a new one.
       </p>
     </div>
   );
@@ -162,9 +204,9 @@ function InviteList({ invites, onInvite }) {
 
   return (
     <>
-      <Section title="Invite codes" description="Codes are single-use and expire after 14 days. Only the last two characters are stored in a readable form.">
+      <Section title="Invites" description="Invite links work once and expire after 14 days. Only a scrambled copy of each link is stored.">
         {invites.length === 0 ? (
-          <Empty icon={Ticket} title="No invite codes yet" action={<Button size="sm" onClick={onInvite}>Invite family</Button>} />
+          <Empty icon={Ticket} title="No invites yet" action={<Button size="sm" onClick={onInvite}>Invite family</Button>} />
         ) : (
           invites.map((inv) => (
             <div key={inv.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 @3xl/page:px-5">
@@ -177,23 +219,22 @@ function InviteList({ invites, onInvite }) {
                   {inv.status === 'EXPIRED' && `. Expired ${fmtDate(inv.expiresAt)}`}
                 </p>
               </div>
-              <span className="tabular rounded-md border border-border px-2 py-0.5 text-small font-medium text-muted-foreground">{inv.codeHint}</span>
               <StatusBadge status={inv.status} />
               {['ACTIVE', 'EXPIRED', 'REVOKED'].includes(inv.status) && (
                 <div className="flex gap-1">
                   <Button size="sm" variant="ghost" onClick={async () => {
                     const data = show(await regen({ inviteId: inv.id }));
-                    if (data) setFresh({ code: data.code, name: inv.parentName, expiresAt: new Date(Date.now() + 14 * 86400000).toISOString() });
-                  }}>New code</Button>
-                  {inv.status === 'ACTIVE' && <Button size="sm" variant="ghost" icon={Trash2} onClick={async () => undoable(await revoke({ inviteId: inv.id }), 'Code revoked', () => restore({ inviteId: inv.id }), 'It can no longer be used.')}>Revoke</Button>}
+                    if (data) setFresh({ inviteId: inv.id, link: data.link, canEmail: data.canEmail, expiresAt: data.expiresAt, name: inv.parentName, email: inv.parentEmail, phone: inv.parentPhone, children: inv.plannedStudents.map((p) => p.firstName) });
+                  }}>Send a new link</Button>
+                  {inv.status === 'ACTIVE' && <Button size="sm" variant="ghost" icon={Trash2} onClick={async () => undoable(await revoke({ inviteId: inv.id }), 'Invite cancelled', () => restore({ inviteId: inv.id }), 'Its link no longer works.')}>Cancel invite</Button>}
                 </div>
               )}
             </div>
           ))
         )}
       </Section>
-      <Drawer open={!!fresh} onClose={() => setFresh(null)} title="New invite code">
-        {fresh && <CodeReveal {...fresh} />}
+      <Drawer open={!!fresh} onClose={() => setFresh(null)} title="New invite link">
+        {fresh && <LinkReveal {...fresh} />}
       </Drawer>
     </>
   );
@@ -203,14 +244,14 @@ const blankChild = () => ({ firstName: '', lastName: '', grade: 3, school: '', s
 
 function InviteDrawer({ open, onClose }) {
   const show = useResultToast();
-  const [form, setForm] = useState({ parentName: '', parentEmail: '', plannedStudents: [blankChild()] });
+  const [form, setForm] = useState({ parentName: '', parentEmail: '', parentPhone: '', plannedStudents: [blankChild()] });
   const [result, setResult] = useState(null);
   const [create, saving] = useAction(api.invites.createInvite);
 
   const close = () => {
     onClose();
     setResult(null);
-    setForm({ parentName: '', parentEmail: '', plannedStudents: [blankChild()] });
+    setForm({ parentName: '', parentEmail: '', parentPhone: '', plannedStudents: [blankChild()] });
   };
   const setChild = (i, patch) => setForm((f) => ({ ...f, plannedStudents: f.plannedStudents.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
 
@@ -219,7 +260,7 @@ function InviteDrawer({ open, onClose }) {
       open={open}
       onClose={close}
       title={result ? 'Invite ready' : 'Invite a family'}
-      subtitle={result ? null : 'You’ll get a code to text the parent. Their account unlocks when they enter it.'}
+      subtitle={result ? null : 'You’ll get a link to email or text the parent. They sign up from it and they’re in.'}
       footer={
         result ? (
           <Button variant="primary" onClick={close}>Done</Button>
@@ -229,18 +270,28 @@ function InviteDrawer({ open, onClose }) {
             <Button variant="primary" disabled={saving} onClick={async () => {
               const data = show(await create({ ...form, plannedStudents: form.plannedStudents.map((c) => ({ ...c, grade: Number(c.grade) })) }));
               if (data) setResult(data);
-            }}>Create code</Button>
+            }}>Create invite link</Button>
           </>
         )
       }
     >
       {result ? (
-        <CodeReveal code={result.code} name={result.invite.parentName} expiresAt={result.invite.expiresAt} />
+        <LinkReveal
+          inviteId={result.invite.id}
+          link={result.link}
+          canEmail={result.canEmail}
+          name={result.invite.parentName}
+          email={result.invite.parentEmail}
+          phone={result.invite.parentPhone}
+          children={result.invite.plannedStudents.map((p) => p.firstName)}
+          expiresAt={result.invite.expiresAt}
+        />
       ) : (
         <div className="space-y-6">
           <div className="space-y-4">
             <Field label="Parent’s name">{(id) => <Input id={id} value={form.parentName} onChange={(e) => setForm({ ...form, parentName: e.target.value })} />}</Field>
-            <Field label="Email (optional)" hint="For your records. Nothing is sent yet.">{(id) => <Input id={id} type="email" value={form.parentEmail} onChange={(e) => setForm({ ...form, parentEmail: e.target.value })} />}</Field>
+            <Field label="Email (optional)" hint="Where Email it sends the link.">{(id) => <Input id={id} type="email" value={form.parentEmail} onChange={(e) => setForm({ ...form, parentEmail: e.target.value })} />}</Field>
+            <Field label="Mobile (optional)" hint="Where Text it sends the link.">{(id) => <Input id={id} type="tel" autoComplete="off" value={form.parentPhone} onChange={(e) => setForm({ ...form, parentPhone: e.target.value })} />}</Field>
           </div>
           {form.plannedStudents.map((c, i) => (
             <fieldset key={i} className="space-y-4 rounded-lg border border-border p-4">
