@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-02: S24 sign-in-again test checks a heading that's always there
+- **Locked test edited:** tests/e2e/s24-sign-out.spec.ts, "signing out mid-read, then signing in again in the same tab":
+  after signing back in, `main` must contain "Your day" (was /Today/).
+- **Why:** since the redesign, "Today" shows on admin Today only on the Up next card when the next session is today.
+  Late in the evening (main's push run at 23:49 ET, #216) the next session is tomorrow, so the test failed by the clock.
+  "Your day" is the section title, shown at any hour. What the test checks (the screen loads after signing in again) is unchanged.
+- Approved by: Axis (lead test fix for a red main), 2026-12-02.
+
 ## 2026-12-01: A polished invite email
 - **What a parent sees:** the invite email is branded and reads as professional:
   - subject "Mrs. Elliott invited you to Mentoring Minds" (was "Your invitation to Mentoring Minds"), also on the mail-app fallback;
