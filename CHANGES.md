@@ -3,6 +3,15 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-02: S37 holdout waits for Tom's "Add your child" step, not the app's page title
+- **Locked test edited:** tests/holdout/S37.spec.ts, "a PREVIEW parent, the other parent and a parent without the book
+  never read her first name": for Tom, each page waits for the network to settle and then for the "Add your child"
+  heading. Grace and Keisha still wait for the page's own title inside `main`.
+- **Why:** since #212, a PREVIEW parent with no children (Tom) gets the full-screen step in place of the app once his
+  family loads. The old wait only passed if it ran before that, so main's push run on d756a99 failed it twice.
+  The check itself is unchanged: no screen Tom can reach shows her first name.
+- Approved by: Axis (lead test fix for a red main), 2026-12-02.
+
 ## 2026-12-02: S24 sign-in-again test checks a heading that's always there
 - **Locked test edited:** tests/e2e/s24-sign-out.spec.ts, "signing out mid-read, then signing in again in the same tab":
   after signing back in, `main` must contain "Your day" (was /Today/).

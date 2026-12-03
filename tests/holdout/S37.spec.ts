@@ -43,7 +43,10 @@ test('a PREVIEW parent, the other parent and a parent without the book never rea
     let all = '';
     for (const url of ['/parent/home', '/parent/sessions', '/parent/messages', '/parent/learning', '/parent/progress']) {
       await page.goto(url);
-      await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      // Tom has no children: since #212 the full-screen "Add your child" step replaces the app once his family loads.
+      const screen = who === 'tom' ? page.getByRole('heading', { name: 'Add your child' }) : main(page).getByRole('heading', { level: 1 });
+      await expect(screen).toBeVisible();
       const words = await everyWord(page);
       expect(words, `${who} ${url}`).not.toMatch(FIRST);
       all += words;
