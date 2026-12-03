@@ -112,7 +112,7 @@ test('signing out mid-read, then signing in again in the same tab: the screens l
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/admin/today');
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator('main')).toContainText(/Today/);
+  await expect(page.locator('main')).toContainText('Your day'); // always on the page; "Today" isn't after the day's last session
   await expect(page.getByText('This page couldn’t load')).toHaveCount(0);
   // Then Ana, in the same tab again.
   await openAccount(page).then((panel) => panel.getByRole('button', { name: 'Sign out' }).click());
