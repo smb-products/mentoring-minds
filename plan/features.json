@@ -2104,6 +2104,26 @@
         "A parent who taps quickly hits it too: her time silently clears and Send stays off.",
         "Keep the slot object from the new list (match on startsAt), so the request sends what the server offers now."
       ]
+    },
+    {
+      "id": "S40",
+      "title": "Vienne's account opens only her pages: the proxy sends her from any /parent page to /admin/today",
+      "spec": "tests/proxy.test.ts",
+      "deps": [],
+      "status": "review",
+      "touches": [
+        "src/proxy.ts",
+        "tests/proxy.test.ts",
+        "plan/reports/S40.md"
+      ],
+      "checks": [
+        "redirectFor in src/proxy.ts: a signed-in ADMIN asking for /parent or any path under /parent/ ('/parent/home', '/parent/sessions', '/parent/messages', '/parent/learning', '/parent/learning/<id>', '/parent/progress', or one that doesn't exist) is redirected to /admin/today, before the page renders. The (parent) layout's own redirect stays, as a second check.",
+        "Whole segment only: '/parents', '/parentx/home' and '/parent-home' are not treated as parent pages. A parent still opens every /parent page, Vienne still opens every /admin page, and the rest of redirectFor (signed out, /, /sign-in, /privacy, the Open Graph image, /join/<token>, a parent on /admin) is unchanged. Server functions keep their own guards: this is routing only.",
+        "Tests: tests/proxy.test.ts covers each case above, and tests/e2e/auth.spec.ts 'Vienne opening a parent screen goes to her own' still passes on a production build."
+      ],
+      "hints": [
+        "Javaris approved 2026-12-06 (via OSA): Vienne's account is admin-only. A lead's small fix (Zero); Axis merges."
+      ]
     }
   ]
 }

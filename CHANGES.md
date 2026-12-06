@@ -3,6 +3,13 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-06: S40, Vienne's account opens only her pages
+- **New check:** plan/features.json S40. The proxy (redirectFor in src/proxy.ts) sends a signed-in ADMIN from /parent and
+  every path under /parent/ to /admin/today. Before, only the (parent) layout did, once the page had started rendering.
+- **Why:** Vienne's account is admin-only. tests/e2e/auth.spec.ts already expects her to land on /admin/today, so no
+  locked test changes.
+- **Approved:** Javaris, 2026-12-06 (via OSA).
+
 ## 2026-12-02: S37 holdout waits for Tom's "Add your child" step, not the app's page title
 - **Locked test edited:** tests/holdout/S37.spec.ts, "a PREVIEW parent, the other parent and a parent without the book
   never read her first name": for Tom, each page waits for the network to settle and then for the "Add your child"
