@@ -77,7 +77,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
       >
         <div {...drag} className="shrink-0 touch-none">
         {phone && <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-sm bg-border" aria-hidden />}
-        <div className={cn('flex shrink-0 items-start gap-3 border-b border-border px-5', phone ? 'pb-3 pt-2' : 'py-4')}>
+        <div className={cn('flex shrink-0 items-start gap-3 border-b border-border px-5', phone ? 'pb-3 pt-2' : 'pb-4 pt-5')}>
           <div className="min-w-0 flex-1">
             <h2 className="text-title">{title}</h2>
             {subtitle && <p className="mt-0.5 text-small text-muted-foreground">{subtitle}</p>}
@@ -86,7 +86,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
         </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
-        {footer && <div className={cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3', phone && 'pb-[max(env(safe-area-inset-bottom),12px)]')}>{footer}</div>}
+        {footer && <div className={cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-5', phone ? 'pt-3 pb-[max(env(safe-area-inset-bottom),12px)]' : 'py-4')}>{footer}</div>}
       </div>
     </div>,
     host,

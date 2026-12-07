@@ -51,7 +51,7 @@ export default function FamiliesPage() {
       />
 
       {tab === 'families' && (
-        <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <div className="mb-4 flex flex-wrap items-center gap-3">
           <label className="relative min-w-[14rem] flex-1 @3xl/page:max-w-xs">
             <span className="sr-only">Search families</span>
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -83,7 +83,7 @@ export default function FamiliesPage() {
                   </div>
                   <StatusBadge status={f.status} />
                 </div>
-                <ul className="mx-4 space-y-1.5 rounded-md bg-muted/70 p-2">
+                <ul className="mx-4 space-y-2 rounded-md bg-muted/70 p-2.5">
                   {f.students.length === 0 && <li className="px-1 py-1 text-small text-subtle-foreground">Waiting for their invite code</li>}
                   {f.students.map((s) => (
                     <li key={s.id} className="flex items-center gap-2.5 rounded-md bg-card px-2 py-1.5">

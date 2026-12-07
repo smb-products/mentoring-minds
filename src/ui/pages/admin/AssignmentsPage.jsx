@@ -86,7 +86,7 @@ export default function AssignmentsPage() {
                     <span className="text-small text-muted-foreground">{KIND[a.kind]}{a.kind === 'BOOK' && `, ${a.questionCount} Qs`}</span>
                     <span className={cn('text-small', late ? 'font-medium text-serious' : 'text-muted-foreground')}>{fmtDue(a.dueAt)}</span>
                     <span className="flex items-center gap-2.5">
-                      <span className="flex gap-1" aria-hidden>
+                      <span className="flex gap-1.5" aria-hidden>
                         {a.submissions.slice(0, 4).map((sb) =>
                           ['SUBMITTED', 'GRADED'].includes(sb.status) ? (
                             <Avatar key={sb.id} name={fullName(sb.student)} tone={sb.student.avatarColor} size="xs" className="ring-2 ring-card" />
