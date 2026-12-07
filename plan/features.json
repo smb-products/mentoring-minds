@@ -2199,6 +2199,62 @@
         "Keep the effect bodies as they are. Something like const onCloseRef = useRef(onClose); onCloseRef.current = onClose; then call onCloseRef.current() inside the effect and depend on [open].",
         "S42's new drawers on the family page rely on this fix, so S42 waits for it."
       ]
+    },
+    {
+      "id": "R4",
+      "title": "Spacing pass 1: admin screens and the shared pieces (cards, drawers, headers, thread, FAST, session rows)",
+      "spec": "tests/e2e/r4-spacing.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/pages/admin/",
+        "src/ui/components/ui/Display.jsx",
+        "src/ui/components/ui/Overlay.jsx",
+        "src/ui/components/shell/Masthead.jsx",
+        "src/ui/components/messages/Thread.jsx",
+        "src/ui/components/fast/FastResults.jsx",
+        "src/ui/components/sessions/SessionParts.jsx",
+        "tests/e2e/r4-spacing.spec.ts",
+        "plan/reports/R4.md"
+      ],
+      "checks": [
+        "Broken at 390px with Vienne's Large text (the seed gives her account textSize LARGE, in production too): (a) Resource page: the Details card stays inside the screen. The grid at ResourcePage.jsx:78 gets grid-cols-[minmax(0,1fr)] (or min-w-0 on its two columns), and the Type options scroll or wrap inside the card. (b) Assignment page student rows: the name column (AssignmentPage.jsx:55) gets basis-40, so the name and 'Sent … ago' each stay on one line, and the score, stars, badge and button wrap below them. (c) Message thread on a phone (MessagesPage.jsx:74, today a fixed h-[calc(100dvh-19.5rem)]): the reply box and Send sit fully above the phone nav at NORMAL, LARGE and XLARGE text. (d) The area tag on the Assignment page's question rows (AssignmentPage.jsx:193) is really hidden below @3xl/page: cn() doesn't drop AreaTag's own inline-flex, so wrap it in a span that carries hidden/@3xl/page:inline-flex.",
+        "Shared pieces, which parent screens also get: Figures grid (Display.jsx:203) gap-2.5 → gap-3. AreaBars (Display.jsx:108, 117) space-y-3 → space-y-4 and mt-1.5 → mt-2. Drawer (Overlay.jsx) on desktop: header py-4 → pt-5 pb-4, footer py-3 → py-4, and the phone safe-area bottom padding stays. PageHeader (Masthead.jsx:29, 34): gap-y-3 → gap-y-4, actions gap-2 → gap-2.5. Thread (Thread.jsx:67, 78): quick replies px-3 → px-4 @3xl/page:px-6, composer gap-2 p-3 → gap-3 px-4 py-3 @3xl/page:px-6. FastResults: result rows (:51) gap-3 px-3 py-2.5 → gap-4 px-4 py-3 and their list (:49) mt-2 → mt-3, and the drawer's Areas list (:144, :154) space-y-3 → space-y-4 and mt-1 → mt-1.5. Session rows (SessionParts.jsx:50): the time column w-[4.6rem] → w-[5.25rem], so '11:00 AM' stays on one line at Large text.",
+        "Admin screens: Families: each card's children box (FamiliesPage.jsx:86, 89) p-2 → p-2.5, space-y-1.5 → space-y-2, rows py-1.5 → py-2, and the search and filter row (:54) gap-2.5 → gap-3. Family: the email, phone and status row (FamilyPage.jsx:64, 67) gap-2 → gap-2.5, and the status badge gets h-9 @max-3xl/app:h-10 to match the pills. Answer key rows (AnswerKeyPage.jsx:88) py-2.5 → py-3. Settings: Weekly hours bars (SettingsPage.jsx:72) py-[3px] → py-1, day editor rows (:85) py-3 → py-4. All assignments: the student initials (AssignmentsPage.jsx:89) gap-1 → gap-1.5.",
+        "Look only (AGENTS.md rule 10): wording, layout order, roles and every label a test reads stay, and dark mode keeps working. The phone page edge stays px-4 (AppShell.jsx) in this pass. Line numbers are main's on 2026-12-06: find the classes, not the line. tests/r1-design, r2-design, r3-design, p2a-design, p2b-design and heading-font-design pass unchanged.",
+        "Tests: tests/e2e/r4-spacing.spec.ts, on a production build with the test fixture, signed in as vienne at 390×844 and 1280×800. At 390: the Resource page's Details card's right edge is within the viewport and nothing scrolls sideways. Each Assignment page student name is one line tall. With Vienne's textSize set to NORMAL, LARGE and XLARGE in turn (in the test, through db), the thread's reply box and Send end above the phone nav's top edge. A session row's '11:00 AM' (or any time) is one line. The Assignment page's area tags aren't visible. At 1280, computed styles: the Figures grid gap is 12px, an open drawer's footer has 16px top and bottom padding, and the AreaBars rows are 16px apart. The whole browser suite and every holdout pass.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did. OSA screenshots the PR at 390px and 1280px, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved a spacing pass (2026-12-06, via OSA): 'create more space in our layout where it's needed'. Axis's screenshots and the cramped-spot list are in ~/.avel/assets/spacing-2026-12-06/ (admin-*.png).",
+        "Runs in parallel with R5 (no shared touches). R5 owns the parent pages, RequestSessionDrawer and ChildSwitcher: don't edit those here.",
+        "S42 (on hold) also edits FamilyPage.jsx. Whichever merges second takes the other's lines."
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Spacing pass 2: parent screens (answers list, Home progress, request drawer, child chips)",
+      "spec": "tests/e2e/r5-spacing.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/pages/parent/",
+        "src/ui/components/sessions/RequestSessionDrawer.jsx",
+        "src/ui/components/shell/ChildSwitcher.jsx",
+        "tests/e2e/r5-spacing.spec.ts",
+        "plan/reports/R5.md"
+      ],
+      "checks": [
+        "Broken at 390px: on a homework page's Answers list (AssignmentItemPage.jsx:119) the area tag ('Geometry, measurement and data') shows on a phone and overlaps 'Answered 56'. It's meant to be hidden below @xl/page, but cn() doesn't drop AreaTag's own inline-flex. Wrap it in a span that carries hidden/@xl/page:inline-flex, so on a phone the row is the mark, the number and 'Answered …' only. Each row (:111) py-2.5 → py-3.",
+        "Home: the Latest progress skill rows (HomePage.jsx:198) gap-y-3 py-4 → gap-y-4 py-5.",
+        "Request a session drawer (RequestSessionDrawer.jsx): the place cards (:130, :134) are 8px apart and tight inside, so gap-2 → gap-2.5 and py-2.5 → py-3, keeping px-2.5 (more side padding cuts addresses on a phone). The day strip (:149) and the time grid (:178) gap-2 → gap-2.5. S39's kept-choice behaviour doesn't change.",
+        "Child chips (ChildSwitcher.jsx:22): pl-1.5 pr-3 → pl-2 pr-3.5, so the initials aren't against the chip's edge.",
+        "Look only (AGENTS.md rule 10): wording, layout order, roles and every label a test reads stay, and dark mode keeps working. The phone page edge stays px-4 (AppShell.jsx) in this pass. Line numbers are main's on 2026-12-06: find the classes, not the line. tests/r1-design, r2-design, r3-design, p2a-design, p2b-design and heading-font-design pass unchanged. The shared pieces parent screens also use (Figures, AreaBars, Thread, FastResults, Drawer) are R4's: don't edit them here.",
+        "Tests: tests/e2e/r5-spacing.spec.ts, on a production build with the test fixture, signed in as ana. At 390×844: on a graded homework page no area tag is visible in the Answers list, and no 'Answered …' text box overlaps another element in its row. A child chip has 8px left padding. The request drawer's place cards are 10px apart with 12px top and bottom padding. Nothing scrolls sideways on Home, Sessions, Learning, a homework page, Progress or Messages. At 1280: the area tags are visible again. tests/e2e/s39-slot-kept.spec.ts, j2-open-signup.spec.ts and w6-scheduling.spec.ts pass unchanged. The whole browser suite and every holdout pass.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did. OSA screenshots the PR at 390px and 1280px, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved a spacing pass (2026-12-06, via OSA). Axis's screenshots are in ~/.avel/assets/spacing-2026-12-06/ (parent-*.png).",
+        "Runs in parallel with R4, which owns the shared components and the admin pages."
+      ]
     }
   ]
 }
