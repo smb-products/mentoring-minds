@@ -19,7 +19,7 @@ export function ChildSwitcher({ className }) {
             aria-selected={selected}
             onClick={() => setActiveStudentId(s.id)}
             className={cn(
-              'flex h-10 shrink-0 items-center gap-2 rounded-md border pl-1.5 pr-3 text-body font-medium transition-colors',
+              'flex h-10 shrink-0 items-center gap-2 rounded-md border pl-2 pr-3.5 text-body font-medium transition-colors',
               selected ? 'border-primary bg-brand-soft text-brand-soft-foreground' : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
             )}
           >
