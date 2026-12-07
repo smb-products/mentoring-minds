@@ -2113,19 +2113,22 @@
       "held": "zero",
       "touches": [
         "src/server/families.ts",
+        "src/lib/auth-rules.ts",
         "tests/integration/s41-parent-email.test.ts",
         "plan/reports/S41.md"
       ],
       "checks": [
         "families.updateParent({ parentId, name?, email?, phone? }) also takes email. It's trimmed and lowercased (sign-in looks emails up lowercased). A bad address is INVALID 'Check the email address', and one over MAX_EMAIL (254, a named constant) is INVALID 'Keep the email address under 254 characters'. Neither message echoes the input. name and phone behave as today. It returns userSummary with the new email.",
         "An email another account already has (any role, any case, Vienne's included) is CONFLICT 'Another account already uses that email.' and nothing changes. Two calls at once giving two parents the same new email store it once: the other gets the same CONFLICT (the unique index's error is caught), never a 500. A parent's own current email, in any case, is ok and changes nothing.",
-        "When the email really changes, one transaction sets it, sets emailVerified to null (Vienne typed it; nobody proved it) and removes the parent's Google sign-ins (their Account rows), so the old address's Google account can't sign in to this family again. The password and open sessions stay (sessionVersion unchanged): the new email with the same password signs in, and the old email gets the usual wrong-email-or-password refusal.",
+        "When the email really changes, one transaction sets it, sets emailVerified to null (Vienne typed it; nobody proved it) and removes the parent's Google sign-ins (their Account rows), so the old address's Google account can't sign in to this family again. The password and open sessions stay (sessionVersion unchanged): the new email with the same password signs in, and the old email gets the usual wrong-email-or-password refusal. Afterwards, a first Google sign-in on the new address (secureLinkedAccount, src/lib/auth-rules.ts) marks it verified, removes the password and signs out older sessions, as for any unverified address. The test calls secureLinkedAccount to show it.",
+        "refreshToken (src/lib/auth-rules.ts) also selects email and puts it on the token, so an open session's account menu (AccountMenu.jsx reads user.email) shows the new address on its next request. The test calls refreshToken to show it.",
         "Guards as today: requireAdmin first. A parent (on their own id too) is FORBIDDEN, signed out is UNAUTHENTICATED, Vienne's own id or a missing id is NOT_FOUND. The answer never holds passwordHash, emailVerified or Account data. p-sec, permissions, leaks and the contract test stay green, with no schema change.",
-        "Tests: tests/integration/s41-parent-email.test.ts, with as() against Postgres, covers each check above, including the race (Promise.all of two updateParent calls) and signing in with the new and old email (the credentials authorize path). Lanes can't write docs/: the report gives the docs/CONTRACT.md families line with updateParent({ parentId, name?, email?, phone? }), and a lead adds it to this PR before it queues."
+        "Tests: tests/integration/s41-parent-email.test.ts, with as() against Postgres, covers each check above, including refreshToken, secureLinkedAccount, the race (Promise.all of two updateParent calls) and signing in with the new and old email (the credentials authorize path). Lanes can't write docs/: the report gives the docs/CONTRACT.md families line with updateParent({ parentId, name?, email?, phone? }), and a lead adds it to this PR before it queues."
       ],
       "hints": [
         "Javaris approved (2026-12-06, via OSA): Vienne can override any family or student info. Today updateParent takes only name and phone (src/server/families.ts). Everything a child has that she needs is already in updateStudent and books.setHasBook. S42 builds the screen on this.",
-        "Held for Zero. Zero reviews the sign-in rules in check 3 when merging this plan PR. If Zero changes them, the plan PR changes before a lane claims it.",
+        "Held for Zero. Zero's review of #220 (2026-12-06) set check 3's follow-on and the refreshToken check.",
+        "Vienne should double-check the address before saving: whoever owns it can sign in to the family with Google.",
         "A parent who only used Google and whose email Vienne changes keeps their open session. After that they sign in with Google on the new address (linked by email, as for Vienne), or Vienne resets their password.",
         "Demo addresses only in tests (example.com). No real email anywhere."
       ]
@@ -2135,7 +2138,8 @@
       "title": "Family page: Vienne edits the parent's details and each child's details",
       "spec": "tests/e2e/s42-family-edits.spec.ts (new)",
       "deps": [
-        "S41"
+        "S41",
+        "S43"
       ],
       "touches": [
         "src/ui/pages/admin/FamilyPage.jsx",
@@ -2147,12 +2151,33 @@
         "Each child card gets an 'Edit' button (aria-label 'Edit <full name>'), next to Delete. It opens a drawer titled 'Edit <first name>' with First name, Last name, Grade (K to 6, labels from gradeLabel), School and 'Goals from the family', filled in. 'Save' sends families.updateStudent only the fields she changed, and the toast says 'Saved'. The card shows the server's answer, so a grade change resets the book line as the server does. A refusal shows the server's message in the drawer.",
         "On the book line, when the child has the book, a 'They don’t have it' button calls books.setHasBook({ studentId, hasBook: false }) with the toast 'Marked as not having the book'. 'They have it' stays as it is.",
         "Nothing else on the page changes: private notes, Delete, Delete family, Reset password, Pause, Approve, Make active, Message, their wording and every label a test reads stay (AGENTS.md rule 10). The drawers use the page's own Drawer, Field, Input, Textarea and Button, so they follow docs/DESIGN.md. At 390px nothing scrolls sideways. Screen only: no src/server or src/lib edits.",
-        "Tests: tests/e2e/s42-family-edits.spec.ts, on a production build, with the test fixture (it fails on console errors). Each test creates its own family with db (as tests/e2e/s23-delete-on-request.spec.ts does, example.com addresses) and signs in as vienne. It edits the parent's name, email and phone and checks the page after a reload. It tries an email a demo parent has and sees 'Another account already uses that email.' with nothing saved. It edits a child's first name, grade, school and goals, and checks the card after a reload. It marks the book as not had. A @phone test opens both drawers at 390px with no sideways scroll. The earlier specs and the whole browser suite pass."
+        "Tests: tests/e2e/s42-family-edits.spec.ts, on a production build, with the test fixture (it fails on console errors). Each test creates its own family with db (as tests/e2e/s23-delete-on-request.spec.ts does, example.com addresses) and signs in as vienne. It edits the parent's name, email and phone, typing the email with pressSequentially (so a focus bug like S43's fails it) and checks the page after a reload. It tries an email a demo parent has and sees 'Another account already uses that email.' with nothing saved. It edits a child's first name, grade, school and goals, and checks the card after a reload. It marks the book as not had. A @phone test opens both drawers at 390px with no sideways scroll. The earlier specs and the whole browser suite pass."
       ],
       "hints": [
         "Javaris approved (2026-12-06, via OSA): Vienne can override any family or student info. Today her family page lets her edit only a child's private notes and mark 'They have it' (src/ui/pages/admin/FamilyPage.jsx). updateStudent already takes firstName, lastName, grade, school, goals and adminNotes for her. S41 adds email to updateParent.",
         "Not in this ticket (each needs its own approval): adding a child from the family page (addStudent has no screen), pausing or archiving one child (updateStudent status, archiveStudent), and moving a child to another family.",
         "useAction refreshes the family read after each write (src/ui/api/live-hooks.js), so the drawer doesn't need its own reload."
+      ]
+    },
+    {
+      "id": "S43",
+      "title": "Drawers and popovers keep focus while you type (Invite a family lost it after every letter)",
+      "spec": "tests/e2e/s43-drawer-typing.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/ui/Overlay.jsx",
+        "tests/e2e/s43-drawer-typing.spec.ts",
+        "plan/reports/S43.md"
+      ],
+      "checks": [
+        "In src/ui/components/ui/Overlay.jsx, Drawer's focus effect (deps [open, onClose]) and Popover's (deps [open, onClose, ignoreRef]) rerun whenever the parent passes a new onClose, which an inline close function does on every render. Each rerun focuses the opener, then the panel, so the field being typed in loses focus after every letter. After this ticket each effect runs when open changes and not otherwise: it reads onClose (and Popover's ignoreRef) through a ref kept current on every render. Escape, Tab staying inside the drawer, the backdrop and Close button, swipe down on phones, and focus going back to the opener on close all work as today.",
+        "Only Overlay.jsx changes: no page, wording, layout or label changes (AGENTS.md rule 10), and the callers keep their inline onClose.",
+        "Tests: tests/e2e/s43-drawer-typing.spec.ts, on a production build, with the test fixture (it fails on console errors), signed in as vienne. In Families, 'Invite a family': it types into 'Parent’s name', 'Email (optional)' and a child's 'First name' with pressSequentially (fill() sets the whole value at once and misses the bug). Each field keeps focus (toBeFocused) and ends with exactly the typed text. Escape closes the drawer and focus is back on the button that opened it. It does the same in the FAST result drawer on a child's card (its 'Scale score' field). A @phone test types into the invite drawer at 390px. The report shows the invite test failing on main's Overlay.jsx before the fix. The whole browser suite passes."
+      ],
+      "hints": [
+        "URGENT (Javaris, 2026-12-06): Vienne hit it in production. In FamiliesPage's InviteDrawer, close() is a new function on each render, and every keystroke renders it. Every drawer or popover with an inline onClose has the same risk.",
+        "Keep the effect bodies as they are. Something like const onCloseRef = useRef(onClose); onCloseRef.current = onClose; then call onCloseRef.current() inside the effect and depend on [open].",
+        "S42's new drawers on the family page rely on this fix, so S42 waits for it."
       ]
     }
   ]
