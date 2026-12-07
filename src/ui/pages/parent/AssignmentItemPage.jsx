@@ -108,7 +108,7 @@ function AssignmentItem({ params }) {
                 {w.answers.map((ans) => {
                   const slot = a.slots.find((s) => s.number === ans.number);
                   return (
-                    <li key={ans.number} className="flex items-center gap-3 px-4 py-2.5 @3xl/page:px-5">
+                    <li key={ans.number} className="flex items-center gap-3 px-4 py-3 @3xl/page:px-5">
                       <span className={cn('grid size-7 shrink-0 place-items-center rounded-md', ans.correct === true ? 'bg-good-soft text-good-soft-foreground' : ans.correct === false ? 'bg-critical-soft text-critical-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground')}>
                         {ans.correct === true ? <Check size={15} strokeWidth={3} aria-label="Right" /> : ans.correct === false ? <RotateCcw size={14} strokeWidth={2.6} aria-label="Try again" /> : <Clock size={14} strokeWidth={2.6} aria-label="Mrs. Elliott will check" />}
                       </span>
@@ -116,7 +116,7 @@ function AssignmentItem({ params }) {
                       <span className="min-w-0 flex-1 text-body text-muted-foreground">
                         {slot?.format === 'OPEN' ? (ans.correct == null ? 'Written answer, Mrs. Elliott will check' : 'Written answer') : <>Answered <span className="tabular font-medium text-foreground">{ans.value}</span></>}
                       </span>
-                      <AreaTag area={slot?.area} className="hidden @xl/page:inline-flex" />
+                      <span className="hidden min-w-0 @xl/page:inline-flex"><AreaTag area={slot?.area} /></span>
                     </li>
                   );
                 })}

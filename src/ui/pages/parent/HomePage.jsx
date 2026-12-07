@@ -195,7 +195,7 @@ function ParentHome() {
           description={`From Mrs. Elliott’s report, shared ${fmtDate(data.latestReport.publishedAt)}`}
           action={<Link href="/parent/progress" className="text-small hit-area font-medium text-brand hover:underline">Full report</Link>}
         >
-          <div className="grid grid-cols-1 gap-x-8 gap-y-3 px-4 py-4 @3xl/page:grid-cols-2 @3xl/page:px-5">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-4 px-4 py-5 @3xl/page:grid-cols-2 @3xl/page:px-5">
             {data.latestReport.ratings.slice(0, 4).map((r) => (
               <div key={r.id} className="flex min-w-0 items-center justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2">

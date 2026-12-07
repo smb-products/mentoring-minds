@@ -91,7 +91,7 @@ describe('P2a: the parent screens match App polish', () => {
       for (const g of grids) expect(g, `${f}: ${g}`).toMatch(/(^|\s)grid-cols-\d/);
     }
     const home = stripComments(read('src/ui/pages/parent/HomePage.jsx'));
-    expect(home).toMatch(/grid grid-cols-1 gap-x-8 gap-y-3 px-4 py-4 @3xl\/page:grid-cols-2/);
+    expect(home).toMatch(/grid grid-cols-1 gap-x-8 gap-y-4 px-4 py-5 @3xl\/page:grid-cols-2/);
     expect(home).toMatch(/grid grid-cols-1 items-start gap-5 @4xl\/page:grid-cols-2/);
   });
 });

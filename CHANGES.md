@@ -3,6 +3,13 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-06: R5, p2a-design follows Home's new Latest progress spacing
+- **Locked test edited:** tests/p2a-design.test.ts, "page grids start from one shrinkable column": Home's Latest
+  progress grid must read `gap-y-4 px-4 py-5` (was `gap-y-3 px-4 py-4`). The rest of the assertion (one shrinkable
+  phone column, two columns from @3xl/page) is unchanged.
+- **Why:** R5 check 2 (the spacing pass) changes exactly those classes, so the old pin retired them. R5 amend 1 (#223).
+- **Approved:** Javaris (spacing pass, 2026-12-06, via OSA); test edit by Axis.
+
 ## 2026-12-06: S40, Vienne's account opens only her pages
 - **New check:** plan/features.json S40. The proxy (redirectFor in src/proxy.ts) sends a signed-in ADMIN from /parent and
   every path under /parent/ to /admin/today. Before, only the (parent) layout did, once the page had started rendering.

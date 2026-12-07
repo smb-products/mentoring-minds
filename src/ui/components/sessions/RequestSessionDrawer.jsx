@@ -127,11 +127,11 @@ export function RequestSessionDrawer({ open, onClose, student }) {
               <p className="mt-3 text-body text-muted-foreground">1-on-1 with Mrs. Elliott. {student.firstName} joins on your phone or tablet, and a Join call button appears just before it starts.</p>
             ) : (
             <>
-            <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Where">
+            <div className="mt-3 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Where">
               {locations.map((l) => {
                 const sel = form.locationId === l.id;
                 return (
-                  <button key={l.id} type="button" role="radio" aria-checked={sel} onClick={() => set({ locationId: l.id })} className={cn('rounded-md border px-2.5 py-2.5 text-left transition-colors', sel ? 'border-primary bg-brand-soft ring-1 ring-primary' : 'border-border bg-card hover:bg-accent')}>
+                  <button key={l.id} type="button" role="radio" aria-checked={sel} onClick={() => set({ locationId: l.id })} className={cn('rounded-md border px-2.5 py-3 text-left transition-colors', sel ? 'border-primary bg-brand-soft ring-1 ring-primary' : 'border-border bg-card hover:bg-accent')}>
                     <span className={cn('block text-small font-medium leading-tight', sel && 'text-brand-soft-foreground')}>{l.kind === 'HOME' ? 'Our home' : l.kind === 'TUTOR' ? 'Mrs. Elliott’s studio' : 'Library'}</span>
                     <span className="mt-0.5 block truncate text-caption font-normal text-muted-foreground">{l.kind === 'HOME' ? 'Mrs. Elliott comes to you' : l.address}</span>
                   </button>
@@ -146,7 +146,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
             {days.length === 0 ? (
               <div className="rounded-lg border border-border"><Empty icon={CalendarSearch} title="No open times in the next four weeks">Try a shorter session or another place, or message Mrs. Elliott.</Empty></div>
             ) : (
-              <div className="scrollbar-none -mr-5 flex gap-2 overflow-x-auto pb-1 pr-5" role="radiogroup" aria-label="Day">
+              <div className="scrollbar-none -mr-5 flex gap-2.5 overflow-x-auto pb-1 pr-5" role="radiogroup" aria-label="Day">
                 {days.map(({ day: d, slots: list }) => {
                   const selected = day && sameDay(d, day);
                   return (
@@ -175,7 +175,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
               {groups.map(([label, list]) => (
                 <div key={label}>
                   <p className="mb-1.5 text-caption text-muted-foreground">{label}</p>
-                  <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={`${label} times`}>
+                  <div className="grid grid-cols-4 gap-2.5" role="radiogroup" aria-label={`${label} times`}>
                     {list.map((s) => {
                       const selected = slot?.startsAt === s.startsAt;
                       return (
