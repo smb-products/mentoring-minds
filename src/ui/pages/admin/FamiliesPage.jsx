@@ -86,7 +86,7 @@ export default function FamiliesPage() {
                 <ul className="mx-4 space-y-2 rounded-md bg-muted/70 p-2.5">
                   {f.students.length === 0 && <li className="px-1 py-1 text-small text-subtle-foreground">Waiting for their invite code</li>}
                   {f.students.map((s) => (
-                    <li key={s.id} className="flex items-center gap-2.5 rounded-md bg-card px-2 py-2">
+                    <li key={s.id} className="flex items-center gap-2.5 rounded-md bg-card px-2 py-1.5">
                       <Avatar name={`${s.firstName} ${s.lastName}`} tone={s.avatarColor} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-body font-medium">{s.firstName}</span>
