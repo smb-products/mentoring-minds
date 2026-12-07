@@ -69,7 +69,7 @@ function WeeklyHours() {
           {[8, 10, 12, 14, 16, 18, 20].map((h) => <span key={h}>{h % 12 || 12}{h < 12 ? 'a' : 'p'}</span>)}
         </div>
         {WEEKDAYS.map((wd) => (
-          <div key={wd} className="flex items-center gap-2 py-[3px]">
+          <div key={wd} className="flex items-center gap-2 py-1">
             <span className="w-8 text-caption text-muted-foreground">{DAY_NAMES[wd].slice(0, 3)}</span>
             <span className="relative h-3.5 flex-1 rounded-xs bg-muted">
               {rows.filter((r) => r.weekday === wd).map((r, i) => (
@@ -82,7 +82,7 @@ function WeeklyHours() {
       {WEEKDAYS.map((weekday) => {
         const windows = rows.map((r, i) => ({ ...r, i })).filter((r) => r.weekday === weekday);
         return (
-          <div key={weekday} className="flex flex-col gap-2 px-4 py-3 @xl/page:flex-row @xl/page:items-start @3xl/page:px-5">
+          <div key={weekday} className="flex flex-col gap-2 px-4 py-4 @xl/page:flex-row @xl/page:items-start @3xl/page:px-5">
             <p className={cn('w-28 shrink-0 pt-2 text-body font-medium', !windows.length && 'text-muted-foreground')}>{DAY_NAMES[weekday]}</p>
             <div className="flex flex-1 flex-col gap-2">
               {windows.length === 0 && <p className="pt-2 text-body text-subtle-foreground">Not available</p>}

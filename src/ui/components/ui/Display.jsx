@@ -105,7 +105,7 @@ export function AreaTag({ area, className }) {
 export function AreaBars({ areas, className, empty = 'No book work checked yet.' }) {
   if (!areas?.length) return <p className={cn('text-body text-muted-foreground', className)}>{empty}</p>;
   return (
-    <ul className={cn('space-y-3', className)}>
+    <ul className={cn('space-y-4', className)}>
       {areas.map((a) => {
         const pct = a.total ? Math.round((a.right / a.total) * 100) : 0;
         return (
@@ -114,7 +114,7 @@ export function AreaBars({ areas, className, empty = 'No book work checked yet.'
               <span className="flex min-w-0 items-center gap-2 text-body font-medium" title={a.fullName}><span className={cn('size-2.5 shrink-0 rounded-xs', subjectBg(areaColor(a)))} aria-hidden />{a.name}</span>
               <span className="tabular shrink-0 text-small font-medium text-muted-foreground">{a.right} of {a.total}</span>
             </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-xs bg-muted" role="img" aria-label={`${a.name}: ${a.right} of ${a.total} right`}>
+            <div className="mt-2 h-2 overflow-hidden rounded-xs bg-muted" role="img" aria-label={`${a.name}: ${a.right} of ${a.total} right`}>
               <div className="h-full rounded-xs bg-primary" style={{ width: `${Math.max(pct, 4)}%` }} />
             </div>
           </li>
@@ -200,7 +200,7 @@ export function Figures({ items, className }) {
     <div
       role="region"
       aria-label="Key numbers"
-      className={cn('grid gap-2.5 @3xl/page:grid-cols-[repeat(var(--figures),minmax(0,1fr))] @3xl/page:gap-4', items.length > 1 ? 'grid-cols-2' : 'grid-cols-1', className)}
+      className={cn('grid gap-3 @3xl/page:grid-cols-[repeat(var(--figures),minmax(0,1fr))] @3xl/page:gap-4', items.length > 1 ? 'grid-cols-2' : 'grid-cols-1', className)}
       style={{ '--figures': items.length }}
     >
       {items.map((item, i) => {

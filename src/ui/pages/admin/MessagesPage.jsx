@@ -71,7 +71,8 @@ export default function AdminMessagesPage({ params = {} }) {
     return active ? (
       <>
         <PageHeader back={{ href: '/admin/messages', label: 'Messages' }} title={active.parent.name} subtitle={`Parent of ${active.students.map((s) => s.firstName).join(' and ')}`} />
-        <div className="-mx-4 flex h-[calc(100dvh-19.5rem)] min-h-[22rem] flex-col border-y border-border">
+        {/* Large and Extra large text zoom the app (globals.css), and 100dvh zooms with it: divide it back out. */}
+        <div className="-mx-4 flex h-[calc(100dvh-19.5rem)] min-h-[22rem] flex-col border-y border-border [[data-text=LARGE]_&]:h-[calc(100dvh/1.125-19.5rem)] [[data-text=XLARGE]_&]:h-[calc(100dvh/1.25-19.5rem)]">
           <Thread conversationId={active.id} className="h-full" />
         </div>
       </>

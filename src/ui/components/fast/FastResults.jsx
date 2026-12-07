@@ -46,9 +46,9 @@ export function FastResults({ student, canEdit = true, compact = false }) {
               )}
             </p>
           )}
-          <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
+          <ul className="mt-3 divide-y divide-border rounded-lg border border-border">
             {shown.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
+              <li key={r.id} className="flex items-center gap-4 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-body font-medium">
                     {r.window} {r.schoolYear}
@@ -141,7 +141,7 @@ function ResultDrawer({ open, result, student, info, onClose }) {
               <Segmented label="Level" value={form.level} onChange={(level) => set({ level })} className="w-full" options={[1, 2, 3, 4, 5].map((l) => ({ value: l, label: String(l) }))} />
             </Field>
             {info.categories.length > 0 && (
-              <fieldset className="space-y-3 rounded-lg border border-border p-4">
+              <fieldset className="space-y-4 rounded-lg border border-border p-4">
                 <legend className="px-1 text-heading">Areas (optional)</legend>
                 {info.categories.map((c) => (
                   <div key={c.id}>
@@ -151,7 +151,7 @@ function ResultDrawer({ open, result, student, info, onClose }) {
                       label={c.name}
                       value={form.categories[c.id] ?? null}
                       onChange={(lv) => set({ categories: { ...form.categories, [c.id]: lv } })}
-                      className={cn('mt-1 w-full')}
+                      className={cn('mt-1.5 w-full')}
                       options={[1, 2, 3, 4, 5].map((l) => ({ value: l, label: String(l) }))}
                     />
                   </div>

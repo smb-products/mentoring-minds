@@ -85,7 +85,7 @@ export default function AnswerKeyPage({ params }) {
 function KeyRow({ r, grade, codes, onChange }) {
   const area = r.benchmarkCode ? areaFor(grade, { code: r.benchmarkCode }) : null;
   return (
-    <li className={cn('grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-2.5 @2xl/key:grid-cols-[3rem_10rem_9rem_minmax(0,1fr)] @3xl/page:px-5', r.dirty && 'bg-brand-soft/30')}>
+    <li className={cn('grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 @2xl/key:grid-cols-[3rem_10rem_9rem_minmax(0,1fr)] @3xl/page:px-5', r.dirty && 'bg-brand-soft/30')}>
       <span className="tabular row-span-2 flex items-center gap-1.5 self-start pt-2 text-heading @2xl/key:row-span-1 @2xl/key:self-center @2xl/key:pt-0">
         {r.number}
       </span>

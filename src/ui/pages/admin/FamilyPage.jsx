@@ -64,7 +64,7 @@ export default function FamilyPage({ params }) {
         <div className="flex flex-wrap gap-2">
           <a href={`mailto:${p.email}`} className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground transition-colors hover:bg-accent"><Mail size={15} strokeWidth={1.75} aria-hidden />{p.email}</a>
           {p.phone && <span className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground"><Phone size={15} strokeWidth={1.75} aria-hidden />{p.phone}</span>}
-          <StatusBadge status={p.status} className="h-9 px-3" />
+          <StatusBadge status={p.status} className="h-9 px-3 @max-3xl/app:h-10" />
         </div>
         {tempPw && (
           <p className="mt-3 text-body text-muted-foreground">
