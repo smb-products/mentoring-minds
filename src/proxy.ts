@@ -19,13 +19,15 @@ export function redirectFor(pathname: string, user: { role?: string } | null | u
   const home = user.role === 'ADMIN' ? '/admin/today' : '/parent/home';
   if (isAuthPage || pathname === '/') return home;
   if (pathname.startsWith('/admin') && user.role !== 'ADMIN') return '/parent/home';
+  // Vienne's account is for her pages only (Javaris, 2026-12-06): a parent page sends her to her Today.
+  if (user.role === 'ADMIN' && (pathname === '/parent' || pathname.startsWith('/parent/'))) return home;
   return null;
 }
 
 /**
  * Next.js 16 proxy (formerly middleware). Signed-out visitors go to /sign-in, except
- * for the landing page at '/' and the pages in OPEN_TO_ALL; parents can't open /admin
- * and Vienne lands on /admin. Every server function still checks permissions itself
+ * for the landing page at '/' and the pages in OPEN_TO_ALL; parents can't open /admin,
+ * Vienne can't open /parent, and each lands on their own home. Every server function still checks permissions itself
  * (lib/guards.ts): this is only routing.
  */
 export async function proxy(req: NextRequest) {
