@@ -64,6 +64,20 @@ describe('where the proxy sends each visitor (L1)', () => {
     expect(redirectFor('/admin/today', VIENNE)).toBeNull();
     expect(redirectFor('/parent/home', PARENT)).toBeNull();
   });
+
+  it('Vienne can’t open a parent page: every /parent path sends her to /admin/today (S40)', () => {
+    for (const p of ['/parent', '/parent/', '/parent/home', '/parent/sessions', '/parent/messages', '/parent/learning', '/parent/learning/sb_x', '/parent/progress', '/parent/does-not-exist'])
+      expect(redirectFor(p, VIENNE), p).toBe('/admin/today');
+  });
+
+  it('S40 matches the /parent segment only: look-alikes stay as they were, and parents keep their pages', () => {
+    for (const p of ['/parents', '/parentx/home', '/parent-home'])
+      expect(redirectFor(p, VIENNE), p).toBeNull();
+    for (const p of ['/parent', '/parent/home', '/parent/learning/sb_x', '/parent/progress'])
+      expect(redirectFor(p, PARENT), p).toBeNull();
+    for (const p of ['/admin', '/admin/today', '/admin/families/u_ana', '/admin/settings'])
+      expect(redirectFor(p, VIENNE), p).toBeNull();
+  });
 });
 
 describe('the installed app (manifest)', () => {
