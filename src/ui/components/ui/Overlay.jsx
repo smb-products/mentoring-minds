@@ -17,6 +17,10 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
   const host = useContext(OverlayContext);
   const [dragY, setDragY] = useState(0);
   const dragStart = useRef(null);
+  // Read onClose through a ref: an inline close function is new on every render, and rerunning the
+  // focus effect on each one pulled focus out of the field being typed in after every letter.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   // Swipe the handle or header down to close (phones).
   const drag = phone
     ? {
@@ -34,7 +38,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
     if (!open) return undefined;
     const opener = document.activeElement;
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
       if (e.key !== 'Tab' || !panelRef.current) return;
       // Keep Tab inside the sheet while it is open.
       const items = [...panelRef.current.querySelectorAll('button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')];
@@ -56,7 +60,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
       document.removeEventListener('keydown', onKey);
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open || !host) return null;
   return createPortal(
@@ -92,16 +96,21 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
 /** Anchored popover. Wrap trigger + popover in a `relative` element. */
 export function Popover({ open, onClose, className, children, ignoreRef, label }) {
   const ref = useRef(null);
+  // As in Drawer: the effect runs when `open` changes, not when the parent passes a new onClose.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const ignoreRefRef = useRef(ignoreRef);
+  ignoreRefRef.current = ignoreRef;
   useEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement;
     const first = ref.current?.querySelector('button, a[href], input, [tabindex="0"]');
     (first ?? ref.current)?.focus({ preventScroll: true });
     const onPointer = (e) => {
-      if (ref.current?.contains(e.target) || ignoreRef?.current?.contains(e.target)) return;
-      onClose();
+      if (ref.current?.contains(e.target) || ignoreRefRef.current?.current?.contains(e.target)) return;
+      onCloseRef.current();
     };
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && onCloseRef.current();
     document.addEventListener('mousedown', onPointer);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -109,7 +118,7 @@ export function Popover({ open, onClose, className, children, ignoreRef, label }
       document.removeEventListener('keydown', onKey);
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [open, onClose, ignoreRef]);
+  }, [open]);
   if (!open) return null;
   return (
     <div ref={ref} role="dialog" aria-label={label} tabIndex={-1} className={cn('absolute z-50 animate-pop rounded-lg border border-border bg-popover text-popover-foreground shadow-float', className)}>
