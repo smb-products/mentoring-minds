@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { refuseWhileActing, requireAdmin, requireUser } from '@/lib/guards';
+import { isActing, refuseWhileActing, requireAdmin, requireUser } from '@/lib/guards';
 import { action, query } from '@/lib/result';
 import { id, parse } from '@/lib/validate';
 import { sendSessionReminders } from '@/lib/jobs';
@@ -20,12 +20,14 @@ export const listForUser = query(async () => {
 export const markRead = action(async (input: { notificationId: string }) => {
   const user = await requireUser();
   const { notificationId } = parse(z.object({ notificationId: id }), input);
+  if (await isActing()) return null;
   await db.notification.updateMany({ where: { id: notificationId, userId: user.id, readAt: null }, data: { readAt: new Date() } });
   return null;
 });
 
 export const markAllRead = action(async () => {
   const user = await requireUser();
+  if (await isActing()) return null;
   await db.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
   return null;
 });

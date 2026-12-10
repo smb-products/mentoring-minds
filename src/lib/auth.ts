@@ -15,7 +15,7 @@ import { findLogin, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './au
  */
 // Any length is checked (and counted toward the lockout); the 8-character minimum applies when a password is set.
 /** What someone types to sign in: an email or a username (findLogin). */
-const loginName = z.string().trim().min(1).max(254);
+const loginName = z.string().trim().min(1).max(254).regex(/^\P{Cc}+$/u);
 const credentialsSchema = z.object({ email: loginName, password: z.string().min(1).max(MAX_PASSWORD) });
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;

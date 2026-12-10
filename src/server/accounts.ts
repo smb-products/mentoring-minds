@@ -140,12 +140,15 @@ export const setUsername = action(async (input: { userId: string; username: stri
   return { username: v.username };
 });
 
-/** Vienne opens a family's account. Returns the page to go to. */
+/**
+ * Vienne opens a family's account. Returns the page to go to. The cookie isn't httpOnly, so each tab can tell whether the
+ * account it shows is still the open one (src/ui/lib/acting.js); it means nothing without her session.
+ */
 export const openAccount = action(async (input: { userId: string }) => {
   await requireAdmin();
   const { userId } = parse(z.object({ userId: id }), input);
   const user = await familyUser(userId);
-  (await cookies()).set(ACT_AS, user.id, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 2 * 60 * 60 });
+  (await cookies()).set(ACT_AS, user.id, { httpOnly: false, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 2 * 60 * 60 });
   return { home: user.role === 'STUDENT' ? '/student/home' : '/parent/home' };
 });
 

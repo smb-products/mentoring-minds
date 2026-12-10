@@ -123,3 +123,8 @@ export async function refuseWhileActing() {
   const user = await requireReal();
   if (await actingAs(user)) throw new ApiError('FORBIDDEN', 'You’re in a family’s account. Go back to your own to do this.');
 }
+
+/** Vienne is looking at this account, not the person it belongs to: reading for them mustn't mark things as read. */
+export async function isActing() {
+  return !!(await actingAs(await requireReal()));
+}

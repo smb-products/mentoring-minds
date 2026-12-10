@@ -34,7 +34,7 @@ export function AppRoot({ user, children }) {
   // J2, open sign-up: a parent with no children yet (a new sign-up, PREVIEW included) adds them first.
   // Read once per full load (the step ends with one). The app shows meanwhile, so nothing waits on it, and a failed
   // read leaves the app as before. PAUSED stays as it is.
-  const asks = user.role === 'PARENT' && user.status !== 'PAUSED' && !user.mustChangePassword;
+  const asks = user.role === 'PARENT' && user.status !== 'PAUSED' && !user.mustChangePassword && !user.acting;
   const [kids, setKids] = useState({ for: null, count: null });
   useEffect(() => {
     if (!asks) return undefined;
@@ -87,7 +87,7 @@ export function AppRoot({ user, children }) {
   }
 
   return (
-    <div id="mm-root" className="app-root">
+    <div id="mm-root" data-acting-as={user.acting ? user.id : undefined} className="app-root">
       {mounted && <ThemeContext.Provider value={themeValue}>{content}</ThemeContext.Provider>}
     </div>
   );

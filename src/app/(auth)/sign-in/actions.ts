@@ -17,7 +17,7 @@ export async function signInWithGoogle() {
   await signIn('google', { redirectTo: '/' });
 }
 
-const loginName = z.string().trim().min(1, 'Enter your email').max(254);
+const loginName = z.string().trim().min(1, 'Enter your email').max(254).regex(/^\P{Cc}+$/u, 'Enter your email');
 const signInSchema = z.object({ email: loginName, password: z.string().min(1, 'Enter your password') });
 
 export async function signInWithPassword(_: FormState, form: FormData): Promise<FormState> {

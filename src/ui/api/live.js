@@ -26,6 +26,7 @@ import * as reports from '@/server/reports';
 import * as scheduling from '@/server/scheduling';
 import * as taxonomy from '@/server/taxonomy';
 import { uploadFile } from '@/lib/upload-client';
+import { accountChanged } from '../lib/acting';
 import { changed } from './live-hooks';
 
 /** The mock's reads (plain functions that return data or throw). Everything else is a write. */
@@ -56,6 +57,11 @@ export function thrown(e) {
 }
 
 async function call(fn, input) {
+  // This tab shows an account that's no longer the open one: nothing is sent, and the reload shows whose it is now.
+  if (accountChanged()) {
+    window.location.reload();
+    return new Promise(() => {});
+  }
   try {
     return await fn(input);
   } catch (e) {

@@ -9,7 +9,8 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   family's account and do what they can (src/lib/acting.ts), which relaxes S40: a parent's page opens for her while she's in
   their account. An email is optional on an account. Sign-in takes an email or a username.
 - **Locked tests edited:** a1-auth-screens and tests/holdout/A1.spec.ts (the label is Email or username), p-sec (the new
-  exports, and the one migration that says DROP NOT NULL), live-adapter and s24-sign-out (the new module's stub). Type-only:
+  exports, and the one migration that says DROP NOT NULL), live-adapter and s24-sign-out (the new module's stub),
+  p1-app-shell (Add family is the Families page's main button). Type-only:
   invite-links, s19, s23, s23b and s36, where a demo parent's email could now be empty.
 - **Why, and who approved:** Javaris, 2026-12-09, for the client: parents don't sign up, and she can override anything.
 
