@@ -12,6 +12,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   exports, and the one migration that says DROP NOT NULL), live-adapter and s24-sign-out (the new module's stub). Type-only:
   invite-links, s19, s23, s23b and s36, where a demo parent's email could now be empty.
 - **Why, and who approved:** Javaris, 2026-12-09, for the client: parents don't sign up, and she can override anything.
+
 ## 2026-12-09: Locations picked inside Add session
 - **What changes:** Add session shows every location as a button, right under In person, with Other location last. A place
   typed there can be kept on the list, so nobody has to go to Settings. The app offers In-home, and the places in
@@ -26,7 +27,6 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   has the spec, and it replaces the flat rules (no gradients, press doesn't move, white sidebar, no logo in the app).
 - **Locked tests edited:** tests/r1-design.test.ts (the two sidebar tests), tests/p2b-design.test.ts (avatar tints),
   tests/e2e/p1-app-shell.spec.ts (blue sidebar, white selection, gold counts), l3-landing-polish and l4-landing-c (the
-  header logo is 56px, was 32px), and tests/holdout/R1.spec.ts (the logo is in the app; it was banned there).
   header logo is 56px, was 32px), tests/holdout/R1.spec.ts (the logo is in the app; it was banned there) and
   tests/e2e/p2b-screens.spec.ts (avatars are one of five soft tints). Two waits that depended on timing now wait for what
   they mean: j2-open-signup (the Waiting heading, since the drawer says the same words) and tests/holdout/R2.spec.ts (a
