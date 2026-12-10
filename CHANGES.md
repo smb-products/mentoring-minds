@@ -3,6 +3,13 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: The landing page loses its sample progress card
+- **What changes:** the dark "Progress · Ella, grade 3" card, labelled "Sample screen with demo data", comes off the landing
+  page. The list of what the app does takes its place beside the heading.
+- **Locked tests edited:** l4-landing-c and tests/holdout/L4.spec.ts (the card is gone, where they read its words) and
+  s38-landing-copy and tests/holdout/S38.spec.ts (the card's "From Mrs. Elliott" label went with it).
+- **Why, and who approved:** Javaris, 2026-12-09 ("take the Ella card off the landing page").
+
 ## 2026-12-09: Session news by email
 - **New:** session news is emailed as well as shown in the app (src/lib/notify.ts, sessionEmail in src/lib/email.ts): a
   parent when a session is booked, confirmed, moved, cancelled or turned down, and the reminder; Mrs. Elliott when a parent
