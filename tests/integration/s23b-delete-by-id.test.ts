@@ -361,7 +361,7 @@ describe('check 3: deleting a family removes exactly its rows', () => {
     const push = await db.pushSubscription.create({ data: { userId: keisha.id, endpoint: 'https://fcm.googleapis.com/fcm/send/s23b-keisha', p256dh: 'p', auth: 'a' } });
     const upload = await storedFile(keisha.id);
     // Codes she never redeemed stay as they are, including ones sent to her email (any case).
-    const sent = ok(await invites.createInvite({ parentName: 'Keisha Brooks', parentEmail: keisha.email.toUpperCase(), plannedStudents: [{ firstName: 'Jordan', lastName: 'Brooks', grade: 3 }] }));
+    const sent = ok(await invites.createInvite({ parentName: 'Keisha Brooks', parentEmail: keisha.email!.toUpperCase(), plannedStudents: [{ firstName: 'Jordan', lastName: 'Brooks', grade: 3 }] }));
     const byName = ok(await invites.createInvite({ parentName: 'Keisha Brooks', plannedStudents: [{ firstName: 'Jordan', lastName: 'Brooks', grade: 3 }] }));
     // Another family with a Jordan, and alerts that only name Keisha or Jordan: they stay.
     const otherJordan = ok(await families.addStudent({ parentId: 'u_marcus', firstName: 'Jordan', lastName: 'Brooks', grade: 3 }));

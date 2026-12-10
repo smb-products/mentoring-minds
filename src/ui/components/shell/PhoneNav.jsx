@@ -30,7 +30,7 @@ function TabInner({ icon: Icon, label, active, count }) {
 
 /** Phone: top row on the light page (scrolls with it, not a fixed bar). The logo and the name, then alerts and the account. */
 export function PhoneTop() {
-  const { user } = useShell();
+  const { user, role } = useShell();
   const unread = useUnreadNotifications();
   const [panel, setPanel] = useState(null);
   return (
@@ -39,10 +39,12 @@ export function PhoneTop() {
         <Badge land className="kid-spin [--w:56px]" />
         <span className="font-serif text-heading text-foreground">Mentoring Minds</span>
         <div className="ml-auto flex items-center gap-1">
-          <button type="button" onClick={() => setPanel('alerts')} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} className="relative grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
-            <Bell size={18} strokeWidth={1.75} aria-hidden />
-            {unread > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-primary ring-2 ring-background" />}
-          </button>
+          {role !== 'student' && (
+            <button type="button" onClick={() => setPanel('alerts')} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} className="relative grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+              <Bell size={18} strokeWidth={1.75} aria-hidden />
+              {unread > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-primary ring-2 ring-background" />}
+            </button>
+          )}
           <button type="button" onClick={() => setPanel('account')} className="grid size-10 place-items-center rounded-md">
             <span aria-hidden><Avatar name={user.name} tone="brand" size="sm" /></span>
             <span className="sr-only">Account</span>

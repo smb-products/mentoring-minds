@@ -1,6 +1,7 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { openedAccountId } from '@/lib/acting';
 import { authorizeBlobUpload } from '@/lib/blob-upload';
-import { requireUser } from '@/lib/guards';
+import { requireAnyone } from '@/lib/guards';
 import { ApiError } from '@/lib/result';
 
 /**
@@ -23,11 +24,12 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         // Someone who must choose a new password first (S21) gets no token, with the guard's message (S25).
         // Signed out falls through to authorizeBlobUpload's "Please sign in."
-        const user = await requireUser().catch((e: unknown) => {
+        const user = await requireAnyone().catch((e: unknown) => {
           if (e instanceof ApiError && e.code === 'UNAUTHENTICATED') return null;
           throw e;
         });
-        return authorizeBlobUpload(user?.id, pathname, clientPayload);
+        // Vienne in a family's account (lib/acting.ts): the upload was reserved as theirs.
+        return authorizeBlobUpload(user?.id, pathname, clientPayload, await openedAccountId(user));
       },
       onUploadCompleted: async () => {
         // Intentionally empty: finishUpload is the checkpoint (it also works locally,

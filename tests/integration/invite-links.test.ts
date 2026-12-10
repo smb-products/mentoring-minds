@@ -223,7 +223,7 @@ describe('createAccountFromLink (the join page, signed out)', () => {
     expect(await db.user.findUnique({ where: { email } })).toBeNull();
 
     const live = await makeInvite();
-    const taken = (await db.user.findUniqueOrThrow({ where: { id: 'u_ana' } })).email;
+    const taken = (await db.user.findUniqueOrThrow({ where: { id: 'u_ana' } })).email!;
     expect(await createAccountFromLink(undefined, form({ token: tokenOf(live.link), name: 'Taken', email: taken, password: 'a-good-password' }))).toEqual({
       error: 'There’s already an account with that email. Sign in instead.',
     });

@@ -63,8 +63,9 @@ const ICONS = {
 };
 
 export function useUnreadNotifications() {
-  const { source: api } = useShell();
-  const { data } = useQuery(() => api.notifications.listForUser().catch(unlessLocked([])), [api]);
+  const { source: api, role } = useShell();
+  // Alerts go to the grown-ups: a child's sign-in has none.
+  const { data } = useQuery(() => (role === 'student' ? [] : api.notifications.listForUser().catch(unlessLocked([]))), [api, role]);
   return (data ?? []).filter((n) => !n.readAt).length;
 }
 

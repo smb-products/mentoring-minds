@@ -78,7 +78,7 @@ test('wrong input on a 320px phone: one message whether or not the account exist
   expect(await page.content()).not.toMatch(/@example\.com|Ana Mendoza/);
   expect(await fits(page)).toBe(true);
 
-  const email = page.getByLabel('Email', { exact: true });
+  const email = page.getByLabel('Email or username', { exact: true });
   const password = page.getByLabel('Password');
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
   const alert = page.getByRole('alert').filter({ hasText: /\S/ });

@@ -11,7 +11,7 @@ import { MAX_PASSWORD } from '@/lib/auth-rules';
 import { db, type Tx } from '@/lib/db';
 import { dropUnusedFiles, fileIdsOf } from '@/lib/files';
 import { removeObject } from '@/lib/storage';
-import { requireAdmin, requireSignedIn, requireStudentAccess, requireUser } from '@/lib/guards';
+import { refuseWhileActing, requireAdmin, requireAnyone, requireSignedIn, requireStudentAccess, requireUser } from '@/lib/guards';
 import { ApiError, action, found, need, query } from '@/lib/result';
 import { grade, id, ids, optText, parse, text } from '@/lib/validate';
 import { reportDTO, reportInclude, sessionDTO, sessionForParent, sessionInclude, studentDTO, studentInclude, submissionDTOs, submissionInclude, userSummary } from '@/lib/dto';
@@ -324,8 +324,17 @@ async function removeChildren(tx: Tx, studentIds: string[]) {
   await tx.assignment.deleteMany({ where: { id: { in: [...new Set(subs.map((s) => s.assignmentId))] }, submissions: { none: {} } } });
   await tx.progressReport.deleteMany({ where: { studentId: { in: studentIds } } });
   await tx.notification.deleteMany({ where: { studentId: { in: studentIds } } });
+  // A child's own sign-in goes with them. The files it uploaded become their parent's first, so the caller drops them.
+  const files = fileIdsOf(subs);
+  const kids = await tx.student.findMany({ where: { id: { in: studentIds }, loginId: { not: null } }, select: { loginId: true, parentId: true } });
+  for (const k of kids) {
+    const uploads = await tx.fileAsset.findMany({ where: { uploadedById: k.loginId! }, select: { id: true } });
+    uploads.forEach((f) => files.add(f.id));
+    await tx.fileAsset.updateMany({ where: { uploadedById: k.loginId! }, data: { uploadedById: k.parentId } });
+  }
   await tx.student.deleteMany({ where: { id: { in: studentIds } } });
-  return fileIdsOf(subs);
+  await tx.user.deleteMany({ where: { id: { in: kids.map((k) => k.loginId!) }, role: 'STUDENT' } });
+  return files;
 }
 
 const DELETE_TIMEOUT = { timeout: 30000, maxWait: 10000 };
@@ -400,6 +409,7 @@ export const changePassword = action(async (input: { currentPassword?: string; n
     z.object({ currentPassword: z.string().max(MAX_PASSWORD).optional(), newPassword: z.string().min(8, 'Use at least 8 characters').max(MAX_PASSWORD, 'That password is too long') }),
     input,
   );
+  await refuseWhileActing();
   const row = found(await db.user.findUnique({ where: { id: user.id } }), 'Account');
   if (row.passwordHash) {
     if (row.lockedUntil && row.lockedUntil > new Date()) throw new ApiError('LOCKED', 'Too many wrong passwords. Try again in 15 minutes.');
@@ -417,7 +427,7 @@ export const changePassword = action(async (input: { currentPassword?: string; n
   });
   // …and this one gets a fresh session, so the person who just changed it stays signed in.
   try {
-    await signIn('credentials', { email: row.email, password: v.newPassword, redirect: false });
+    await signIn('credentials', { email: row.email ?? row.username, password: v.newPassword, redirect: false });
   } catch {
     return { changed: true, signInAgain: true };
   }
@@ -425,7 +435,7 @@ export const changePassword = action(async (input: { currentPassword?: string; n
 });
 
 export const setTextSize = action(async (input: { textSize: 'NORMAL' | 'LARGE' | 'XLARGE' }) => {
-  const user = await requireUser();
+  const user = await requireAnyone();
   const { textSize } = parse(z.object({ textSize: z.enum(['NORMAL', 'LARGE', 'XLARGE'], 'Choose a text size') }), input);
   await db.user.update({ where: { id: user.id }, data: { textSize } });
   return { textSize };

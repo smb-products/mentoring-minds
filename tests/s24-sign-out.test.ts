@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => ({
   removePushSubscription: vi.fn(),
 }));
 
+vi.mock('@/server/accounts', () => ({}));
 vi.mock('@/server/assignments', () => ({}));
 vi.mock('@/server/books', () => ({ listBooks: fake.listBooks }));
 vi.mock('@/server/content', () => ({}));

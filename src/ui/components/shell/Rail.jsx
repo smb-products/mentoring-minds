@@ -117,12 +117,14 @@ export function Rail() {
         {nav.footer.map((item) => (
           <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} />
         ))}
-        <div className="relative">
-          <RailButton icon={Bell} label="Alerts" count={unreadAlerts} expanded={panel === 'alerts'} buttonRef={alertsRef} onClick={() => setPanel((p) => (p === 'alerts' ? null : 'alerts'))} />
-          <Popover open={panel === 'alerts'} onClose={close} ignoreRef={alertsRef} className="bottom-0 left-full ml-3 w-[23rem]" label="Notifications">
-            <NotificationsPanel onDone={close} />
-          </Popover>
-        </div>
+        {role !== 'student' && (
+          <div className="relative">
+            <RailButton icon={Bell} label="Alerts" count={unreadAlerts} expanded={panel === 'alerts'} buttonRef={alertsRef} onClick={() => setPanel((p) => (p === 'alerts' ? null : 'alerts'))} />
+            <Popover open={panel === 'alerts'} onClose={close} ignoreRef={alertsRef} className="bottom-0 left-full ml-3 w-[23rem]" label="Notifications">
+              <NotificationsPanel onDone={close} />
+            </Popover>
+          </div>
+        )}
         <div className="relative mt-2.5">
           <span className="kid-account-peek"><Brainy /></span>
           <button
@@ -137,7 +139,7 @@ export function Rail() {
             <Avatar name={user.name} tone="brand" size="sm" />
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate font-semibold text-foreground">{user.name}</span>
-              <span className="text-caption text-subtle-foreground">{role === 'admin' ? 'Admin' : 'Parent'}</span>
+              <span className="text-caption text-subtle-foreground">{{ admin: 'Admin', student: 'Student' }[role] ?? 'Parent'}</span>
             </span>
           </button>
           <Popover open={panel === 'account'} onClose={close} ignoreRef={accountRef} className="bottom-0 left-full ml-3 w-[19rem]" label="Account">

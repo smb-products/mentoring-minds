@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireAdmin, requireUser } from '@/lib/guards';
+import { refuseWhileActing, requireAdmin, requireUser } from '@/lib/guards';
 import { action, query } from '@/lib/result';
 import { id, parse } from '@/lib/validate';
 import { sendSessionReminders } from '@/lib/jobs';
@@ -59,6 +59,7 @@ const subscription = z.object({
 export const savePushSubscription = action(async (input: z.input<typeof subscription>) => {
   const user = await requireUser();
   const v = parse(subscription, input);
+  await refuseWhileActing();
   await db.pushSubscription.upsert({
     where: { endpoint: v.endpoint },
     create: { userId: user.id, endpoint: v.endpoint, p256dh: v.keys.p256dh, auth: v.keys.auth, userAgent: v.userAgent },

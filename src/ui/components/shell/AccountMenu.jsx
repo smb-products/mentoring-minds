@@ -14,7 +14,7 @@ import { useShell, useTheme } from './ShellContext';
 
 /** Account panel content (popover on desktop, sheet section on phone). */
 export function AccountPanel() {
-  const { user } = useShell();
+  const { user, role } = useShell();
   const { theme, setTheme } = useTheme();
   const router = useRouter();
   const show = useResultToast();
@@ -26,7 +26,7 @@ export function AccountPanel() {
         <Avatar name={user.name} tone="brand" size="md" />
         <div className="min-w-0">
           <h2 className="truncate text-heading">{user.name}</h2>
-          <p className="truncate text-small text-muted-foreground">{user.email}</p>
+          <p className="truncate text-small text-muted-foreground">{user.username ?? user.email}</p>
         </div>
       </div>
       <div className="space-y-3 border-t border-border px-4 py-3">
@@ -64,7 +64,8 @@ export function AccountPanel() {
         </div>
       </div>
       <div className="border-t border-border p-1.5">
-        <button
+        {/* A child keeps the password Mrs. Elliott gave them, and she can't change a family's from inside their account. */}
+        {role !== 'student' && !user.acting && <button
           type="button"
           aria-expanded={changingPassword}
           onClick={() => setChangingPassword((open) => !open)}
@@ -72,7 +73,7 @@ export function AccountPanel() {
         >
           <KeyRound size={16} strokeWidth={1.75} className="text-muted-foreground" aria-hidden />
           Change password
-        </button>
+        </button>}
         {changingPassword && (
           <div className="px-2.5 pb-2.5 pt-1">
             <ChangePasswordForm />

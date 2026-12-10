@@ -1,6 +1,6 @@
 import { db } from '@/lib/db';
 import { canReadFile } from '@/lib/files';
-import { requireUser } from '@/lib/guards';
+import { requireAnyone } from '@/lib/guards';
 import { ApiError } from '@/lib/result';
 import { contentDisposition, openForDownload } from '@/lib/storage';
 
@@ -18,7 +18,7 @@ export async function GET(req: Request, ctx: RouteContext<'/api/files/[id]'>) {
   const { id } = await ctx.params;
   let user;
   try {
-    user = await requireUser();
+    user = await requireAnyone();
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
     if (e.code === 'MUST_CHANGE_PASSWORD') return new Response(e.message, { status: 403 });

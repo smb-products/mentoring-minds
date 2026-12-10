@@ -26,11 +26,11 @@ type StudentRow = Prisma.StudentGetPayload<{ include: typeof studentInclude }>;
 
 /** Full student. `adminNotes` (Vienne's private notes) only for Vienne. */
 export function studentDTO(s: StudentRow, { admin }: { admin: boolean }) {
-  const { subjects, adminNotes, ...rest } = s;
+  const { subjects, adminNotes, loginId: _login, ...rest } = s;
   return { ...rest, ...(admin ? { adminNotes } : {}), subjects: subjects.map((x) => subjectDTO(x.subject)) };
 }
 
-export const userSummary = (u: { id: string; name: string; email: string; phone: string | null; role: string; status: string; image: string | null } | null | undefined) =>
+export const userSummary = (u: { id: string; name: string; email: string | null; phone: string | null; role: string; status: string; image: string | null } | null | undefined) =>
   u ? { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, status: u.status, image: u.image } : null;
 
 /* ── Sessions ───────────────────────────────────────────── */

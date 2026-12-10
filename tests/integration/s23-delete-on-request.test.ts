@@ -212,7 +212,7 @@ describe('deleting a family', () => {
     expect(ok(await families.deleteFamily({ parentId: keisha.id }))).toMatchObject({ deleted: true });
 
     expect(await pointersTo(ids)).toEqual([]);
-    expect(await pointersTo([keisha.email])).toEqual([]);
+    expect(await pointersTo([keisha.email!])).toEqual([]);
     expect(await alertsNaming('Keisha', 'Jordan')).toEqual([]);
     await gone(finished);
     await gone(unfinished);
@@ -242,7 +242,7 @@ describe('deleting a family', () => {
  */
 describe('the family’s invite codes, in every state', () => {
   const DAY = 86400000;
-  type Parent = { id: string; email: string; name: string };
+  type Parent = { id: string; email: string | null; name: string };
   /** The family's code: the one they redeemed. */
   async function theirCodes(parent: Parent, tag: string, plannedStudents: object[]) {
     await db.invite.deleteMany({ where: { usedById: parent.id } });
@@ -257,7 +257,7 @@ describe('the family’s invite codes, in every state', () => {
     const base = { codeHint: 'MM-••S4', plannedStudents, expiresAt: new Date(Date.now() + 7 * DAY) };
     await db.invite.deleteMany({ where: { usedById: 'u_grace' } });
     const rows = [
-      { codeHash: `${tag}-revoked`, parentName: 'Someone', parentEmail: parent.email.toUpperCase(), revokedAt: new Date() },
+      { codeHash: `${tag}-revoked`, parentName: 'Someone', parentEmail: parent.email!.toUpperCase(), revokedAt: new Date() },
       { codeHash: `${tag}-expired`, parentName: 'Someone', parentEmail: parent.email, expiresAt: new Date(Date.now() - DAY) },
       { codeHash: `${tag}-by-name`, parentName: parent.name.toUpperCase() },
       { codeHash: `${tag}-by-name-blank-email`, parentName: parent.name.toLowerCase(), parentEmail: '' },

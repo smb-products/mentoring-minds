@@ -6,4 +6,4 @@
  */
 export const OPENING_SEEN = 'mm.opening';
 
-export const OPENING_SCRIPT = `try{var p=location.pathname,d=document.documentElement;if((p==='/'||p==='/sign-in'||/^\\/(admin|parent)(\\/|$)/.test(p))&&!location.hash&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!sessionStorage.getItem('${OPENING_SEEN}')){d.dataset.opening=localStorage.getItem('${OPENING_SEEN}')?'short':'full';sessionStorage.setItem('${OPENING_SEEN}','1');localStorage.setItem('${OPENING_SEEN}','1')}}catch(e){}`;
+export const OPENING_SCRIPT = `try{var p=location.pathname,d=document.documentElement;if((p==='/'||p==='/sign-in'||/^\\/(admin|parent|student)(\\/|$)/.test(p))&&!location.hash&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!sessionStorage.getItem('${OPENING_SEEN}')){d.dataset.opening=localStorage.getItem('${OPENING_SEEN}')?'short':'full';sessionStorage.setItem('${OPENING_SEEN}','1');localStorage.setItem('${OPENING_SEEN}','1')}}catch(e){}`;

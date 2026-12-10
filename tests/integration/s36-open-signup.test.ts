@@ -310,7 +310,7 @@ describe('S36 §3: sign-up limits', () => {
     ip.current = '203.0.113.7';
     for (let i = 1; i < SIGNUPS_PER_IP_PER_HOUR; i++) expect(await signUp()).toBeUndefined();
     // A taken email counts too.
-    expect(await signUp((await db.user.findUniqueOrThrow({ where: { id: 'u_ana' } })).email)).toEqual({
+    expect(await signUp((await db.user.findUniqueOrThrow({ where: { id: 'u_ana' } })).email!)).toEqual({
       error: 'There’s already an account with that email. Sign in instead.',
     });
     const email = 's36.over.ip@example.com';

@@ -17,7 +17,7 @@ export function visibleTo(
 
 /**
  * Who may open a file: Vienne, anyone; an active parent, a published resource
- * visible to one of their children, or their own children's work.
+ * visible to one of their children, or their own children's work; a child with their own sign-in, the same for themself.
  * Files that haven't finished uploading are never served.
  */
 export async function canReadFile(user: Viewer, fileId: string) {
@@ -26,7 +26,8 @@ export async function canReadFile(user: Viewer, fileId: string) {
   if (user.role === 'ADMIN') return { file, allowed: true } as const;
   if (user.status !== 'ACTIVE') return { file, allowed: false } as const;
 
-  const kids = await db.student.findMany({ where: { parentId: user.id, status: { not: 'ARCHIVED' } }, select: { id: true, grade: true } });
+  const own = user.role === 'STUDENT' ? { loginId: user.id, parent: { status: 'ACTIVE' as const } } : { parentId: user.id };
+  const kids = await db.student.findMany({ where: { ...own, status: { not: 'ARCHIVED' } }, select: { id: true, grade: true } });
   if (!kids.length) return { file, allowed: false } as const;
   const kidIds = kids.map((k) => k.id);
 

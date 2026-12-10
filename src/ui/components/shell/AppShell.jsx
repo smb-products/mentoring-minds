@@ -5,6 +5,7 @@ import { usePathname } from '../../lib/router';
 import { useLayoutMode } from '../../lib/useLayoutMode';
 import { ToastProvider } from '../ui/Toast';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { ActingBar } from './ActingBar';
 import { PausedNotice, useLocked } from './Locked';
 import { MastheadContext, OverlayContext } from './Masthead';
 import { PhoneNav, PhoneTop } from './PhoneNav';
@@ -31,6 +32,7 @@ export function AppShell({ children }) {
   const Body = phone ? 'main' : 'div';
   const body = (
     <Body key={pathname} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <ActingBar />
       {phone && <PhoneTop />}
       {/* PageHeader portals into this header; it hides itself on a page without one. */}
       <header ref={setTarget} className="@container/page relative mx-auto w-full max-w-[1240px] px-4 pt-4 empty:hidden @3xl/app:px-8 @3xl/app:pt-6" />
