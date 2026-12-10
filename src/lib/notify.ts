@@ -1,7 +1,10 @@
 import 'server-only';
 import { after } from 'next/server';
 import { db } from './db';
+import { emailEnabled, sendEmail, sessionEmail, type SessionNews } from './email';
+import { siteOrigin } from './origin';
 import { pushToUser } from './push';
+import { loadSettings } from './settings';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -10,7 +13,8 @@ import type { Prisma } from '@prisma/client';
  * other server code.
  *
  * Every notification goes to the in-app feed; it's also pushed to the user's
- * devices when push is set up. A failed push never fails the action.
+ * devices when push is set up, and session news is emailed when email is set up.
+ * A failed push or email never fails the action.
  *
  * Call these AFTER a transaction commits, so nobody is told about a change that
  * was rolled back.
@@ -32,14 +36,27 @@ export type NewNotification = {
   inviteRequestId?: string | null;
   /** L2: the push carries only the title (a stranger's details stay in the app). */
   pushTitleOnly?: boolean;
+  /** Session news: email it too. `note` is the reason someone gave. Not stored. */
+  email?: { session: SessionNews; note?: string | null };
 };
 
-export async function notify({ about, pushTitleOnly, ...n }: NewNotification) {
+export async function notify({ about, pushTitleOnly, email, ...n }: NewNotification) {
   const row = await db.notification.create({
     data: { ...n, body: n.body ?? null, href: n.href ?? null, studentId: n.studentId ?? null, parentId: n.parentId ?? null, inviteRequestId: n.inviteRequestId ?? null, channel: 'IN_APP', sentAt: new Date() },
   });
   afterResponse(() => pushToUser(n.userId, { title: n.title, body: pushTitleOnly ? null : n.body, href: n.href, tag: pushTag(n.type, about) }));
+  if (email && emailEnabled()) {
+    const link = `${await siteOrigin()}${n.href ?? ''}`; // needs the request, so before the response
+    afterResponse(() => emailSession(n.userId, n.title, link, email));
+  }
   return row;
+}
+
+async function emailSession(userId: string, title: string, link: string, { session, note }: NonNullable<NewNotification['email']>) {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!user?.email) return;
+  const { timezone } = await loadSettings();
+  await sendEmail({ to: user.email, ...sessionEmail({ title, session, note, link, timeZone: timezone }) });
 }
 
 /**
@@ -72,7 +89,7 @@ function afterResponse(task: () => Promise<unknown>) {
  * on `tx`, so they exist only if the transaction commits and the next caller under the same lock sees them.
  * Call the returned function AFTER the commit: it sends the pushes. Queries run one at a time (rule 13).
  */
-export async function adminAlertsInTx(tx: Prisma.TransactionClient, { about, pushTitleOnly, ...n }: Omit<NewNotification, 'userId' | 'audience'>) {
+export async function adminAlertsInTx(tx: Prisma.TransactionClient, { about, pushTitleOnly, ...n }: Omit<NewNotification, 'userId' | 'audience' | 'email'>) {
   const admins = await tx.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
   for (const a of admins) {
     await tx.notification.create({
