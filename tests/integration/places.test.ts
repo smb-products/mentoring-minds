@@ -1,9 +1,9 @@
 /** Vienne keeps her own list of places to meet, and can book one that isn't on it. */
-import { beforeEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { as, db, fails, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 
-beforeEach(freshDemo);
+freshDemo();
 const at = (days: number) => new Date(Math.ceil((Date.now() + days * 86400000) / 3600000) * 3600000 + 5 * 60000).toISOString();
 
 it('she adds a place, families see it, and taking it off the list leaves booked sessions there', async () => {

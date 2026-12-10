@@ -68,7 +68,11 @@ one in Resend, replace it in Vercel, redeploy, then delete the old one.
 
 Set `RESEND_API_KEY` and `EMAIL_FROM` together: the start-up check refuses one without the other. If Resend
 refuses a send, Vienne sees "The email didn’t send. Try again, or use Text it or Copy link." and the reason is in
-the function log. The app sends no other email.
+the function log.
+
+The app also emails session news: a parent when a session is booked, confirmed, moved, cancelled or turned down, and
+the day before; Mrs. Elliott when a parent asks for one or cancels one. A failed one is in the function log too
+("after-response task failed"). It sends no other email.
 
 ## 4. Vercel
 
