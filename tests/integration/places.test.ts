@@ -1,9 +1,9 @@
 /** Vienne keeps her own list of places to meet, and can book one that isn't on it. */
-import { beforeEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { as, db, fails, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 
-beforeEach(freshDemo);
+freshDemo();
 const at = (days: number) => new Date(Math.ceil((Date.now() + days * 86400000) / 3600000) * 3600000 + 5 * 60000).toISOString();
 
 it('she adds a place, families see it, and taking it off the list leaves booked sessions there', async () => {
@@ -42,4 +42,21 @@ it('only she can book a place that isn’t on the list, and she has to say where
 
   as('u_ana');
   fails(await scheduling.requestSession({ studentId: 's_mateo', locationId: null, address: 'Anywhere', startsAt: at(5), durationMin: 45 }), 'INVALID', /location/i);
+});
+
+it('a video call needs no place: with an empty list the form sends a blank one', async () => {
+  as('u_ana');
+  const range = { from: at(1), to: at(20) };
+  ok(await scheduling.getOpenSlots({ durationMin: 45, mode: 'VIDEO', locationId: '', ...range }));
+  fails(await scheduling.getOpenSlots({ durationMin: 45, mode: 'IN_PERSON', locationId: '', ...range }), 'INVALID', /location/i);
+});
+
+it('only an active family sees the list', async () => {
+  for (const status of ['PREVIEW', 'PAUSED'] as const) {
+    await db.user.update({ where: { id: 'u_ana' }, data: { status } });
+    as('u_ana');
+    fails(await scheduling.listLocations(), 'NOT_ACTIVE');
+  }
+  await db.user.update({ where: { id: 'u_ana' }, data: { status: 'ACTIVE' } });
+  ok(await scheduling.listLocations());
 });
