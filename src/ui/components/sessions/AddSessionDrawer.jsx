@@ -14,7 +14,7 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
   const show = useResultToast();
   const { data: families = [] } = useQuery(() => api.families.listFamilies({ status: 'ACTIVE' }), []);
   const { data: locations = [] } = useQuery(() => api.scheduling.listLocations(), []);
-  const students = useMemo(() => families.flatMap((f) => f.students.map((s) => ({ ...s, parentName: f.name }))), [families]);
+  const students = useMemo(() => families.flatMap((f) => f.students.map((s) => ({ ...s, parentName: f.name, parentEmail: f.email }))), [families]);
   const [form, setForm] = useState({ studentId: '', mode: 'IN_PERSON', date: '', time: '16:00', durationMin: 45, locationId: '', address: '' });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const [create, saving] = useAction(api.scheduling.createSessionAsAdmin);
@@ -53,7 +53,7 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
       }
     >
       <div className="space-y-5">
-        <Field label="Student">
+        <Field label="Student" hint={student && `We’ll tell ${student.parentName}${student.parentEmail ? ` at ${student.parentEmail}` : ''}, and it goes on their Sessions page.`}>
           {(id) => (
             <Select id={id} value={form.studentId} onChange={(e) => set({ studentId: e.target.value })}>
               <option value="">Choose a student</option>
