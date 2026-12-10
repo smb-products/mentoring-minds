@@ -12,6 +12,13 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Locked test edited:** holdout R2, "a preview parent's restyled screens on a phone are locked", no longer waits for a
   heading that the Add your child step removes. Every assertion stays. The wait is from #225, and #223, #224 and #227 saw it fail.
 - **Why, and who approved:** the amend lines on #223 and #224; Axis. Nothing a person sees changes.
+## 2026-12-09: The landing page loses its sample progress card
+- **What changes:** the dark "Progress · Ella, grade 3" card, labelled "Sample screen with demo data", comes off the landing
+  page. The list of what the app does takes its place beside the heading.
+- **Locked tests edited:** l4-landing-c and tests/holdout/L4.spec.ts (the card is gone, where they read its words) and
+  s38-landing-copy and tests/holdout/S38.spec.ts (the card's "From Mrs. Elliott" label went with it).
+- **Why, and who approved:** Javaris, 2026-12-09 ("take the Ella card off the landing page").
+
 ## 2026-12-09: Session news by email
 - **New:** session news is emailed as well as shown in the app (src/lib/notify.ts, sessionEmail in src/lib/email.ts): a
   parent when a session is booked, confirmed, moved, cancelled or turned down, and the reminder; Mrs. Elliott when a parent
