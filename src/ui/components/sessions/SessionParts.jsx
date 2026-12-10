@@ -13,12 +13,16 @@ export const sessionBg = (s) => subjectBg(sessionColor(s));
 export const joinOpen = (s, opensMin = 15, now = Date.now()) =>
   s.mode === 'VIDEO' && s.status === 'CONFIRMED' && now >= new Date(s.startsAt).getTime() - opensMin * 60000 && now <= new Date(s.endsAt).getTime();
 
+/** The place a booking starts on: her studio if she has one, else the first on her list. */
+export const firstPlace = (locations) => (locations.find((l) => l.kind === 'TUTOR') ?? locations[0])?.id ?? '';
+
 /** Where a session happens, in words. */
 export function placeLabel(session, { forParent } = {}) {
   if (session.mode === 'VIDEO') return 'Video call';
   const kind = session.location?.kind;
-  if (kind === 'HOME') return forParent ? 'At your home' : `Home visit, ${session.address}`;
+  if (kind === 'HOME') return forParent ? 'At your home' : session.address ? `Home visit, ${session.address}` : 'Home visit';
   if (kind === 'LIBRARY') return session.location.name;
+  if (!kind) return session.address || 'In person';
   return forParent ? 'Mrs. Elliott’s studio' : 'Studio';
 }
 

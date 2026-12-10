@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { LOCATION_ICON } from '../../components/sessions/SessionParts';
 import { Button, IconButton } from '../../components/ui/Button';
@@ -9,7 +9,7 @@ import { PageHeader, Section } from '../../components/ui/Display';
 import { PageLoading } from '../../components/ui/Display';
 import { Chip, Field, Input, Segmented, Select } from '../../components/ui/Form';
 import { useShell } from '../../components/shell/ShellContext';
-import { useResultToast } from '../../components/ui/Toast';
+import { useResultToast, useUndoToast } from '../../components/ui/Toast';
 import { cn } from '../../lib/cn';
 import { minutesToLabel } from '../../lib/format';
 
@@ -232,8 +232,21 @@ function BookingRules() {
   );
 }
 
+const PLACE_KINDS = [
+  { value: 'LIBRARY', label: 'Library or public place' },
+  { value: 'HOME', label: 'In-home (the family’s house)' },
+  { value: 'TUTOR', label: 'My own studio' },
+];
+
 function Locations() {
+  const show = useResultToast();
+  const undoable = useUndoToast();
   const { data: locations = [] } = useQuery(() => api.scheduling.listLocations(), []);
+  const [add, adding] = useAction(api.scheduling.addLocation);
+  const [remove] = useAction(api.scheduling.removeLocation);
+  const blank = { kind: 'LIBRARY', name: '', address: '' };
+  const [form, setForm] = useState(blank);
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   return (
     <Section title="Locations" description="Where families can choose to meet.">
       {locations.map((l) => {
@@ -241,13 +254,33 @@ function Locations() {
         return (
           <div key={l.id} className="flex items-center gap-3 px-4 py-3 @3xl/page:px-5">
             <Icon size={18} className="shrink-0 text-muted-foreground" aria-hidden />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-body font-medium">{l.name}</p>
               <p className="text-small text-muted-foreground">{l.kind === 'HOME' ? 'The family adds their address when booking.' : l.address}</p>
             </div>
+            <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Remove ${l.name}`} onClick={async () => undoable(await remove({ locationId: l.id }), `${l.name} removed`, () => add({ name: l.name, kind: l.kind, address: l.address }))}>Remove</Button>
           </div>
         );
       })}
+      <form
+        className="space-y-4 p-4 @3xl/page:p-5"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const home = form.kind === 'HOME';
+          if (show(await add({ kind: form.kind, name: home ? 'In-home' : form.name, address: home ? null : form.address }), 'Location added')) setForm(blank);
+        }}
+      >
+        <Field label="Kind of place">
+          {(id) => <Select id={id} value={form.kind} onChange={(e) => set({ kind: e.target.value })}>{PLACE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</Select>}
+        </Field>
+        {form.kind !== 'HOME' && (
+          <div className="grid gap-4 @2xl/page:grid-cols-2">
+            <Field label="Name of the place">{(id) => <Input id={id} required maxLength={80} value={form.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
+            <Field label="Its address (optional)">{(id) => <Input id={id} maxLength={200} value={form.address} onChange={(e) => set({ address: e.target.value })} />}</Field>
+          </div>
+        )}
+        <Button type="submit" icon={Plus} disabled={adding}>Add location</Button>
+      </form>
     </Section>
   );
 }

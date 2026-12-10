@@ -30,7 +30,7 @@ const TONE: Record<Tone, { tile: string; ink: string; edge: string }> = {
 };
 
 const TRUST: { label: string; icon: LucideIcon; tone: Tone }[] = [
-  { label: 'Grades K–6', icon: GraduationCap, tone: 'blue' },
+  { label: 'Grades K–7', icon: GraduationCap, tone: 'blue' },
   { label: 'Florida B.E.S.T. standards', icon: BookOpen, tone: 'yellow' },
   { label: 'F.A.S.T. test prep', icon: ClipboardCheck, tone: 'green' },
   { label: 'Step Up For Students accepted', icon: BadgeDollarSign, tone: 'purple' },
@@ -131,33 +131,6 @@ function LandingFooter() {
   );
 }
 
-/** The dark progress card: static markup, clearly labelled as a sample. 'Ella' is in no family's data, not even the demo seed's,
- * so the leak holdouts that ban seed names on / keep holding (lead edit, CHANGES.md 2026-11-27). */
-function SampleProgress() {
-  const tile = 'rounded-[16px] bg-landing-night-raised p-[18px]';
-  const label = 'text-[13px] text-landing-night-muted';
-  return (
-    <figure data-sample-screen className="m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-3.5 rounded-[28px] bg-landing-night p-7 text-landing-paper">
-      <div className={label}>Progress · Ella, grade 3</div>
-      <div className={tile}>
-        <div className={label}>From Mrs. Elliott</div>
-        <div className="mt-1.5 text-[15px] leading-normal">Much more patient with word problems, and now draws a picture before solving.</div>
-      </div>
-      <div className="grid grid-cols-2 gap-3.5">
-        <div className={tile}>
-          <div className={label}>Average score</div>
-          <div className="text-[30px] font-bold tracking-[-0.02em]">83%</div>
-        </div>
-        <div className={tile}>
-          <div className={label}>Next session</div>
-          <div className="mt-1.5 text-[17px] font-semibold">Mon, 6:30 PM</div>
-        </div>
-      </div>
-      <figcaption className="text-[12px] text-landing-night-faint">Sample screen with demo data.</figcaption>
-    </figure>
-  );
-}
-
 export function Landing() {
   return (
     <div className="landing min-h-dvh bg-landing-paper font-sans text-[16px] leading-[1.6] text-landing-ink">
@@ -166,13 +139,13 @@ export function Landing() {
         <section aria-labelledby="hero-title" className="px-4">
           <div
             data-hero
-            className="kid-first relative mx-auto max-w-[1128px] rounded-[32px] bg-landing-hero px-6 py-12 text-center"
+            className="kid-first relative mx-auto max-w-[1128px] rounded-[32px] bg-landing-hero px-6 py-[48px] text-center"
             style={GRAPH_PAPER}
           >
             <FloatingNumbers count={14} edges className="kid-sky-strong" />
             <Badge land className="kid-spin mx-auto mb-4 [--w:clamp(136px,13vw,168px)]" />
             <p className="relative mx-auto inline-block rounded-full border border-landing-pill-line bg-landing-paper px-3.5 py-1.5 text-[13px] font-semibold text-landing-accent">
-              Grades K–6 · Miami-Dade · In person or online
+              Grades K–7 · Miami-Dade · In person or online
             </p>
             <h1 id="hero-title" className="relative mx-auto mt-5 max-w-[820px] text-display text-landing-ink">
               Math tutoring that closes the gap and builds{' '}
@@ -226,22 +199,21 @@ export function Landing() {
 
         {/* About Vienne: its slot. It stays out until Javaris sends the content (docs/DESIGN.md → Landing C). */}
 
-        <section aria-labelledby="app-title" className={`${container} kid-reveal flex flex-wrap items-center gap-12 pt-24`}>
+        <section aria-labelledby="app-title" className={`${container} kid-reveal flex flex-wrap items-center gap-x-12 gap-y-7 pt-24`}>
           <div className="min-w-0 flex-[1_1_400px]">
             <SectionTitle id="app-title">Know exactly how your child is doing</SectionTitle>
             <p className="mt-3.5 text-[17px] text-landing-muted">Every family gets the Mentoring Minds app.</p>
-            <ul className="mt-7 flex list-none flex-col gap-3.5">
-              {APP_LINES.map(([strong, rest]) => (
-                <li key={strong} className="flex gap-3">
-                  <span aria-hidden className="font-bold text-landing-accent">✓</span>
-                  <span>
-                    <strong className="font-semibold">{strong}</strong> <span className="text-landing-muted">{rest}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
           </div>
-          <SampleProgress />
+          <ul className="flex min-w-0 flex-[1_1_400px] list-none flex-col gap-3.5">
+            {APP_LINES.map(([strong, rest]) => (
+              <li key={strong} className="flex gap-3">
+                <span aria-hidden className="font-bold text-landing-accent">✓</span>
+                <span>
+                  <strong className="font-semibold">{strong}</strong> <span className="text-landing-muted">{rest}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id="rates" aria-labelledby="rates-title" className={`${container} kid-reveal scroll-mt-6 pt-24`}>

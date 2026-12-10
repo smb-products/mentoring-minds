@@ -6,7 +6,7 @@ import { main, openAccount } from './support/ui';
  * P2b (docs/DESIGN.md → App polish): Vienne's screens use the shared white card (1px border, 16px corners), and
  * nothing behind a page title is navy. Plus OSA's P1 review nits: the stat sublines read in full, the Families
  * stats each have their own icon, Today's selected day is the accent blue, Up next has no left accent, and
- * avatars are a soft blue tint. On a phone, no admin screen scrolls sideways. The fixture fails any test that
+ * avatars are a soft tint. On a phone, no admin screen scrolls sideways. The fixture fails any test that
  * logs a console error.
  */
 freshData();
@@ -14,6 +14,14 @@ freshData();
 const WHITE = 'rgb(255, 255, 255)';
 const BLUE = 'rgb(31, 94, 255)'; // #1F5EFF, --mm-brand-600
 const SOFT_BLUE = 'rgb(238, 243, 255)'; // #EEF3FF, --mm-brand-50
+/** K1: a person's soft tint and its ink, one of five picked from their name (kids.css [data-hue]). */
+const TINTS = [
+  [SOFT_BLUE, BLUE],
+  ['rgb(255, 246, 224)', 'rgb(147, 89, 11)'],
+  ['rgb(234, 251, 243)', 'rgb(8, 116, 67)'],
+  ['rgb(244, 239, 255)', 'rgb(105, 53, 217)'],
+  ['rgb(255, 233, 241)', 'rgb(176, 31, 85)'],
+];
 
 const css = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 
@@ -98,10 +106,10 @@ test('nit 1: the stat sublines wrap to at most 2 lines with no ellipsis, and rea
     }
   }
   expect(seen).toContain('Oldest asked 2d ago');
-  expect(seen).toContain('Kindergarten to grade 6');
-  // Today's FAST card reads "8 students in grades 3–6"; Content's "Have the book" reads "of 8 students in grades 3–6".
-  for (const t of seen.filter((s) => /students in grades 3–6$/.test(s))) expect(t).toMatch(/^(of )?\d+ students in grades 3–6$/);
-  expect(seen.some((s) => /^\d+ students in grades 3–6$/.test(s)), "Today's FAST subline").toBe(true);
+  expect(seen).toContain('Kindergarten to grade 7');
+  // Today's FAST card reads "8 students in grades 3–7"; Content's "Have the book" reads "of 8 students in grades 3–7".
+  for (const t of seen.filter((s) => /students in grades 3–7$/.test(s))) expect(t).toMatch(/^(of )?\d+ students in grades 3–7$/);
+  expect(seen.some((s) => /^\d+ students in grades 3–7$/.test(s)), "Today's FAST subline").toBe(true);
 });
 
 test('nit 2: the Families stat cards each have their own icon: users, graduation cap, key, clock', async ({ page, as }) => {
@@ -117,7 +125,7 @@ test('nit 2: the Families stat cards each have their own icon: users, graduation
   for (const n of names) expect(n).not.toMatch(/chart/);
 });
 
-test("nits 3–5: Today's selected day is the accent blue, Up next has no left accent, and avatars are a soft blue tint", async ({ page, as }) => {
+test("nits 3–5: Today's selected day is the accent blue, Up next has no left accent, and avatars are a soft tint", async ({ page, as }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await as('vienne');
   await settle(page, '/admin/today');
@@ -140,13 +148,12 @@ test("nits 3–5: Today's selected day is the accent blue, Up next has no left a
   const inner = upNext.locator(':scope > *').first();
   expect(await css(inner, 'border-left-width')).toBe('0px');
 
-  // 5. Avatars: soft blue with blue initials, never navy. The sidebar's and the screen's.
+  // 5. Avatars: a soft tint with ink initials, never navy. The sidebar's and the screen's.
   const avatars = page.locator('span[aria-hidden].rounded-full.place-items-center');
   expect(await avatars.count()).toBeGreaterThan(1);
   for (const a of await avatars.all()) {
     if (!(await a.isVisible())) continue;
-    expect(await css(a, 'background-color')).toBe(SOFT_BLUE);
-    expect(await css(a, 'color')).toBe(BLUE);
+    expect(TINTS, await a.textContent() ?? '').toContainEqual([await css(a, 'background-color'), await css(a, 'color')]);
     expect(await a.textContent()).toMatch(/^[A-Z]{1,2}$/);
   }
   await expect(page.getByRole('complementary', { name: 'Main navigation' }).getByRole('button', { name: /^Account/ })).toContainText('ME');
@@ -155,7 +162,7 @@ test("nits 3–5: Today's selected day is the accent blue, Up next has no left a
   await settle(page, '/admin/families');
   const family = main(page).locator('span[aria-hidden].rounded-full.place-items-center').first();
   expect(isDark(await css(family, 'background-color'))).toBe(false);
-  expect(await css(family, 'background-color')).toBe(SOFT_BLUE);
+  expect(TINTS.map(([bg]) => bg)).toContain(await css(family, 'background-color'));
 });
 
 test('dark mode keeps working: the selected day stays the accent, and avatars stay soft with readable initials', async ({ page, as }) => {

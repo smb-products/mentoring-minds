@@ -51,7 +51,7 @@ export default function FamiliesPage() {
         className="mb-5"
         items={[
           { label: 'Active families', value: families.filter((f) => f.status === 'ACTIVE').length, icon: Users, note: `${families.filter((f) => f.nextSession).length} with a session booked` },
-          { label: 'Students', value: families.reduce((n, f) => n + f.students.length, 0), icon: GraduationCap, note: 'Kindergarten to grade 6' },
+          { label: 'Students', value: families.reduce((n, f) => n + f.students.length, 0), icon: GraduationCap, note: 'Kindergarten to grade 7' },
           { label: 'Open invites', value: activeInvites, icon: KeyRound, onClick: () => setTab('invites'), note: 'Single use, 14 days' },
           { label: 'Waiting for approval', value: families.filter((f) => f.status === 'PREVIEW').length, icon: Clock, highlight: families.some((f) => f.status === 'PREVIEW'), note: families.filter((f) => f.status === 'PREVIEW').map((f) => f.name.split(' ')[0]).join(', ') || 'None' },
         ]}
@@ -64,7 +64,7 @@ export default function FamiliesPage() {
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search parents or children" className="pl-9" />
           </label>
-          <Segmented size="sm" label="Show" value={group} onChange={setGroup} options={[{ value: '', label: 'Everyone' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: 'Grades 3–6' }, { value: 'book', label: 'Needs the book' }]} />
+          <Segmented size="sm" label="Show" value={group} onChange={setGroup} options={[{ value: '', label: 'Everyone' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: 'Grades 3–7' }, { value: 'book', label: 'Needs the book' }]} />
           <div className="ml-auto">
             <Segmented size="sm" label="Sort" value={sort} onChange={setSort} options={[{ value: 'name', label: 'A–Z' }, { value: 'next', label: 'Next session' }, { value: 'recent', label: 'Newest' }]} />
           </div>

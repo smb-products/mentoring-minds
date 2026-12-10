@@ -60,7 +60,7 @@ test('no code: a new parent adds two children, waits for approval, and Vienne he
   await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible();
 
   const grade = page.getByLabel('Grade');
-  await expect(grade.first().locator('option')).toHaveText(['–', 'K', '1', '2', '3', '4', '5', '6']);
+  await expect(grade.first().locator('option')).toHaveText(['–', 'K', '1', '2', '3', '4', '5', '6', '7']);
   await page.getByLabel('Child’s first name').first().fill('Zuri');
   await grade.first().selectOption('K');
   await page.getByRole('button', { name: 'Add another child' }).click();
@@ -124,7 +124,8 @@ test('no code: a new parent adds two children, waits for approval, and Vienne he
   await drawer.getByRole('radiogroup', { name: /times$/ }).first().getByRole('radio').first().click();
   await drawer.getByRole('button', { name: 'Send request' }).click();
   await expect.poll(() => db.session.count({ where: { requestedById: made.id, status: 'REQUESTED' } })).toBe(1);
-  await expect(main(page).getByText('Waiting on Mrs. Elliott')).toBeVisible();
+  // The heading: the drawer's confirmation says these words too while it's open.
+  await expect(main(page).getByRole('heading', { name: 'Waiting on Mrs. Elliott' })).toBeVisible();
 
 });
 

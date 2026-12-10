@@ -26,7 +26,6 @@ test('the served landing page has her new lines, none of the old ones and nothin
     'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.',
     'aria-label="Acceptable methods of payment"',
     'Send a request and we’ll reply within 48 hours.',
-    'From Mrs. Elliott',
   ])
     expect(html, line).toContain(line);
   expect(html).not.toMatch(/\b(Mateo|Lucia|Noah|Sofia|Jordan|Mendoza|Reyes)\b|MM-[A-Z0-9]{4}\b|meet\.google|zoom\.us/);

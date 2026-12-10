@@ -7,7 +7,7 @@ import { api } from '@/ui/api';
 export const MAX_CHILDREN_AT_SIGNUP = 6;
 const GRADES = [
   { value: 0, label: 'K' },
-  ...[1, 2, 3, 4, 5, 6].map((g) => ({ value: g, label: String(g) })),
+  ...[1, 2, 3, 4, 5, 6, 7].map((g) => ({ value: g, label: String(g) })),
 ];
 
 type Row = { key: number; firstName: string; grade: string };

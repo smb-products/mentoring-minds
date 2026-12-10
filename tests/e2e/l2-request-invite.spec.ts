@@ -19,7 +19,7 @@ async function fillForm(page: Page, v: { name: string; email: string; phone?: st
   await f.getByLabel('Parent name').fill(v.name);
   await f.getByLabel('Email').fill(v.email);
   if (v.phone) await f.getByLabel('Phone (optional)').fill(v.phone);
-  await f.getByLabel(/Child.s grade \(K–6\)/).selectOption({ label: v.grade });
+  await f.getByLabel(/Child.s grade \(K–7\)/).selectOption({ label: v.grade });
   await f.getByLabel('Message').fill(v.message);
 }
 

@@ -12,7 +12,7 @@ import { fmtBytes, fullName, gradeLabel } from '../../lib/format';
 import { Link, useRouter } from '../../lib/router';
 import { KIND_META } from './ContentPage';
 
-const EMPTY = { title: '', description: '', kind: 'WORKSHEET', subjectId: 'sub_math', gradeMin: 0, gradeMax: 6, fileId: null, url: '', body: null, visibility: 'ALL', status: 'DRAFT', showInPreview: false, studentIds: [] };
+const EMPTY = { title: '', description: '', kind: 'WORKSHEET', subjectId: 'sub_math', gradeMin: 0, gradeMax: 7, fileId: null, url: '', body: null, visibility: 'ALL', status: 'DRAFT', showInPreview: false, studentIds: [] };
 
 /**
  * /admin/content/[resourceId] and /admin/content/new

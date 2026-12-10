@@ -61,7 +61,7 @@ const schema = z.object({
     .regex(/^[0-9 +().-]*$/, 'Use only numbers, spaces and + ( ) - . in the phone number')
     .nullish()
     .transform((v) => v || null),
-  grade: z.number('Choose your child’s grade').int('Choose your child’s grade').min(0, 'Choose a grade from K to 6').max(6, 'Choose a grade from K to 6'),
+  grade: z.number('Choose your child’s grade').int('Choose your child’s grade').min(0, 'Choose a grade from K to 7').max(7, 'Choose a grade from K to 7'),
   message: z.string('Check the message').refine(clean(CONTROL_BUT_NEWLINE), 'The message can’t have hidden characters').trim().max(1000, 'Keep the message under 1000 characters'),
   /** The honeypot: hidden from people, so only a bot fills it. */
   website: z.string('Check the details and try again.').optional(),

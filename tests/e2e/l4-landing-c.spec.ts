@@ -6,14 +6,14 @@ import { expect, freshData, test } from './support/fixtures';
 /**
  * L4: Landing C, "Bright and clear" (docs/design/landing-c.html, docs/DESIGN.md → Landing C), signed out on a
  * production build. Section by section in the mockup's order and words, with Inter, the brain logo, line icons,
- * --landing-* colors, a sample progress card from the demo seed, and L2's real form in the dark panel.
+ * --landing-* colors, and L2's real form in the dark panel.
  */
 freshData();
 
 const HEADLINE = 'Math tutoring that closes the gap and builds real confidence';
 const SUBHEAD = 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.';
 const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott'];
-const TRUST = ['Grades K–6', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
+const TRUST = ['Grades K–7', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
 const SERVICES: [string, string][] = [
   ['1-on-1 Tutoring', 'Individual support for students who need extra help in a subject.'],
   ['Small Groups', 'Students practice and learn alongside their peers.'],
@@ -91,7 +91,7 @@ test.describe('signed out', () => {
   test('the hero: the pill, the headline with the highlight, the subhead and both buttons', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('main section').first();
-    await expect(hero.getByText('Grades K–6 · Miami-Dade · In person or online', { exact: true })).toBeVisible();
+    await expect(hero.getByText('Grades K–7 · Miami-Dade · In person or online', { exact: true })).toBeVisible();
     const h1 = hero.getByRole('heading', { level: 1 });
     await expect(h1).toHaveText(HEADLINE);
     const mark = h1.locator('[data-highlight]');
@@ -155,24 +155,19 @@ test.describe('signed out', () => {
     expect(new Set(ys).size).toBe(1);
   });
 
-  test('Know exactly how your child is doing: five lines, and a dark progress card that is clearly a sample', async ({ page }) => {
+  test('Know exactly how your child is doing: five lines, and no made-up progress card', async ({ page }) => {
     await page.goto('/');
     const section = region(page, 'Know exactly how your child is doing');
     await expect(section).toContainText('Every family gets the Mentoring Minds app.');
     const lines = section.getByRole('list').getByRole('listitem');
     expect((await lines.allTextContents()).map((t) => squish(t).replace(/^✓ ?/, ''))).toEqual(APP_LINES);
 
-    const card = section.locator('figure[data-sample-screen]');
-    await expect(card.locator('figcaption')).toHaveText('Sample screen with demo data.');
-    expect(squish(await card.innerText())).toBe(
-      'Progress · Ella, grade 3 From Mrs. Elliott Much more patient with word problems, and now draws a picture before solving. Average score 83% Next session Mon, 6:30 PM Sample screen with demo data.',
-    );
-    expect(await css(card, 'background-color')).toBe('rgb(16, 24, 40)');
+    // The sample progress card is gone (Javaris, 2026-12-09): nothing on the page is made up.
+    await expect(section.locator('figure')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/sample|demo|Ella/i);
     // Static markup: the page makes no server call to draw it.
     const source = readFileSync(path.join(process.cwd(), 'src/components/landing/Landing.tsx'), 'utf8');
     expect(source).not.toMatch(/@\/server|@\/lib\/db|prisma|fetch\(/);
-    // Ella is a made-up sample name: in no family's data, not even the demo seed's (the leak holdouts ban those on /).
-    expect(readFileSync(path.join(process.cwd(), 'prisma/demo/seed.js'), 'utf8')).not.toMatch(/\bElla\b/);
   });
 
   test('the pricing card: $50 per hour, the ways to pay, and Step Up For Students linked out', async ({ page }) => {
@@ -225,7 +220,7 @@ test.describe('signed out', () => {
     await expect(form.locator('input[name=website]')).toHaveAttribute('tabindex', '-1');
     await form.getByLabel('Parent name').fill('Lena Park');
     await form.getByLabel('Email').fill('lena.park@example.com');
-    await form.getByLabel(/Child.s grade \(K–6\)/).selectOption({ label: 'Grade 3' });
+    await form.getByLabel(/Child.s grade \(K–7\)/).selectOption({ label: 'Grade 3' });
     await form.getByLabel('Message').fill('Help with fractions, please.');
     await form.getByRole('button', { name: 'Send message' }).click();
     await expect(panel.getByRole('status')).toHaveText(THANKS);
@@ -287,7 +282,7 @@ test.describe('signed out', () => {
     expect((await box(send)).width).toBeGreaterThan(vw - 120);
 
     // Everything stays on the screen.
-    for (const l of [page.getByRole('heading', { level: 1 }), page.locator('figure[data-sample-screen]'), page.locator('[data-rates-panel]'), page.locator('footer')]) {
+    for (const l of [page.getByRole('heading', { level: 1 }), page.locator('[data-rates-panel]'), page.locator('footer')]) {
       const b = await box(l);
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(vw);

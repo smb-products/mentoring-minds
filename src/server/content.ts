@@ -125,8 +125,8 @@ const fields = {
   description: optText(2000),
   kind,
   subjectId: id.nullish(),
-  gradeMin: z.number().int().min(0).max(6),
-  gradeMax: z.number().int().min(0).max(6),
+  gradeMin: z.number().int().min(0).max(7),
+  gradeMax: z.number().int().min(0).max(7),
   fileId: id.nullish(),
   url: z.string().trim().max(1000).nullish(),
   body: z.object({ text: z.string().max(20000) }).nullish(),
@@ -148,7 +148,7 @@ async function validate(r: Fields) {
   if (r.kind === 'NOTE') need(r.body?.text?.trim(), 'Write the note');
 }
 
-const DEFAULTS: Omit<Fields, 'title' | 'kind'> = { description: null, subjectId: null, gradeMin: 0, gradeMax: 6, fileId: null, url: null, body: null, visibility: 'ALL', status: 'DRAFT', showInPreview: false };
+const DEFAULTS: Omit<Fields, 'title' | 'kind'> = { description: null, subjectId: null, gradeMin: 0, gradeMax: 7, fileId: null, url: null, body: null, visibility: 'ALL', status: 'DRAFT', showInPreview: false };
 
 const dbFields = (r: Partial<Fields>) => {
   const { body, ...rest } = r;

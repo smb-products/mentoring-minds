@@ -65,11 +65,11 @@ export const gradeOf = (code?: string | null) => {
 
 export const categoriesFor = (grade: number) => REPORTING_CATEGORIES.filter((x) => x.grade === grade);
 export const categoryOf = (code?: string | null) => (code ? REPORTING_CATEGORIES.find((x) => x.codes.includes(code)) ?? null : null);
-export const isFastGrade = (grade: number) => grade >= 3 && grade <= 6;
+export const isFastGrade = (grade: number) => grade >= 3 && grade <= 7;
 
 /**
  * The "area" a benchmark (or a skill) counts toward for a student in `grade`:
- * the FAST reporting category in grades 3–6, otherwise the B.E.S.T. strand.
+ * the FAST reporting category in grades 3–6, otherwise (grade 7 takes FAST, but has no categories here yet) the B.E.S.T. strand.
  */
 export function areaFor(grade: number, { code, strand }: { code?: string | null; strand?: string | null }): Area {
   if (isFastGrade(grade) && code) {
