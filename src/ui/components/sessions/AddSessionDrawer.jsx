@@ -64,7 +64,7 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
       }
     >
       <div className="space-y-5">
-        <Field label="Student" hint={student && `We’ll tell ${student.parentName}${student.parentEmail ? ` at ${student.parentEmail}` : ''}, and it goes on their Sessions page.`}>
+        <Field label="Student" hint={student && `We’ll tell ${student.parentEmail || student.parentName}.`}>
           {(id) => (
             <Select id={id} value={form.studentId} onChange={(e) => set({ studentId: e.target.value })}>
               <option value="">Choose a student</option>
@@ -103,7 +103,7 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
             {location?.kind === 'HOME' && <Field label="Home address (optional)">{(id) => <Input id={id} value={form.address} maxLength={200} onChange={(e) => set({ address: e.target.value })} placeholder="Street address" />}</Field>}
             {other && (
               <div>
-                <Field label="Where">{(id) => <Input id={id} value={form.address} maxLength={80} onChange={(e) => set({ address: e.target.value })} placeholder="Name of the place" />}</Field>
+                <Field label="Where">{(id) => <Input id={id} autoFocus value={form.address} maxLength={80} onChange={(e) => set({ address: e.target.value })} placeholder="Name of the place" />}</Field>
                 <label className="mt-2 flex min-h-10 items-center gap-2.5 text-body">
                   <input type="checkbox" checked={form.keep} onChange={(e) => set({ keep: e.target.checked })} className="size-4 accent-primary" />
                   Keep it on my list of locations

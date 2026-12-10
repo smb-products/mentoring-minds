@@ -35,6 +35,7 @@ test('she adds a place in Settings, books a session there, and one at another lo
   await book(async (d) => {
     await place(d, 'Other location').click();
     await expect(d.getByRole('button', { name: 'Add session' })).toBeDisabled();
+    await expect(d.getByLabel('Where')).toBeFocused(); // and scrolled to, on a phone
     await d.getByLabel('Where').fill('Riverside Park');
     await d.getByRole('checkbox', { name: 'Keep it on my list of locations' }).uncheck();
   }, day(51));
