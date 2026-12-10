@@ -22,7 +22,9 @@ export function Field({ label, hint, error, children, className }) {
 }
 
 export const Input = forwardRef(function Input({ className, ...props }, ref) {
-  return <input ref={ref} className={cn(control, 'h-10', className)} {...props} />;
+  // iPhones draw date and time boxes wider than their column unless told not to.
+  const dateLike = props.type === 'date' || props.type === 'time';
+  return <input ref={ref} className={cn(control, 'h-10', dateLike && 'min-w-0 appearance-none', className)} {...props} />;
 });
 
 export const Textarea = forwardRef(function Textarea({ className, rows = 3, ...props }, ref) {

@@ -3,6 +3,12 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: Mrs. Elliott's places to meet
+- **New:** she adds and removes her own meeting places in Settings (scheduling.addLocation, removeLocation; docs/CONTRACT.md),
+  and can book a session at another location she types in. Real places stay out of the repo. No locked test changes.
+- **Fixed:** a family that chose Our home was never shown any open times; two libraries both read "Library".
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: the Location list was empty on the live site.
+
 ## 2026-12-09: Grade 7
 - **What changes:** a child can be in grade 7 (it stopped at 6): adding a child, inviting a family, the sign-up and
   contact forms, and the grades on a resource or a skill. Grade 7 takes FAST. It has no book and no area levels yet.
