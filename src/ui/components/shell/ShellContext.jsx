@@ -30,7 +30,7 @@ export function ShellProvider({ sessionUser, children }) {
     if (root) root.dataset.text = user.textSize || 'NORMAL';
   }, [user.textSize]);
   const role = { ADMIN: 'admin', STUDENT: 'student' }[user.role] ?? 'parent';
-  useRefreshWhenPaused(role === 'parent' && user.status === 'ACTIVE');
+  useRefreshWhenPaused(role !== 'admin' && user.status === 'ACTIVE');
   // The shell's own reads (family, badges, the bell).
   const source = api;
   const families = api.families;

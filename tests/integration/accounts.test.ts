@@ -15,6 +15,7 @@ import * as assignments from '@/server/assignments';
 import * as books from '@/server/books';
 import * as content from '@/server/content';
 import * as families from '@/server/families';
+import * as messages from '@/server/messages';
 import * as notifications from '@/server/notifications';
 
 /** The header src/proxy.ts sets while Vienne is in a family's account. */
@@ -283,5 +284,27 @@ describe('Mrs. Elliott in a family’s account', () => {
     expect(redirectFor('/student/home', VIENNE, true)).toBeNull();
     expect(redirectFor('/admin/today', VIENNE, true)).toBeNull();
     expect(redirectFor('/parent/home', VIENNE)).toBe('/admin/today');
+  });
+});
+
+describe('reading in a family’s account', () => {
+  it('leaves their messages and alerts unread for them', async () => {
+    await db.conversation.update({ where: { parentId: 'u_ana' }, data: { parentLastReadAt: null } });
+    const alert = await db.notification.create({ data: { userId: 'u_ana', type: 'TEST', title: 'Unread', audience: 'PARENT' } });
+    const state = async () => [
+      (await db.conversation.findUniqueOrThrow({ where: { parentId: 'u_ana' } })).parentLastReadAt,
+      (await db.notification.findUniqueOrThrow({ where: { id: alert.id } })).readAt,
+    ];
+    request.actAs = 'u_ana';
+    ok(await messages.markThreadRead({}));
+    ok(await notifications.markRead({ notificationId: alert.id }));
+    ok(await notifications.markAllRead());
+    expect(await state()).toEqual([null, null]);
+    // The parent's own reading still counts.
+    request.actAs = null;
+    as('u_ana');
+    ok(await messages.markThreadRead({}));
+    ok(await notifications.markAllRead());
+    for (const at of await state()) expect(at).not.toBeNull();
   });
 });

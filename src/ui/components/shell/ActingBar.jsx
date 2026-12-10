@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { Undo2 } from 'lucide-react';
 import { api, useAction } from '../../api';
+import { accountChanged } from '../../lib/acting';
 import { Button } from '../ui/Button';
 import { useResultToast } from '../ui/Toast';
 import { useShell } from './ShellContext';
@@ -9,6 +11,17 @@ export function ActingBar() {
   const { user } = useShell();
   const show = useResultToast();
   const [close, closing] = useAction(api.accounts.closeAccount);
+  // Back on this tab after opening another account (or going home) in a different one: show whose it is now.
+  useEffect(() => {
+    if (!user.acting) return undefined;
+    const check = () => document.visibilityState === 'visible' && accountChanged() && window.location.reload();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [user.acting]);
   if (!user.acting) return null;
   return (
     <div role="status" data-acting className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-warning-soft px-4 py-2 text-body text-warning-soft-foreground @3xl/app:px-8">
