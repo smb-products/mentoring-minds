@@ -98,7 +98,7 @@ test('nit 1: the stat sublines wrap to at most 2 lines with no ellipsis, and rea
     }
   }
   expect(seen).toContain('Oldest asked 2d ago');
-  expect(seen).toContain('Kindergarten to grade 6');
+  expect(seen).toContain('Kindergarten to grade 7');
   // Today's FAST card reads "8 students in grades 3–7"; Content's "Have the book" reads "of 8 students in grades 3–7".
   for (const t of seen.filter((s) => /students in grades 3–7$/.test(s))) expect(t).toMatch(/^(of )?\d+ students in grades 3–7$/);
   expect(seen.some((s) => /^\d+ students in grades 3–7$/.test(s)), "Today's FAST subline").toBe(true);
