@@ -166,7 +166,7 @@ export function Landing() {
         <section aria-labelledby="hero-title" className="px-4">
           <div
             data-hero
-            className="kid-first relative mx-auto max-w-[1128px] rounded-[32px] bg-landing-hero px-6 py-12 text-center"
+            className="kid-first relative mx-auto max-w-[1128px] rounded-[32px] bg-landing-hero px-6 py-[48px] text-center"
             style={GRAPH_PAPER}
           >
             <FloatingNumbers count={14} edges className="kid-sky-strong" />

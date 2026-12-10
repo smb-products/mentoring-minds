@@ -168,7 +168,7 @@ button.kid-figure:hover { box-shadow: 0 8px 0 color-mix(in srgb, var(--edge) 34%
 .kid-account { position: relative; border-radius: 18px; color: var(--foreground); background-color: var(--card); box-shadow: 0 4px 0 rgb(6 18 56 / .45); transition: transform .35s var(--spring), box-shadow .18s; }
 .kid-account:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(6 18 56 / .45); }
 .kid-account:active { transform: translateY(3px); box-shadow: none; }
-.kid-account-peek { position: absolute; right: 8px; bottom: calc(100% - 12px); width: 62px; z-index: -1; }
+.kid-account-peek { position: absolute; right: 14px; bottom: calc(100% - 10px); width: 40px; z-index: -1; }
 /* A short screen (or the Largest text size) has no room to spare: a smaller logo, no Brainy, and the links scroll. */
 @media (max-height: 760px) { .kid-home { --w: 84px; } .kid-account-peek { display: none; } .kid-link { min-height: 40px; } }
 @media (max-height: 640px) { .kid-home { --w: 52px; } }
