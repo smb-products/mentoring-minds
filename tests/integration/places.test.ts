@@ -1,5 +1,5 @@
 /** Vienne keeps her own list of places to meet, and can book one that isn't on it. */
-import { expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { as, db, fails, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 
@@ -59,4 +59,49 @@ it('only an active family sees the list', async () => {
   }
   await db.user.update({ where: { id: 'u_ana' }, data: { status: 'ACTIVE' } });
   ok(await scheduling.listLocations());
+});
+
+describe('places the app offers before she saves any', () => {
+  const names = async () => ok(await scheduling.listLocations()).map((l) => l.name);
+  const empty = () => db.$transaction([db.session.updateMany({ data: { locationId: null } }), db.location.deleteMany()]);
+  afterEach(() => {
+    delete process.env.MEETING_PLACES;
+  });
+
+  it('In-home always, and the ones set on the server; booking at one saves it', async () => {
+    await empty();
+    as('u_admin');
+    expect(await names()).toEqual(['In-home']);
+    process.env.MEETING_PLACES = ' North Example Library; South Example Library ;;north example library';
+    expect(await names()).toEqual(['North Example Library', 'South Example Library', 'In-home']);
+    expect(await db.location.count()).toBe(0); // looking saves nothing
+
+    const s = ok(await scheduling.createSessionAsAdmin({ studentId: 's_mateo', locationId: 'place:South Example Library', startsAt: at(53), durationMin: 30 }));
+    expect(s.location).toMatchObject({ name: 'South Example Library', kind: 'LIBRARY' });
+    // Still one of it, saved or not; a screen that loaded before finds the same one.
+    expect((await names()).filter((n) => n === 'South Example Library')).toHaveLength(1);
+    const again = ok(await scheduling.createSessionAsAdmin({ studentId: 's_mateo', locationId: 'place:South Example Library', startsAt: at(54), durationMin: 30 }));
+    expect(again.location?.id).toBe(s.location?.id);
+    fails(await scheduling.createSessionAsAdmin({ studentId: 's_mateo', locationId: 'place:Made Up', startsAt: at(55), durationMin: 30 }), 'INVALID', /location/i);
+  });
+
+  it('taken off the list, it stays off, and can come back', async () => {
+    await empty();
+    as('u_admin');
+    process.env.MEETING_PLACES = 'North Example Library';
+    ok(await scheduling.removeLocation({ locationId: 'place:North Example Library' }));
+    ok(await scheduling.removeLocation({ locationId: 'place:In-home' }));
+    expect(await names()).toEqual([]);
+    ok(await scheduling.addLocation({ name: 'North Example Library', kind: 'LIBRARY' }));
+    expect(await names()).toEqual(['North Example Library']);
+  });
+
+  it('a home visit: she can leave off the address, a family can’t', async () => {
+    await empty();
+    as('u_admin');
+    const s = ok(await scheduling.createSessionAsAdmin({ studentId: 's_mateo', locationId: 'place:In-home', startsAt: at(56), durationMin: 30 }));
+    expect(s).toMatchObject({ location: { kind: 'HOME' }, address: null });
+    as('u_ana');
+    fails(await scheduling.requestSession({ studentId: 's_mateo', locationId: s.location!.id, startsAt: at(5), durationMin: 45 }), 'INVALID', /address/);
+  });
 });
