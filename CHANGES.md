@@ -3,6 +3,12 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: Session news by email
+- **New:** session news is emailed as well as shown in the app (src/lib/notify.ts, sessionEmail in src/lib/email.ts): a
+  parent when a session is booked, confirmed, moved, cancelled or turned down, and the reminder; Mrs. Elliott when a parent
+  asks for one or cancels one. Only where Resend is set up. No locked test changes.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: a family waited for a session email that the app never sent.
+
 ## 2026-12-09: Mrs. Elliott's places to meet
 - **New:** she adds and removes her own meeting places in Settings (scheduling.addLocation, removeLocation; docs/CONTRACT.md),
   and can book a session at another location she types in. Real places stay out of the repo. No locked test changes.
