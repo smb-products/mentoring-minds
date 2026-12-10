@@ -5,14 +5,17 @@ import { Button } from '../ui/Button';
 import { Field, Input, Segmented, Select } from '../ui/Form';
 import { Drawer } from '../ui/Overlay';
 import { useResultToast } from '../ui/Toast';
+import { firstPlace } from './SessionParts';
+
+const OTHER = 'other'; // a place that isn't on her list, typed for this one session
 
 /** Admin: book a session directly (phone / in-person bookings). Calls scheduling.createSessionAsAdmin. */
 export function AddSessionDrawer({ open, onClose, defaultDate }) {
   const show = useResultToast();
   const { data: families = [] } = useQuery(() => api.families.listFamilies({ status: 'ACTIVE' }), []);
   const { data: locations = [] } = useQuery(() => api.scheduling.listLocations(), []);
-  const students = useMemo(() => families.flatMap((f) => f.students.map((s) => ({ ...s, parentName: f.name }))), [families]);
-  const [form, setForm] = useState({ studentId: '', mode: 'IN_PERSON', date: '', time: '16:00', durationMin: 45, locationId: 'loc_studio', address: '' });
+  const students = useMemo(() => families.flatMap((f) => f.students.map((s) => ({ ...s, parentName: f.name, parentEmail: f.email }))), [families]);
+  const [form, setForm] = useState({ studentId: '', mode: 'IN_PERSON', date: '', time: '16:00', durationMin: 45, locationId: '', address: '' });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const [create, saving] = useAction(api.scheduling.createSessionAsAdmin);
 
@@ -21,7 +24,10 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
   }, [open, defaultDate]);
 
   const student = students.find((s) => s.id === form.studentId);
-  const location = locations.find((l) => l.id === form.locationId);
+  const placeId = form.locationId || firstPlace(locations) || OTHER;
+  const location = locations.find((l) => l.id === placeId);
+  const other = form.mode === 'IN_PERSON' && placeId === OTHER;
+  const noAddress = form.mode === 'IN_PERSON' && (other || location?.kind === 'HOME') && !form.address.trim();
 
   return (
     <Drawer
@@ -34,10 +40,10 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button
             variant="primary"
-            disabled={saving || !form.studentId}
+            disabled={saving || !form.studentId || noAddress}
             onClick={async () => {
               const startsAt = fromDateTimeInput(form.date, form.time).toISOString();
-              const res = await create({ studentId: form.studentId, mode: form.mode, locationId: form.locationId, address: form.address, startsAt, durationMin: form.durationMin });
+              const res = await create({ studentId: form.studentId, mode: form.mode, locationId: other ? null : placeId, address: form.address, startsAt, durationMin: form.durationMin });
               if (show(res, 'Session added', `${student.firstName}’s family has been notified.`)) onClose();
             }}
           >
@@ -47,7 +53,7 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
       }
     >
       <div className="space-y-5">
-        <Field label="Student">
+        <Field label="Student" hint={student && `We’ll tell ${student.parentName}${student.parentEmail ? ` at ${student.parentEmail}` : ''}, and it goes on their Sessions page.`}>
           {(id) => (
             <Select id={id} value={form.studentId} onChange={(e) => set({ studentId: e.target.value })}>
               <option value="">Choose a student</option>
@@ -71,12 +77,14 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
           <>
             <Field label="Location">
               {(id) => (
-                <Select id={id} value={form.locationId} onChange={(e) => set({ locationId: e.target.value })}>
+                <Select id={id} value={placeId} onChange={(e) => set({ locationId: e.target.value })}>
                   {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  <option value={OTHER}>Other location</option>
                 </Select>
               )}
             </Field>
             {location?.kind === 'HOME' && <Field label="Home address">{(id) => <Input id={id} value={form.address} onChange={(e) => set({ address: e.target.value })} placeholder="Street address" />}</Field>}
+            {other && <Field label="Where" hint="To keep a place on this list, add it in Settings, Locations.">{(id) => <Input id={id} value={form.address} maxLength={200} onChange={(e) => set({ address: e.target.value })} placeholder="Name or address" />}</Field>}
           </>
         ) : (
           <p className="rounded-md bg-muted px-3 py-2.5 text-body text-muted-foreground">Uses your video link from Settings. You can change it for this session afterwards.</p>

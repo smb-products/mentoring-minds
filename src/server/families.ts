@@ -203,7 +203,7 @@ const childrenSchema = z.object({
           .trim()
           .min(1, 'Add your child’s first name')
           .max(40, 'Keep your child’s first name under 40 characters'),
-        grade: z.number('Choose your child’s grade').int('Choose a grade from K to 6').min(0, 'Choose a grade from K to 6').max(6, 'Choose a grade from K to 6'),
+        grade: z.number('Choose your child’s grade').int('Choose a grade from K to 7').min(0, 'Choose a grade from K to 7').max(7, 'Choose a grade from K to 7'),
       }),
       'Add at least one child',
     )

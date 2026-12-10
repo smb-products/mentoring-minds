@@ -30,7 +30,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: 'Who else handles it',
-    body: <p>We never sell or share your information. Only the services that run the app handle it: Vercel (hosting), Neon (the database), Google (if you sign in with Google) and, if you turn on notifications, your phone’s notification service (Apple or Google), which delivers them.</p>,
+    body: <p>We never sell or share your information. Only the services that run the app handle it: Vercel (hosting), Neon (the database), Google (if you sign in with Google), Resend (which sends our emails) and, if you turn on notifications, your phone’s notification service (Apple or Google), which delivers them.</p>,
   },
   {
     title: 'Where it lives',

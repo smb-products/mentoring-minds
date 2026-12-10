@@ -2,7 +2,8 @@ import 'server-only';
 
 /**
  * Optional email through Resend (docs/DEPLOY.md → 3b). Off unless RESEND_API_KEY and EMAIL_FROM are both set;
- * then Families → Email it sends the invite from the app. Without it, Email it opens Mrs. Elliott's own mail app.
+ * then Families → Email it sends the invite from the app, and session news is emailed (sessionEmail). Without it,
+ * Email it opens Mrs. Elliott's own mail app, and session news is in the app only.
  * A plain fetch, no SDK. Replies go to EMAIL_REPLY_TO (her inbox) when it's set.
  */
 export const emailEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
@@ -13,11 +14,18 @@ export type Email = { to: string; subject: string; text: string; html: string };
 export async function sendEmail({ to, subject, text, html }: Email): Promise<void> {
   if (!emailEnabled()) throw new Error('Email is not set up');
   const replyTo = process.env.EMAIL_REPLY_TO?.trim();
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, text, html, ...(replyTo && { reply_to: replyTo }) }),
-  });
+  const post = () =>
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [to], subject, text, html, ...(replyTo && { reply_to: replyTo }) }),
+    });
+  let res = await post();
+  // Resend takes a few a second: a morning of reminders waits its turn.
+  for (let i = 1; res.status === 429 && i <= 4; i += 1) {
+    await new Promise((r) => setTimeout(r, i * 1000));
+    res = await post();
+  }
   if (!res.ok) {
     // Resend's error names the problem (a bad key, an unverified domain); never the key itself.
     const detail = await res.text().catch(() => '');
@@ -55,7 +63,7 @@ export function emailLayout({ origin, preview, body }: { origin: string; preview
 ${body}
 </td></tr>
 <tr><td align="center" style="padding:24px 12px 0;font-family:${FONT};font-size:13px;line-height:1.6;color:${C.muted}">
-<strong style="color:${C.body}">Mentoring Minds Academy</strong><br>Math tutoring for grades K–6, in person and online<br>
+<strong style="color:${C.body}">Mentoring Minds Academy</strong><br>Math tutoring for grades K–7, in person and online<br>
 <a href="${escapeHtml(origin)}" style="color:${C.muted};text-decoration:underline">${escapeHtml(site)}</a> · Questions? Just reply to this email.
 </td></tr>
 </table>
@@ -90,7 +98,7 @@ export function inviteEmail({ parentName, children, link, expiresAt, timeZone = 
     'Mrs. Elliott',
     '',
     '--',
-    'Mentoring Minds Academy · Math tutoring for grades K–6',
+    'Mentoring Minds Academy · Math tutoring for grades K–7',
     'Questions? Just reply to this email.',
   ];
   const origin = new URL(link).origin;
@@ -101,4 +109,24 @@ ${button(link, 'Create your account')}
 <p style="margin:0">See you soon,<br><strong style="color:${C.ink}">Mrs. Elliott</strong></p>
 <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid ${C.border};font-size:13px;line-height:1.5;color:${C.muted}">Button not working? Copy this link into your browser:<br><a href="${escapeHtml(link)}" style="color:${C.brand};word-break:break-all">${escapeHtml(link)}</a></p>`;
   return { subject, text: lines.join('\n'), html: emailLayout({ origin, preview, body }) };
+}
+
+export type SessionNews = { startsAt: Date; durationMin: number; mode: string; location: { name: string; kind: string } | null; address: string | null; student: { firstName: string } };
+
+/**
+ * Session news (booked, confirmed, moved, cancelled, a reminder, a new request): what happened, when, where and for whom.
+ * A home visit never says the address. `note` is what the other person wrote (a reason).
+ */
+export function sessionEmail({ title, session: s, note, link, timeZone }: { title: string; session: SessionNews; note?: string | null; link: string; timeZone: string }) {
+  const subject = title.replace(/\s+/g, ' ').trim();
+  const when = `${s.startsAt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone })} at ${s.startsAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })}`;
+  const where = s.mode === 'VIDEO' ? 'Video call' : s.location?.kind === 'HOME' ? 'At home' : (s.location?.name ?? s.address ?? 'In person');
+  const rows = [['Student', s.student.firstName], ['When', when], ['How long', `${s.durationMin} minutes`], ['Where', where], ...(note ? [['Note', note]] : [])];
+  const text = [`${subject}`, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `See it in the app: ${link}`, '', '--', 'Mentoring Minds Academy', 'Questions? Just reply to this email.'].join('\n');
+  const body = `<p style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:bold;color:${C.ink}">${escapeHtml(subject)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows
+    .map(([k, v]) => `<tr><td valign="top" style="padding:8px 16px 8px 0;width:84px;font-family:${FONT};font-size:14px;color:${C.muted}">${k}</td><td valign="top" style="padding:8px 0;font-family:${FONT};font-size:16px;font-weight:bold;color:${C.ink}">${escapeHtml(v)}</td></tr>`)
+    .join('')}</table>
+${button(link, 'See it in the app')}`;
+  return { subject, text, html: emailLayout({ origin: new URL(link).origin, preview: `${when}. ${where}.`, body }) };
 }

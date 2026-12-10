@@ -66,7 +66,7 @@ export default function TodayPage() {
           { label: 'Requests', value: data.pendingRequests.length, icon: MailQuestion, highlight: data.pendingRequests.length > 0, onClick: () => navigate('/admin/schedule'), note: oldest ? `Oldest asked ${fmtAgo(oldest.createdAt).toLowerCase()}` : 'Nothing waiting' },
           { label: 'To check', value: data.gradingQueue.length, icon: ClipboardCheck, highlight: data.gradingQueue.length > 0, onClick: () => navigate('/admin/assignments'), note: data.gradingQueue.length ? data.gradingQueue.map((g) => g.student.firstName).join(', ') : 'All caught up' },
           data.fastWindow
-            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'Now' : daysLabel(data.fastWindow.daysUntil), icon: Flag, note: `${data.fastStudents} students in grades 3–6` }
+            ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'Now' : daysLabel(data.fastWindow.daysUntil), icon: Flag, note: `${data.fastStudents} students in grades 3–7` }
             : { label: 'FAST', value: '—', icon: Flag, note: 'Add testing dates in Settings', onClick: () => navigate('/admin/settings') },
         ]}
       />

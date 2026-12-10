@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { requireActive, requireAdmin, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
-import { httpsUrl, id, ids, instant, int, mode as modeSchema, optText, parse } from '@/lib/validate';
+import { httpsUrl, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
 import { conflicts, openSlots, type AvailabilityRow, type Booked, type Mode, type Place } from '@/lib/slots';
 import { zonedDay } from '@/lib/time';
 import { loadSettings, type AppSettings } from '@/lib/settings';
@@ -114,18 +114,40 @@ export const removeTimeOff = action(async (input: { timeOffId: string }) => {
   return null;
 });
 
+/** Active families and Vienne: the list can carry her studio's address. */
 export const listLocations = query(async () => {
-  await requireUser();
+  await requireActive();
   return db.location.findMany({ where: { active: true }, orderBy: { name: 'asc' } });
+});
+
+/** A place to meet, added in Settings. Real places are only ever in the database, never in the code (the repo is public). */
+export const addLocation = action(async (input: { name: string; kind: 'TUTOR' | 'HOME' | 'LIBRARY'; address?: string | null }) => {
+  await requireAdmin();
+  const v = parse(z.object({ name: text(80).min(1, 'Add the place’s name'), kind: z.enum(['TUTOR', 'HOME', 'LIBRARY'], 'Choose the kind of place'), address: optText(200) }), input);
+  const data = { ...v, address: v.kind === 'HOME' ? null : v.address }; // each family gives its own address
+  const same = await db.location.findFirst({ where: { name: { equals: v.name, mode: 'insensitive' } }, orderBy: { active: 'desc' } });
+  need(!same?.active, `${v.name} is already on your list`);
+  return same ? db.location.update({ where: { id: same.id }, data: { ...data, active: true } }) : db.location.create({ data });
+});
+
+/** Off the list for new sessions. Sessions already booked there keep it. */
+export const removeLocation = action(async (input: { locationId: string }) => {
+  await requireAdmin();
+  const { locationId } = parse(z.object({ locationId: id }), input);
+  found(await db.location.findFirst({ where: { id: locationId, active: true } }), 'Place');
+  await db.location.update({ where: { id: locationId }, data: { active: false } });
+  return null;
 });
 
 /* ── Open slots ─────────────────────────────────────────── */
 
-const placeInput = { mode: modeSchema.default('IN_PERSON'), locationId: id.nullish(), address: optText(200) };
+// A blank locationId is no location: what the booking form sends for a video call while her list is empty.
+const placeInput = { mode: modeSchema.default('IN_PERSON'), locationId: optText(64), address: optText(200) };
 
-/** Validates mode/location/address and returns what's stored on the session. */
-async function placeFields(input: { mode: Mode; locationId?: string | null; address?: string | null }, tx: Tx | typeof db = db): Promise<Place> {
+/** Validates mode/location/address and returns what's stored on the session. `anywhere`: Vienne may type a place that isn't on her list. */
+async function placeFields(input: { mode: Mode; locationId?: string | null; address?: string | null }, tx: Tx | typeof db = db, anywhere = false): Promise<Place> {
   if (input.mode === 'VIDEO') return { mode: 'VIDEO', locationId: null, address: null };
+  if (anywhere && !input.locationId && input.address) return { mode: 'IN_PERSON', locationId: null, address: input.address };
   const loc = input.locationId ? await tx.location.findFirst({ where: { id: input.locationId, active: true } }) : null;
   need(loc, 'Choose a location');
   need(loc.kind !== 'HOME' || input.address, 'Add the address for a home visit');
@@ -200,7 +222,7 @@ export const listSessions = query(async (input: { from?: string; to?: string; st
 
 /* ── Lifecycle ──────────────────────────────────────────── */
 
-const fmtLabel = (s: SessionRow) => `${s.student.firstName}, ${s.durationMin} min, ${s.mode === 'VIDEO' ? 'video call' : (s.location?.name ?? 'in person')}`;
+const fmtLabel = (s: SessionRow) => `${s.student.firstName}, ${s.durationMin} min, ${s.mode === 'VIDEO' ? 'video call' : (s.location?.name ?? s.address ?? 'in person')}`;
 
 async function loadSession(sessionId: string, tx: Tx | typeof db = db) {
   return found(await tx.session.findUnique({ where: { id: sessionId }, include: sessionInclude }), 'Session');
@@ -250,7 +272,7 @@ export const requestSession = action(async (input: { studentId: string; mode?: M
       include: sessionInclude,
     });
   });
-  await notifyAdmins({ type: 'SESSION_REQUESTED', title: `New request from ${user.name}`, body: fmtLabel(session), href: '/admin/schedule', about: session.id, studentId: student.id, parentId: student.parentId });
+  await notifyAdmins({ type: 'SESSION_REQUESTED', title: `New request from ${user.name}`, body: fmtLabel(session), href: '/admin/schedule', about: session.id, studentId: student.id, parentId: student.parentId, email: { session: session, note: v.parentNote } });
   return sessionDTO(session);
 });
 
@@ -272,7 +294,7 @@ export const confirmSession = action(async (input: { sessionId: string }) => {
   });
   // The video link is part of the confirmation, not a separate notification.
   const body = s.mode === 'VIDEO' ? `${fmtLabel(s)}. The Join call button appears ${settings.joinOpensMin} minutes before.` : fmtLabel(s);
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
   return sessionDTO(s);
 });
 
@@ -282,7 +304,7 @@ export const declineSession = action(async (input: { sessionId: string; reason?:
   const cur = await loadSession(v.sessionId);
   need(cur.status === 'REQUESTED', 'Only requests can be declined');
   const s = await db.session.update({ where: { id: v.sessionId }, data: { status: 'DECLINED', declineReason: v.reason }, include: sessionInclude });
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_DECLINED', title: `Mrs. Elliott couldn’t take ${s.student.firstName}’s request`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_DECLINED', title: `Mrs. Elliott couldn’t take ${s.student.firstName}’s request`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, note: v.reason } });
   return sessionDTO(s);
 });
 
@@ -298,9 +320,9 @@ export const cancelSession = action(async (input: { sessionId: string; reason?: 
   }
   const s = await db.session.update({ where: { id: v.sessionId }, data: { status: 'CANCELLED', cancelledById: user.id, cancelledAt: new Date(), cancelReason: v.reason }, include: sessionInclude });
   if (admin) {
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott cancelled ${s.student.firstName}’s session`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
+    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott cancelled ${s.student.firstName}’s session`, body: v.reason || fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, note: v.reason } });
   } else {
-    await notifyAdmins({ type: 'SESSION_CANCELLED_BY_PARENT', title: `${user.name} cancelled a session`, body: v.reason ? `${fmtLabel(s)}. ${v.reason}` : fmtLabel(s), href: '/admin/schedule', about: s.id, studentId: s.studentId, parentId: s.student.parentId });
+    await notifyAdmins({ type: 'SESSION_CANCELLED_BY_PARENT', title: `${user.name} cancelled a session`, body: v.reason ? `${fmtLabel(s)}. ${v.reason}` : fmtLabel(s), href: '/admin/schedule', about: s.id, studentId: s.studentId, parentId: s.student.parentId, email: { session: s, note: v.reason } });
   }
   return admin ? sessionDTO(s) : sessionForParent(s, settings);
 });
@@ -317,7 +339,7 @@ export const rescheduleSession = action(async (input: { sessionId: string; start
     if (conflicts(v.startsAt, end, cur as Place, { ...cal, ignoreId: cur.id })) throw new ApiError('SLOT_TAKEN', 'That overlaps another session.');
     return tx.session.update({ where: { id: cur.id }, data: { startsAt: v.startsAt, endsAt: end, durationMin: dur, reminderSentAt: null }, include: sessionInclude });
   });
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
   return sessionDTO(s);
 });
 
@@ -329,7 +351,7 @@ export const createSessionAsAdmin = action(
     found(await db.student.findFirst({ where: { id: v.studentId, status: { not: 'ARCHIVED' } } }), 'Student');
     const end = new Date(v.startsAt.getTime() + v.durationMin * MIN);
     const s = await withCalendar(async (tx) => {
-      const place = await placeFields(v, tx);
+      const place = await placeFields(v, tx, true);
       const cal = await calendar(tx, { from: v.startsAt, to: end });
       if (conflicts(v.startsAt, end, place, cal)) throw new ApiError('SLOT_TAKEN', 'That overlaps another session.');
       const meetingUrl = place.mode === 'VIDEO' ? v.meetingUrl || settings.defaultMeetingUrl : null;
@@ -339,7 +361,7 @@ export const createSessionAsAdmin = action(
         include: sessionInclude,
       });
     });
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `New session booked for ${s.student.firstName}`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId });
+    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `New session booked for ${s.student.firstName}`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
     return sessionDTO(s);
   },
 );

@@ -17,6 +17,32 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Why:** Mrs. Elliott finds the app too bland for children and wants a wow on first open, more motion and a bigger
   logo in the app.
 - **Approved:** Javaris, 2026-12-09, who asked OSA to build it directly. Test edits need a lead's review in the PR.
+## 2026-12-09: The landing page loses its sample progress card
+- **What changes:** the dark "Progress · Ella, grade 3" card, labelled "Sample screen with demo data", comes off the landing
+  page. The list of what the app does takes its place beside the heading.
+- **Locked tests edited:** l4-landing-c and tests/holdout/L4.spec.ts (the card is gone, where they read its words) and
+  s38-landing-copy and tests/holdout/S38.spec.ts (the card's "From Mrs. Elliott" label went with it).
+- **Why, and who approved:** Javaris, 2026-12-09 ("take the Ella card off the landing page").
+
+## 2026-12-09: Session news by email
+- **New:** session news is emailed as well as shown in the app (src/lib/notify.ts, sessionEmail in src/lib/email.ts): a
+  parent when a session is booked, confirmed, moved, cancelled or turned down, and the reminder; Mrs. Elliott when a parent
+  asks for one or cancels one. Only where Resend is set up. No locked test changes.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: a family waited for a session email that the app never sent.
+
+## 2026-12-09: Mrs. Elliott's places to meet
+- **New:** she adds and removes her own meeting places in Settings (scheduling.addLocation, removeLocation; docs/CONTRACT.md),
+  and can book a session at another location she types in. Real places stay out of the repo. No locked test changes.
+- **Fixed:** a family that chose Our home was never shown any open times; two libraries both read "Library".
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: the Location list was empty on the live site.
+
+## 2026-12-09: Grade 7
+- **What changes:** a child can be in grade 7 (it stopped at 6): adding a child, inviting a family, the sign-up and
+  contact forms, and the grades on a resource or a skill. Grade 7 takes FAST. It has no book and no area levels yet.
+- **Locked tests edited:** the words K-6 become K-7 in l1-landing, l2-request-invite, l3-landing-polish, j3-landing-signup
+  and l4-landing-c; grades 3-6 becomes 3-7 in p2b-screens; the grade list in j2-open-signup ends at 7; the too-high grade becomes 8 in l2-request-invite.test.ts and
+  s36-open-signup.test.ts, and areas.test.ts reads K-7.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: she has two 7th graders to invite.
 
 ## 2026-12-06: R5, p2a-design follows Home's new Latest progress spacing
 - **Locked test edited:** tests/p2a-design.test.ts, "page grids start from one shrinkable column": Home's Latest

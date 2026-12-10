@@ -50,7 +50,7 @@ export default function ContentPage() {
         className="mb-5"
         items={[
           { label: 'Answer keys ready', value: `${keyed} of ${tests}`, note: 'Tests you can assign', onClick: () => setTab('book') },
-          { label: 'Have the book', value: books.reduce((n, b) => n + b.studentsWithBook, 0), note: `of ${books.reduce((n, b) => n + b.studentsInGrade, 0)} students in grades 3–6` },
+          { label: 'Have the book', value: books.reduce((n, b) => n + b.studentsWithBook, 0), note: `of ${books.reduce((n, b) => n + b.studentsInGrade, 0)} students in grades 3–7` },
           { label: 'Library', value: resources.length, note: (() => { const n = resources.filter((r) => r.status === 'DRAFT').length; return `${n} draft${n === 1 ? '' : 's'}`; })(), onClick: () => setTab('library') },
           { label: 'Skills', value: skills.length, note: 'Linked to Florida standards', onClick: () => setTab('skills') },
         ]}
@@ -119,7 +119,7 @@ function Library({ resources }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Segmented size="sm" label="Grades" value={grades} onChange={setGrades} options={[{ value: '', label: 'All grades' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: '3–6' }]} />
+        <Segmented size="sm" label="Grades" value={grades} onChange={setGrades} options={[{ value: '', label: 'All grades' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: '3–7' }]} />
         <Segmented size="sm" label="Status" value={status} onChange={setStatus} options={[{ value: '', label: 'All' }, { value: 'PUBLISHED', label: 'Published' }, { value: 'DRAFT', label: 'Drafts' }]} />
       </div>
       <Section flush>
@@ -170,7 +170,7 @@ function Skills({ skills }) {
   const strandName = (code) => STRANDS.find((s) => s.code === code)?.name ?? code;
   return (
     <div className="grid items-start gap-5 @4xl/page:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <Section title="Skills you teach" description="Session notes and progress reports use these. Each one counts toward a FAST area in grades 3–6.">
+      <Section title="Skills you teach" description="Session notes and progress reports use these. Each one counts toward a FAST area in grades 3–7.">
         {skills.map((k) => (
           <div key={k.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 @3xl/page:px-5">
             <div className="min-w-0 flex-1">
