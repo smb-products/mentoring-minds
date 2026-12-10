@@ -8,6 +8,7 @@ import { Empty } from '../ui/Display';
 import { Field, Input, Segmented, Textarea } from '../ui/Form';
 import { Drawer } from '../ui/Overlay';
 import { useResultToast } from '../ui/Toast';
+import { firstPlace } from './SessionParts';
 
 /** One numbered step of the booking flow (the steps are a real sequence). */
 function Step({ n, title, done, children }) {
@@ -27,11 +28,13 @@ function Step({ n, title, done, children }) {
 export function RequestSessionDrawer({ open, onClose, student }) {
   const show = useResultToast();
   const { data: locations = [] } = useQuery(() => api.scheduling.listLocations(), []);
-  const [form, setForm] = useState({ mode: 'IN_PERSON', durationMin: 45, locationId: 'loc_studio', address: '', parentNote: '' });
+  const [form, setForm] = useState({ mode: 'IN_PERSON', durationMin: 45, locationId: '', address: '', parentNote: '' });
   const [day, setDay] = useState(null);
   const [slot, setSlot] = useState(null);
   const [sent, setSent] = useState(null);
   const set = (p) => setForm((f) => ({ ...f, ...p }));
+  const placeId = form.locationId || firstPlace(locations);
+  const noPlace = form.mode === 'IN_PERSON' && !placeId;
   const [request, sending] = useAction(api.scheduling.requestSession);
 
   useEffect(() => {
@@ -45,8 +48,8 @@ export function RequestSessionDrawer({ open, onClose, student }) {
   const from = startOfDay(addDays(new Date(), 1)).toISOString();
   const to = addDays(new Date(), 28).toISOString();
   const { data: slots = [] } = useQuery(
-    () => (open ? api.scheduling.getOpenSlots({ durationMin: form.durationMin, mode: form.mode, locationId: form.locationId, address: form.address, from, to }) : []),
-    [open, form.durationMin, form.mode, form.locationId],
+    () => (open && !noPlace ? api.scheduling.getOpenSlots({ durationMin: form.durationMin, mode: form.mode, locationId: placeId, address: form.address || 'home', from, to }) : []),
+    [open, form.durationMin, form.mode, placeId],
   );
   const days = useMemo(() => {
     const map = new Map();
@@ -65,7 +68,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
   }, [days]);
 
   if (!student) return null;
-  const location = locations.find((l) => l.id === form.locationId);
+  const location = locations.find((l) => l.id === placeId);
   const daySlots = days.find((d) => day && sameDay(d.day, day))?.slots ?? [];
   const groups = [
     ['Morning', daySlots.filter((s) => hourOf(s.startsAt) < 12)],
@@ -99,7 +102,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
               variant="primary"
               disabled={!slot || sending || (form.mode === 'IN_PERSON' && location?.kind === 'HOME' && !form.address.trim())}
               onClick={async () => {
-                const data = show(await request({ studentId: student.id, mode: form.mode, locationId: form.locationId, address: form.address, startsAt: slot.startsAt, durationMin: form.durationMin, parentNote: form.parentNote }));
+                const data = show(await request({ studentId: student.id, mode: form.mode, locationId: placeId, address: form.address, startsAt: slot.startsAt, durationMin: form.durationMin, parentNote: form.parentNote }));
                 if (data) setSent(data);
               }}
             >
@@ -129,15 +132,16 @@ export function RequestSessionDrawer({ open, onClose, student }) {
             <>
             <div className="mt-3 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Where">
               {locations.map((l) => {
-                const sel = form.locationId === l.id;
+                const sel = placeId === l.id;
                 return (
                   <button key={l.id} type="button" role="radio" aria-checked={sel} onClick={() => set({ locationId: l.id })} className={cn('rounded-md border px-2.5 py-3 text-left transition-colors', sel ? 'border-primary bg-brand-soft ring-1 ring-primary' : 'border-border bg-card hover:bg-accent')}>
-                    <span className={cn('block text-small font-medium leading-tight', sel && 'text-brand-soft-foreground')}>{l.kind === 'HOME' ? 'Our home' : l.kind === 'TUTOR' ? 'Mrs. Elliott’s studio' : 'Library'}</span>
+                    <span className={cn('block text-small font-medium leading-tight', sel && 'text-brand-soft-foreground')}>{l.kind === 'HOME' ? 'Our home' : l.kind === 'TUTOR' ? 'Mrs. Elliott’s studio' : l.name}</span>
                     <span className="mt-0.5 block truncate text-caption font-normal text-muted-foreground">{l.kind === 'HOME' ? 'Mrs. Elliott comes to you' : l.address}</span>
                   </button>
                 );
               })}
             </div>
+            {noPlace && <p className="mt-1 text-body text-muted-foreground">Mrs. Elliott hasn’t added places to meet yet. Choose a video call, or message her.</p>}
             {location?.kind === 'HOME' && <div className="mt-3"><Field label="Your address">{(id) => <Input id={id} value={form.address} onChange={(e) => set({ address: e.target.value })} placeholder="Street address" />}</Field></div>}
             </>
             )}

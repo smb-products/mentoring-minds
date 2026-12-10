@@ -119,7 +119,7 @@ function Library({ resources }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Segmented size="sm" label="Grades" value={grades} onChange={setGrades} options={[{ value: '', label: 'All grades' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: '3–6' }]} />
+        <Segmented size="sm" label="Grades" value={grades} onChange={setGrades} options={[{ value: '', label: 'All grades' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: '3–7' }]} />
         <Segmented size="sm" label="Status" value={status} onChange={setStatus} options={[{ value: '', label: 'All' }, { value: 'PUBLISHED', label: 'Published' }, { value: 'DRAFT', label: 'Drafts' }]} />
       </div>
       <Section flush>
