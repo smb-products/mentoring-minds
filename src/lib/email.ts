@@ -48,14 +48,12 @@ const FONT = 'Arial,Helvetica,sans-serif';
  * `origin` is the site the email links to, so the logo comes from the same place.
  */
 export function emailLayout({ origin, preview, body }: { origin: string; preview: string; body: string }) {
-  // Pads the preview so the inbox doesn't fill the line with the email's first words.
-  const pad = '&#8199;&#65279;&#847; '.repeat(40);
   const site = origin.replace(/^https?:\/\//, '');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>Mentoring Minds</title></head>
 <body style="margin:0;padding:0;background:${C.page};-webkit-text-size-adjust:100%">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${escapeHtml(preview)}${pad}</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${escapeHtml(preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.page}"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
 <tr><td align="center" style="padding:0 0 20px"><a href="${escapeHtml(origin)}" style="text-decoration:none"><img src="${escapeHtml(origin)}/logo-192.png" width="72" height="72" alt="Mentoring Minds" style="display:block;border:0;width:72px;height:72px"></a></td></tr>

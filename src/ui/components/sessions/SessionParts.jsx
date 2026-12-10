@@ -20,7 +20,7 @@ export const firstPlace = (locations) => (locations.find((l) => l.kind === 'TUTO
 export function placeLabel(session, { forParent } = {}) {
   if (session.mode === 'VIDEO') return 'Video call';
   const kind = session.location?.kind;
-  if (kind === 'HOME') return forParent ? 'At your home' : `Home visit, ${session.address}`;
+  if (kind === 'HOME') return forParent ? 'At your home' : session.address ? `Home visit, ${session.address}` : 'Home visit';
   if (kind === 'LIBRARY') return session.location.name;
   if (!kind) return session.address || 'In person';
   return forParent ? 'Mrs. Elliott’s studio' : 'Studio';
