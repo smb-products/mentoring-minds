@@ -40,13 +40,13 @@ const region = (page: Page, name: string) => page.getByRole('region', { name, ex
 const squish = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
 
 test.describe('signed out', () => {
-  test('the header: the brain logo at 32px, the name, and Services, Rates, Sign in and Get started', async ({ page }) => {
+  test('the header: the brain logo at 56px, the name, and Services, Rates, Sign in and Get started', async ({ page }) => {
     await page.goto('/');
     const header = page.locator('header').first();
     const logo = header.getByRole('img', { name: 'Mentoring Minds' });
     const size = await box(logo);
-    expect(Math.round(size.width)).toBe(32);
-    expect(Math.round(size.height)).toBe(32);
+    expect(Math.round(size.width)).toBe(56);
+    expect(Math.round(size.height)).toBe(56);
     const home = header.getByRole('link', { name: /Mentoring Minds Academy/ });
     await expect(home).toHaveAttribute('href', '/');
     await expect(home).toContainText('Mentoring Minds Academy');

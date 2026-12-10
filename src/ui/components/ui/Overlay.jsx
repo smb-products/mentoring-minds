@@ -65,7 +65,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
   if (!open || !host) return null;
   return createPortal(
     <div className="absolute inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-ink/35" />
+      <button type="button" aria-label="Close" onClick={onClose} className="kid-scrim absolute inset-0 bg-ink/35" />
       <div
         ref={panelRef}
         tabIndex={-1}
@@ -85,7 +85,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
           <IconButton icon={X} label="Close" onClick={onClose} className="-mr-1.5" />
         </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        <div className="kid-drawer-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
         {footer && <div className={cn('flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-5', phone ? 'pt-3 pb-[max(env(safe-area-inset-bottom),12px)]' : 'py-4')}>{footer}</div>}
       </div>
     </div>,

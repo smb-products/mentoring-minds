@@ -4,8 +4,8 @@ import { expect, freshData, test, USERS, type Who } from './support/fixtures';
 import { main, openAccount } from './support/ui';
 
 /**
- * P1 (docs/DESIGN.md → App polish, docs/design/app-today.html): the app shell on the light page. A white
- * sidebar with a right border, the selected item soft blue with blue text, round counts after the label, the
+ * P1 (docs/DESIGN.md → App polish, Kids look): the app shell on the light page. A blue floating
+ * sidebar, the selected item a white pill with blue text, round gold counts after the label, the
  * Account control showing the person, no navy band behind the page title (28px, 700), white stat cards with a
  * tinted icon square, and the landing page's blue (#1F5EFF) on primary buttons. On a phone the bottom nav is
  * light too and nothing scrolls sideways. The fixture fails any test that logs a console error.
@@ -14,6 +14,8 @@ freshData();
 
 const WHITE = 'rgb(255, 255, 255)';
 const BLUE = 'rgb(31, 94, 255)'; // #1F5EFF, --mm-brand-600
+const GOLD = 'rgb(255, 207, 63)'; // #FFCF3F
+const RAIL = 'rgb(29, 73, 207)'; // --rail, under the sidebar's gradient
 const SOFT_BLUE = 'rgb(238, 243, 255)'; // #EEF3FF, --mm-brand-50
 
 /** Navy classes inside the shell's own parts: the sidebar, the phone nav and the page header. */
@@ -56,7 +58,7 @@ const people: { who: Who; from: 'u_ana' | 'u_admin'; url: string; selected: stri
 ];
 
 for (const p of people) {
-  test(`${p.who} at 1280×800: white sidebar, soft blue selection, counts after the label, the Account control, no navy band, white stat cards, the landing blue`, async ({ page, as, db }) => {
+  test(`${p.who} at 1280×800: blue sidebar, white selection, counts after the label, the Account control, no navy band, white stat cards, the landing blue`, async ({ page, as, db }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await unreadMessage(db, p.from);
     // Normal text size, so computed sizes are the tokens' own (the demo has some people on Large).
@@ -64,22 +66,21 @@ for (const p of people) {
     await as(p.who);
     await settle(page, p.url);
 
-    // The sidebar: white, a 1px right border, about 232px wide.
+    // The sidebar: blue, rounded, about 232px wide.
     const sidebar = page.getByRole('complementary', { name: 'Main navigation' });
     await expect(sidebar).toBeVisible();
-    expect(await css(sidebar, 'background-color')).toBe(WHITE);
-    expect(await css(sidebar, 'border-right-width')).toBe('1px');
-    expect(await css(sidebar, 'border-right-style')).toBe('solid');
+    expect(await css(sidebar, 'background-color')).toBe(RAIL);
+    expect(await css(sidebar, 'border-top-right-radius')).toBe('26px');
     const width = (await sidebar.boundingBox())!.width;
     expect(width).toBeGreaterThanOrEqual(220);
     expect(width).toBeLessThanOrEqual(244);
     await expect(sidebar.getByRole('link', { name: 'Mentoring Minds home' })).toHaveText('Mentoring Minds');
 
-    // The selected item: soft blue with blue text, icon and label in one row.
+    // The selected item: a white pill with blue text, icon and label in one row.
     const selected = sidebar.locator('a[aria-current="page"]');
     await expect(selected).toHaveCount(1);
     await expect(selected).toContainText(p.selected);
-    expect(await css(selected, 'background-color')).toBe(SOFT_BLUE);
+    expect(await css(selected, 'background-color')).toBe(WHITE);
     expect(await css(selected, 'color')).toBe(BLUE);
     const icon = selected.locator('svg').first();
     expect(await icon.getAttribute('width')).toBe('18');
@@ -89,11 +90,11 @@ for (const p of people) {
     expect(labelBox.x).toBeGreaterThan(iconBox.x + iconBox.width - 1);
     expect(Math.abs(labelBox.y + labelBox.height / 2 - (iconBox.y + iconBox.height / 2))).toBeLessThanOrEqual(3);
 
-    // The count is a small round solid-blue badge after its label, and the link's name still starts with it.
+    // The count is a small round gold badge after its label, and the link's name still starts with it.
     const messages = sidebar.getByRole('link', { name: /^Messages/ });
     const count = messages.getByText(/^(\d+|9\+)$/);
     await expect(count).toBeVisible();
-    expect(await css(count, 'background-color')).toBe(BLUE);
+    expect(await css(count, 'background-color')).toBe(GOLD);
     expect(parseFloat(await css(count, 'border-top-left-radius'))).toBeGreaterThanOrEqual(9);
     const label = (await messages.getByText('Messages', { exact: true }).boundingBox())!;
     expect((await count.boundingBox())!.x).toBeGreaterThan(label.x + label.width);

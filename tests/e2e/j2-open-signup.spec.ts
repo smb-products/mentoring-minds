@@ -124,7 +124,8 @@ test('no code: a new parent adds two children, waits for approval, and Vienne he
   await drawer.getByRole('radiogroup', { name: /times$/ }).first().getByRole('radio').first().click();
   await drawer.getByRole('button', { name: 'Send request' }).click();
   await expect.poll(() => db.session.count({ where: { requestedById: made.id, status: 'REQUESTED' } })).toBe(1);
-  await expect(main(page).getByText('Waiting on Mrs. Elliott')).toBeVisible();
+  // The heading: the drawer's confirmation says these words too while it's open.
+  await expect(main(page).getByRole('heading', { name: 'Waiting on Mrs. Elliott' })).toBeVisible();
 
 });
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Bell, Ellipsis } from 'lucide-react';
+import { Badge } from '../../../components/kids/Badge';
 import { NAV, allNavItems, isActive } from '../../config/nav';
 import { cn } from '../../lib/cn';
 import { Link, usePathname } from '../../lib/router';
@@ -18,7 +19,7 @@ function Dot({ n }) {
 function TabInner({ icon: Icon, label, active, count }) {
   return (
     <>
-      <span className={cn('relative grid h-7 w-12 place-items-center rounded-md transition-colors', active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground')}>
+      <span className={cn('kid-tab-icon relative grid h-7 w-12 place-items-center rounded-md', active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground')}>
         <Icon size={18} strokeWidth={1.75} aria-hidden />
         <Dot n={count} />
       </span>
@@ -27,7 +28,7 @@ function TabInner({ icon: Icon, label, active, count }) {
   );
 }
 
-/** Phone: top row on the light page (scrolls with it, not a fixed bar). The app shows a text wordmark, not the brain logo. */
+/** Phone: top row on the light page (scrolls with it, not a fixed bar). The logo and the name, then alerts and the account. */
 export function PhoneTop() {
   const { user } = useShell();
   const unread = useUnreadNotifications();
@@ -35,6 +36,7 @@ export function PhoneTop() {
   return (
     <>
       <div className="relative flex items-center gap-2.5 px-4 pt-3">
+        <Badge land className="kid-spin [--w:56px]" />
         <span className="font-serif text-heading text-foreground">Mentoring Minds</span>
         <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => setPanel('alerts')} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} className="relative grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -80,7 +82,7 @@ export function PhoneNav() {
             const active = isActive(pathname, item.href);
             return (
               <li key={item.key}>
-                <Link href={item.href} aria-current={active ? 'page' : undefined} className="flex flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-sidebar-ring">
+                <Link href={item.href} aria-current={active ? 'page' : undefined} className="kid-tab flex flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-sidebar-ring">
                   <TabInner icon={item.icon} label={item.label} active={active} count={item.badge ? badges[item.badge] : 0} />
                 </Link>
               </li>
@@ -88,7 +90,7 @@ export function PhoneNav() {
           })}
           {overflow.length > 0 && (
             <li>
-              <button type="button" onClick={() => setMoreOpen(true)} aria-haspopup="dialog" className="flex w-full flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-sidebar-ring">
+              <button type="button" onClick={() => setMoreOpen(true)} aria-haspopup="dialog" className="kid-tab flex w-full flex-col items-center gap-1 rounded-md py-1 focus-visible:outline-sidebar-ring">
                 <TabInner icon={Ellipsis} label="More" active={overflow.some((i) => isActive(pathname, i.href))} count={overflow.reduce((n, i) => n + (i.badge ? badges[i.badge] || 0 : 0), 0)} />
               </button>
             </li>

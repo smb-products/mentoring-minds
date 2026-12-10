@@ -34,6 +34,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL,
+    // Less motion: the opening (src/components/kids/Opening.tsx) doesn't play and nothing moves under a click.
+    // tests/e2e/kids-look.spec.ts turns motion back on to test it.
+    contextOptions: { reducedMotion: 'reduce' },
     timezoneId: 'America/New_York',
     locale: 'en-US',
     trace: 'retain-on-failure',

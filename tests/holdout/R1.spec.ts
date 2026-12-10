@@ -88,7 +88,8 @@ test('each parent\'s shell shows the wordmark and only their own family; signed 
       await s.page.waitForLoadState('networkidle');
       await expect(s.page.getByLabel('Main navigation', { exact: true }), `${who} ${device}`).toBeVisible();
       await expect(s.page.getByText('Mentoring Minds', { exact: true }).filter({ visible: true }).first(), `${who} ${device}`).toBeVisible();
-      await expect(s.page.locator('img[src*="logo-"]'), `${who} ${device}: no logo in the app`).toHaveCount(0);
+      // The client asked for a bigger logo inside the app (CHANGES.md 2026-12-09).
+      await expect(s.page.locator('img[src*="logo-"]').filter({ visible: true }).first(), `${who} ${device}: the logo`).toBeVisible();
       const text = await s.page.locator('body').innerText();
       expect(text, `${who} ${device}`).not.toMatch(others);
       expect(s.errors).toEqual([]);

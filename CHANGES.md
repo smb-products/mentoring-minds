@@ -13,6 +13,20 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   heading that the Add your child step removes. Every assertion stays. The wait is from #225, and #223, #224 and #227 saw it fail.
 - **Why, and who approved:** the amend lines on #223 and #224; Axis. Nothing a person sees changes.
 
+## 2026-12-09: K1, the kids look
+- **What changes:** colour, depth and motion across the app, the landing page and sign-in: an animated opening, a blue
+  sidebar with the logo, chunky buttons and cards, floating numbers and the Brainy mascot. docs/DESIGN.md → Kids look
+  has the spec, and it replaces the flat rules (no gradients, press doesn't move, white sidebar, no logo in the app).
+- **Locked tests edited:** tests/r1-design.test.ts (the two sidebar tests), tests/p2b-design.test.ts (avatar tints),
+  tests/e2e/p1-app-shell.spec.ts (blue sidebar, white selection, gold counts), l3-landing-polish and l4-landing-c (the
+  header logo is 56px, was 32px), tests/holdout/R1.spec.ts (the logo is in the app; it was banned there) and
+  tests/e2e/p2b-screens.spec.ts (avatars are one of five soft tints). Two waits that depended on timing now wait for what
+  they mean: j2-open-signup (the Waiting heading, since the drawer says the same words) and tests/holdout/R2.spec.ts (a
+  parent with no children gets the Add your child step).
+  playwright.config.ts asks for less motion, so the opening doesn't play in front of other tests.
+- **Why:** Mrs. Elliott finds the app too bland for children and wants a wow on first open, more motion and a bigger
+  logo in the app.
+- **Approved:** Javaris, 2026-12-09, who asked OSA to build it directly. Test edits need a lead's review in the PR.
 ## 2026-12-09: The landing page loses its sample progress card
 - **What changes:** the dark "Progress · Ella, grade 3" card, labelled "Sample screen with demo data", comes off the landing
   page. The list of what the app does takes its place beside the heading.

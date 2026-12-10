@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { FloatingNumbers } from '../../../components/kids/FloatingNumbers';
 import { cn } from '../../lib/cn';
 import { usePathname } from '../../lib/router';
 import { useLayoutMode } from '../../lib/useLayoutMode';
@@ -11,8 +12,8 @@ import { Rail } from './Rail';
 import { LayoutProvider } from './ShellContext';
 
 /**
- * App shell (docs/DESIGN.md → App polish), all on the light page:
- *  tablet + desktop: the white sidebar, then the page: its header (back, title, subtitle, actions, tabs), then the body.
+ * App shell (docs/DESIGN.md → App polish, Kids look), all on the light page with numbers drifting behind it:
+ *  tablet + desktop: the blue sidebar, then the page: its header (back, title, subtitle, actions, tabs), then the body.
  *  phone: the top row and the page header, the page body, the white bottom navigation bar in the layout flow.
  * PORTING: app/(admin)/layout.jsx and app/(parent)/layout.jsx ('use client').
  */
@@ -29,11 +30,11 @@ export function AppShell({ children }) {
 
   const Body = phone ? 'main' : 'div';
   const body = (
-    <Body key={pathname} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+    <Body key={pathname} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
       {phone && <PhoneTop />}
       {/* PageHeader portals into this header; it hides itself on a page without one. */}
       <header ref={setTarget} className="@container/page relative mx-auto w-full max-w-[1240px] px-4 pt-4 empty:hidden @3xl/app:px-8 @3xl/app:pt-6" />
-      <div className="@container/page relative mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 @3xl/app:px-8 @3xl/app:pt-6">
+      <div className="kid-page @container/page relative mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 @3xl/app:px-8 @3xl/app:pt-6">
         <ErrorBoundary>
           {locked === 'PAUSED' && <PausedNotice className="mb-5" />}
           {children}
@@ -46,7 +47,8 @@ export function AppShell({ children }) {
     <LayoutProvider value={mode}>
       <MastheadContext.Provider value={masthead}>
       <OverlayContext.Provider value={overlayHost}>
-        <div ref={ref} className={cn('@container/app relative flex h-full w-full overflow-hidden bg-background text-foreground', phone && 'flex-col')}>
+        <div ref={ref} className={cn('@container/app relative flex h-full w-full overflow-hidden bg-background kid-world text-foreground', phone && 'flex-col')}>
+          <FloatingNumbers />
           <ToastProvider offsetClass={phone ? 'bottom-20' : 'bottom-5'}>
             {phone ? (
               <>
@@ -57,7 +59,7 @@ export function AppShell({ children }) {
             ) : (
               <>
                 <Rail />
-                <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+                <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
                   {body}
                   {host}
                 </main>

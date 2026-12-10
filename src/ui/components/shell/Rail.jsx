@@ -1,5 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
+import { Badge } from '../../../components/kids/Badge';
+import { Brainy } from '../../../components/kids/Brainy';
 import { NAV, isActive } from '../../config/nav';
 import { cn } from '../../lib/cn';
 import { Link, usePathname } from '../../lib/router';
@@ -9,15 +11,12 @@ import { AccountPanel } from './AccountMenu';
 import { NotificationsPanel, useUnreadNotifications } from './NotificationsPanel';
 import { useNavBadges, useShell } from './ShellContext';
 
-/** Badges that count work for Vienne to check use the amber tint; every other count is solid blue. */
-const AMBER = new Set(['toGrade']);
+const ROW = 'kid-link flex w-full shrink-0 items-center gap-2.5 px-2 text-left text-body';
 
-const ROW = 'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-body transition-colors focus-visible:outline-sidebar-ring';
-
-function Count({ n, amber }) {
+function Count({ n }) {
   if (!n) return null;
   return (
-    <span className={cn('tabular ml-auto grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-1.5 text-caption font-semibold leading-none', amber ? 'bg-tile-amber text-tile-amber-foreground' : 'bg-sidebar-primary text-sidebar-primary-foreground')}>
+    <span className="kid-count tabular ml-auto grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-1.5 text-caption font-semibold leading-none">
       {n > 9 ? '9+' : n}
     </span>
   );
@@ -30,11 +29,11 @@ function RailLink({ item, active, count }) {
       href={item.href}
       aria-current={active ? 'page' : undefined}
       title={item.title}
-      className={cn(ROW, active ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold' : 'text-sidebar-foreground font-medium hover:bg-accent hover:text-accent-foreground')}
+      className={cn(ROW, active ? 'font-semibold' : 'font-medium')}
     >
-      <Icon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
+      <span className="kid-tile" style={{ '--tile': item.color }}><Icon size={18} strokeWidth={1.75} aria-hidden /></span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      <Count n={count} amber={AMBER.has(item.badge)} />
+      <Count n={count} />
     </Link>
   );
 }
@@ -47,16 +46,45 @@ function RailButton({ icon: Icon, label, count, onClick, expanded, buttonRef }) 
       onClick={onClick}
       aria-expanded={expanded}
       aria-haspopup="dialog"
-      className={cn(ROW, expanded ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold' : 'text-sidebar-foreground font-medium hover:bg-accent hover:text-accent-foreground')}
+      className={cn(ROW, expanded ? 'font-semibold' : 'font-medium')}
     >
-      <Icon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
+      <span className="kid-tile" style={{ '--tile': '#c2410c' }}><Icon size={18} strokeWidth={1.75} aria-hidden /></span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <Count n={count} />
     </button>
   );
 }
 
-/** The white sidebar for tablet and desktop: the wordmark, the nav, then Settings, Alerts and the Account control. */
+/**
+ * The white pill travelling from the old link to the new one. It only passes behind: the selected link's own background
+ * is the pill once it lands, so it can never be wider than the link.
+ */
+function usePill(pathname) {
+  const navRef = useRef(null);
+  const pillRef = useRef(null);
+  const from = useRef(null);
+  useLayoutEffect(() => {
+    const link = navRef.current?.querySelector('[aria-current="page"]');
+    const pill = pillRef.current;
+    const to = link && { top: link.offsetTop, left: link.offsetLeft, width: link.offsetWidth, height: link.offsetHeight };
+    const was = from.current;
+    from.current = to;
+    if (!pill?.animate || !to || !was || was.top === to.top || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    Object.assign(pill.style, { top: '0', left: `${to.left}px`, width: `${to.width}px`, height: `${to.height}px` });
+    const slide = pill.animate(
+      [{ transform: `translateY(${was.top}px)`, opacity: 1 }, { transform: `translateY(${to.top}px)`, opacity: 1 }],
+      { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' },
+    );
+    const land = link.animate([{ backgroundColor: 'transparent', boxShadow: 'none' }, { backgroundColor: 'transparent', boxShadow: 'none' }], { duration: 250 });
+    return () => {
+      slide.cancel();
+      land.cancel();
+    };
+  }, [pathname]);
+  return { navRef, pillRef };
+}
+
+/** The blue sidebar for tablet and desktop: the logo, the nav, then Settings, Alerts and the Account control. */
 export function Rail() {
   const { role, user } = useShell();
   const pathname = usePathname();
@@ -67,21 +95,25 @@ export function Rail() {
   const accountRef = useRef(null);
   const close = useCallback(() => setPanel(null), []);
   const nav = NAV[role];
+  const { navRef, pillRef } = usePill(pathname);
 
   return (
-    <aside aria-label="Main navigation" className="relative z-20 flex h-full w-[232px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3.5 pb-3 pt-5">
-      {/* Text wordmark in the app; the brain logo is only on sign-in and the landing page. */}
-      <Link href={nav.home} aria-label="Mentoring Minds home" className="mb-5 self-start rounded-md px-2 py-1 font-serif text-heading text-foreground focus-visible:outline-sidebar-ring">
-        Mentoring Minds
+    <aside aria-label="Main navigation" className="kid-rail relative z-20 flex w-[232px] shrink-0 flex-col px-3 pb-3 pt-3">
+      <Link href={nav.home} aria-label="Mentoring Minds home" className="kid-home mb-3 shrink-0 self-center rounded-md px-2 text-center">
+        <Badge land className="kid-disc" />
+        <span className="block font-serif text-heading">
+          Mentoring Minds
+        </span>
       </Link>
 
-      <nav className="flex flex-1 flex-col gap-1">
+      <nav ref={navRef} className="scrollbar-none relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden pb-1">
+        <span ref={pillRef} aria-hidden className="kid-pill" />
         {nav.items.map((item) => (
           <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} count={item.badge ? badges[item.badge] : 0} />
         ))}
       </nav>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex shrink-0 flex-col gap-1">
         {nav.footer.map((item) => (
           <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} />
         ))}
@@ -91,14 +123,15 @@ export function Rail() {
             <NotificationsPanel onDone={close} />
           </Popover>
         </div>
-        <div className="relative mt-1.5 border-t border-sidebar-border pt-1.5">
+        <div className="relative mt-2.5">
+          <span className="kid-account-peek"><Brainy /></span>
           <button
             ref={accountRef}
             type="button"
             onClick={() => setPanel((p) => (p === 'account' ? null : 'account'))}
             aria-expanded={panel === 'account'}
             aria-haspopup="dialog"
-            className={cn(ROW, panel === 'account' ? 'bg-sidebar-accent' : 'hover:bg-accent')}
+            className="kid-account flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-body"
           >
             <span className="sr-only">Account: </span>
             <Avatar name={user.name} tone="brand" size="sm" />

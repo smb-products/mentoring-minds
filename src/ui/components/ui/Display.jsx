@@ -3,15 +3,18 @@ import { cn } from '../../lib/cn';
 import { initials } from './initials';
 
 /* ── Avatar ── tone is Student.avatarColor ('brand' | 'reward' | 'good') or 'ink'/'neutral'/'sidebar'.
-   Round and soft (App polish): every tone is the soft blue tint with blue initials, like the sidebar's.
-   Never a filled navy. Gold is only for stars, and status colors only for status. */
+   Round and soft: a pale tint with initials in the same colour, one of five by name (Kids look, kids.css).
+   Never a filled navy. */
 const AVATAR_SOFT = 'bg-brand-soft text-primary dark:text-brand-soft-foreground';
 const AVATAR_TONES = { brand: AVATAR_SOFT, reward: AVATAR_SOFT, good: AVATAR_SOFT, ink: AVATAR_SOFT, neutral: AVATAR_SOFT, sidebar: AVATAR_SOFT };
 const AVATAR_SIZES = { xs: 'size-6 text-caption', sm: 'size-8 text-caption', md: 'size-10 text-small', lg: 'size-12 text-body' };
 
+/* Each person keeps one candy colour (kids.css), picked from the name. */
+const hue = (name) => [...String(name ?? '')].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
+
 export function Avatar({ name, tone = 'neutral', size = 'sm', className }) {
   return (
-    <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full font-semibold leading-none', AVATAR_TONES[tone] ?? AVATAR_TONES.neutral, AVATAR_SIZES[size], className)}>
+    <span aria-hidden data-hue={hue(name)} className={cn('grid shrink-0 place-items-center rounded-full font-semibold leading-none', AVATAR_TONES[tone] ?? AVATAR_TONES.neutral, AVATAR_SIZES[size], className)}>
       {initials(name)}
     </span>
   );
@@ -163,7 +166,7 @@ export function Row({ children, onClick, className, as: As = onClick ? 'button' 
       onClick={onClick}
       className={cn(
         'flex w-full items-center gap-3 px-4 py-3 text-left @3xl/page:px-5',
-        onClick && 'transition-colors hover:bg-muted/60',
+        onClick && 'kid-row transition-colors hover:bg-accent',
         className,
       )}
     >
@@ -210,7 +213,7 @@ export function Figures({ items, className }) {
           <Comp
             key={item.label}
             {...(item.onClick && { type: 'button', onClick: item.onClick })}
-            className={cn(CARD, 'group flex min-w-0 items-start gap-3 p-3 text-left transition-colors @3xl/page:gap-3.5 @3xl/page:p-4', item.onClick && 'hover:bg-accent')}
+            className={cn(CARD, 'kid-figure kid-lift group flex min-w-0 items-start gap-3 p-3 text-left @3xl/page:gap-3.5 @3xl/page:p-4', item.onClick && 'hover:bg-accent')}
           >
             <span data-figure-icon className={cn('grid size-[40px] shrink-0 place-items-center rounded-tile', FIGURE_TINTS[i % FIGURE_TINTS.length])}>
               <Icon size={20} strokeWidth={1.75} aria-hidden />
@@ -254,7 +257,7 @@ export function Stars({ count, max = 3, size = 15, className }) {
   return (
     <span className={cn('inline-flex items-center gap-0.5', className)} aria-label={`${count} of ${max} stars`} role="img">
       {Array.from({ length: max }, (_, i) => (
-        <Star key={i} size={size} strokeWidth={2} className={i < count ? 'fill-reward text-reward-edge' : 'text-border'} aria-hidden />
+        <Star key={i} size={size} strokeWidth={2} style={{ '--k': i }} className={i < count ? 'kid-star fill-reward text-reward-edge' : 'text-border'} aria-hidden />
       ))}
     </span>
   );

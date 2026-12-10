@@ -267,30 +267,29 @@ describe('the shell', () => {
     }
   });
 
-  it('the rail and phone nav show a text wordmark, not LogoMark; LogoMark stays for sign-in and the landing page', () => {
+  it('the sidebar and the phone\'s top row show the logo (Badge) with the written name (Kids look, 2026-12-09)', () => {
     for (const f of ['src/ui/components/shell/Rail.jsx', 'src/ui/components/shell/PhoneNav.jsx']) {
       const src = read(f);
-      expect(src, f).not.toMatch(/LogoMark|logo-\d+\.png/);
+      expect(src, f).toMatch(/<Badge land/);
       expect(src, f).toMatch(/>\s*Mentoring Minds\s*</);
     }
     expect(read('src/ui/components/shell/Rail.jsx')).toMatch(/aria-label="Mentoring Minds home"/);
     expect(read('src/ui/components/brand/Logo.jsx')).toMatch(/export function LogoMark/);
-    expect(existsSync(path.join(ROOT, 'public/logo-192.png'))).toBe(true);
+    for (const size of [192, 480]) expect(existsSync(path.join(ROOT, `public/logo-${size}.png`))).toBe(true);
   });
 
-  it('white sidebar, selected soft blue, icons 18px at 1.75', () => {
-    for (const f of ['src/ui/components/shell/Rail.jsx', 'src/ui/components/shell/PhoneNav.jsx']) {
-      const src = read(f);
-      expect(src, f).toMatch(/active \? 'bg-sidebar-accent text-sidebar-accent-foreground[^']*' : 'text-sidebar-foreground/);
-      expect(src, f).toMatch(/<Icon size=\{18\} strokeWidth=\{1\.75\}/);
-    }
-    expect(read('src/ui/components/shell/Rail.jsx')).toMatch(/aria-label="Main navigation" className="[^"]*w-\[232px\][^"]*border-r border-sidebar-border bg-sidebar/);
-    expect(read('src/ui/components/shell/PhoneNav.jsx')).toMatch(/aria-label="Main navigation" className="[^"]*border-t border-sidebar-border bg-sidebar/);
+  it('blue sidebar whose white pill is the selected link itself; white phone nav, selected soft blue; icons 18px at 1.75', () => {
+    const rail = read('src/ui/components/shell/Rail.jsx');
+    expect(rail).toMatch(/aria-label="Main navigation" className="kid-rail [^"]*w-\[232px\]/);
+    const kids = read('src/app/kids.css');
+    // The selected link paints its own pill, so the pill can't be wider than the link or leave the sidebar.
+    expect(kids).toMatch(/\.kid-link:is\(\[aria-current='page'\][^{]*\{ background-color: var\(--rail-pill\); color: var\(--rail-pill-foreground\)/);
+    expect(rail).toMatch(/width: link\.offsetWidth,/);
+    const phone = read('src/ui/components/shell/PhoneNav.jsx');
+    expect(phone).toMatch(/active \? 'bg-sidebar-accent text-sidebar-accent-foreground[^']*' : 'text-sidebar-foreground/);
+    expect(phone).toMatch(/aria-label="Main navigation" className="[^"]*border-t border-sidebar-border bg-sidebar/);
+    for (const src of [rail, phone]) expect(src).toMatch(/<Icon size=\{18\} strokeWidth=\{1\.75\}/);
     const css = read('src/app/globals.css');
-    const light = css.slice(css.search(/:root \{/), css.indexOf('\n}', css.search(/:root \{/)));
-    expect(light).toMatch(/--sidebar: #ffffff/);
-    expect(light).toMatch(/--sidebar-accent: var\(--mm-brand-50\)/);
-    expect(light).toMatch(/--sidebar-accent-foreground: var\(--mm-brand-600\)/);
     expect(css).toMatch(/--mm-brand-50: #eef3ff/);
     expect(css).toMatch(/--mm-brand-600: #1f5eff/);
   });
