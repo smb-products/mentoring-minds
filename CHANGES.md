@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: R4 and R5 checks as built, S42 grades, the R2 holdout flake
+- **R4:** check 1 says @3xl/app for the answers drawer's area tag (the drawer sits outside the page container). Check 3
+  keeps FamilyPage's gap-2 and the Families child rows' py-1.5, which r3-design pins. Check 5's sizes are in rem (the
+  root font is 15px), with the Figures gap 0.75rem on a phone and 1rem at 1280.
+- **R5:** check 5 excepts the p2a-design classes that check 2 changed. Check 6's sizes are in rem.
+- **S42:** check 2's grades go to 7, as grade 7 is live (#226).
+- **Locked test edited:** holdout R2, "a preview parent's restyled screens on a phone are locked", no longer waits for a
+  heading that the Add your child step removes. Every assertion stays. The wait is from #225, and #223, #224 and #227 saw it fail.
+- **Why, and who approved:** the amend lines on #223 and #224; Axis. Nothing a person sees changes.
+
 ## 2026-12-09: Mrs. Elliott's places to meet
 - **New:** she adds and removes her own meeting places in Settings (scheduling.addLocation, removeLocation; docs/CONTRACT.md),
   and can book a session at another location she types in. Real places stay out of the repo. No locked test changes.
