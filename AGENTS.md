@@ -1,6 +1,6 @@
 # AGENTS.md: working on Mentoring Minds
 
-A tutoring app for one math tutor (Vienne, admin) and her families (parents; kids use the parent's account). Miami-Dade, grades K–6, the Florida Test Prep F.A.S.T. book, FAST scores, optional 1-on-1 video calls.
+A tutoring app for one math tutor (Vienne, admin) and her families (parents; kids use the parent's account). Miami-Dade, grades K–7, the Florida Test Prep F.A.S.T. book, FAST scores, optional 1-on-1 video calls.
 
 ## State of the repo
 

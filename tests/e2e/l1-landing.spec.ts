@@ -104,11 +104,11 @@ test.describe('signed out', () => {
 
   test('metadata: title, description, canonical and Open Graph on the site address', async ({ page, request }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('Mentoring Minds Academy: math tutoring K-6');
+    await expect(page).toHaveTitle('Mentoring Minds Academy: math tutoring K-7');
     const head = page.locator('head');
     await expect(head.locator('link[rel=canonical]')).toHaveAttribute('href', /^https:\/\/mentoringmindsacademy\.org\/?$/);
     await expect(head.locator('meta[name=description]')).toHaveAttribute('content', /\S/);
-    await expect(head.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Mentoring Minds Academy: math tutoring K-6');
+    await expect(head.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Mentoring Minds Academy: math tutoring K-7');
     await expect(head.locator('meta[property="og:description"]')).toHaveAttribute('content', /\S/);
     await expect(head.locator('meta[property="og:url"]')).toHaveAttribute('content', /^https:\/\/mentoringmindsacademy\.org\/?$/);
     await expect(head.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');

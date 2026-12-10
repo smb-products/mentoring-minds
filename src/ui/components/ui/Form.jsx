@@ -120,4 +120,4 @@ export function CheckRow({ checked, onChange, children, meta }) {
   );
 }
 
-export const GRADE_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((g) => ({ value: g, label: g === 0 ? 'K' : String(g) }));
+export const GRADE_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7].map((g) => ({ value: g, label: g === 0 ? 'K' : String(g) }));

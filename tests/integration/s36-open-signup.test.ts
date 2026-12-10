@@ -229,7 +229,7 @@ describe('S36 §2: wrong input and refusals store nothing', () => {
     ['a control character', { children: [kid({ firstName: 'Zebulonx\u0007' })] }],
     ['a line break', { children: [kid({ firstName: 'Zebulonx\nQuill' })] }],
     ['grade −1', { children: [kid({ grade: -1 })] }],
-    ['grade 7', { children: [kid({ grade: 7 })] }],
+    ['grade 8', { children: [kid({ grade: 8 })] }],
     ['grade 2.5', { children: [kid({ grade: 2.5 })] }],
     ['a grade as text', { children: [kid({ grade: '3' })] }],
   ];

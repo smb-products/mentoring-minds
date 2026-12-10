@@ -13,7 +13,7 @@ freshData();
 const HEADLINE = 'Math tutoring that closes the gap and builds real confidence';
 const SUBHEAD = 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.';
 const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott'];
-const TRUST = ['Grades K–6', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
+const TRUST = ['Grades K–7', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
 const SERVICES: [string, string][] = [
   ['1-on-1 Tutoring', 'Individual support for students who need extra help in a subject.'],
   ['Small Groups', 'Students practice and learn alongside their peers.'],
@@ -91,7 +91,7 @@ test.describe('signed out', () => {
   test('the hero: the pill, the headline with the highlight, the subhead and both buttons', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('main section').first();
-    await expect(hero.getByText('Grades K–6 · Miami-Dade · In person or online', { exact: true })).toBeVisible();
+    await expect(hero.getByText('Grades K–7 · Miami-Dade · In person or online', { exact: true })).toBeVisible();
     const h1 = hero.getByRole('heading', { level: 1 });
     await expect(h1).toHaveText(HEADLINE);
     const mark = h1.locator('[data-highlight]');
@@ -225,7 +225,7 @@ test.describe('signed out', () => {
     await expect(form.locator('input[name=website]')).toHaveAttribute('tabindex', '-1');
     await form.getByLabel('Parent name').fill('Lena Park');
     await form.getByLabel('Email').fill('lena.park@example.com');
-    await form.getByLabel(/Child.s grade \(K–6\)/).selectOption({ label: 'Grade 3' });
+    await form.getByLabel(/Child.s grade \(K–7\)/).selectOption({ label: 'Grade 3' });
     await form.getByLabel('Message').fill('Help with fractions, please.');
     await form.getByRole('button', { name: 'Send message' }).click();
     await expect(panel.getByRole('status')).toHaveText(THANKS);

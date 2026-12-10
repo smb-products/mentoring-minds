@@ -59,7 +59,7 @@ test('the dark panel is “Questions? Message Mrs. Elliott”: it sends, says th
   await form.getByLabel('Parent name').fill('Nadia Brooks');
   await form.getByLabel('Email').fill('nadia.brooks@example.com');
   await form.getByLabel('Phone (optional)').fill('305 555 0177');
-  await form.getByLabel(/Child.s grade \(K–6\)/).selectOption({ label: 'Grade 4' });
+  await form.getByLabel(/Child.s grade \(K–7\)/).selectOption({ label: 'Grade 4' });
   await form.getByLabel('Message').fill('Do you have Saturday times?');
   await form.getByRole('button', { name: 'Send message' }).click();
   await expect(panel.getByRole('status')).toHaveText(THANKS);
