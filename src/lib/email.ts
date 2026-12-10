@@ -55,7 +55,7 @@ export function emailLayout({ origin, preview, body }: { origin: string; preview
 ${body}
 </td></tr>
 <tr><td align="center" style="padding:24px 12px 0;font-family:${FONT};font-size:13px;line-height:1.6;color:${C.muted}">
-<strong style="color:${C.body}">Mentoring Minds Academy</strong><br>Math tutoring for grades K–6, in person and online<br>
+<strong style="color:${C.body}">Mentoring Minds Academy</strong><br>Math tutoring for grades K–7, in person and online<br>
 <a href="${escapeHtml(origin)}" style="color:${C.muted};text-decoration:underline">${escapeHtml(site)}</a> · Questions? Just reply to this email.
 </td></tr>
 </table>
@@ -90,7 +90,7 @@ export function inviteEmail({ parentName, children, link, expiresAt, timeZone = 
     'Mrs. Elliott',
     '',
     '--',
-    'Mentoring Minds Academy · Math tutoring for grades K–6',
+    'Mentoring Minds Academy · Math tutoring for grades K–7',
     'Questions? Just reply to this email.',
   ];
   const origin = new URL(link).origin;

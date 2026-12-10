@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: Grade 7
+- **What changes:** a child can be in grade 7 (it stopped at 6): adding a child, inviting a family, the sign-up and
+  contact forms, and the grades on a resource or a skill. Grade 7 takes FAST. It has no book and no area levels yet.
+- **Locked tests edited:** the words K-6 become K-7 in l1-landing, l2-request-invite, l3-landing-polish, j3-landing-signup
+  and l4-landing-c; grades 3-6 becomes 3-7 in p2b-screens; the grade list in j2-open-signup ends at 7; the too-high grade becomes 8 in l2-request-invite.test.ts and
+  s36-open-signup.test.ts, and areas.test.ts reads K-7.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: she has two 7th graders to invite.
+
 ## 2026-12-06: R5, p2a-design follows Home's new Latest progress spacing
 - **Locked test edited:** tests/p2a-design.test.ts, "page grids start from one shrinkable column": Home's Latest
   progress grid must read `gap-y-4 px-4 py-5` (was `gap-y-3 px-4 py-4`). The rest of the assertion (one shrinkable

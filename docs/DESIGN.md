@@ -156,7 +156,7 @@ both inline CSS gradients from the landing page's patterns.
 The public page at `/` for signed-out visitors. Signed-in users still go straight to their home. It uses the
 same tokens. It has the brain logo, a white background and navy text, and blue only on its buttons and links.
 The sections, in order:
-1. **Hero:** "Math tutoring for grades K-6 in Miami-Dade, with F.A.S.T. test prep", with **Get started** and
+1. **Hero:** "Math tutoring for grades K-7 in Miami-Dade, with F.A.S.T. test prep", with **Get started** and
    **Sign in**.
 2. **Services:**
    - 1-on-1 Tutoring: "Individual support for students who need extra help in a subject."
@@ -179,7 +179,7 @@ stroke): plain text, no cards and no shadows. There are no photos.
 
 **Address and metadata:** the site is `https://mentoringmindsacademy.org`.
 - `metadataBase` and the canonical URL use it.
-- The title is "Mentoring Minds Academy: math tutoring K-6".
+- The title is "Mentoring Minds Academy: math tutoring K-7".
 - The Open Graph image is text only, made with `next/og` in the brand colors: navy background, white Inter
   text, and one blue rule.
 
@@ -187,8 +187,8 @@ stroke): plain text, no cards and no shadows. There are no photos.
 
 From OSA's taste review of L1 (#136). The page should read like a business, not a docs page.
 - **Hero:**
-  - The headline is "Math tutoring for grades K–6 in Miami-Dade, with F.A.S.T. test prep", with an en dash in
-    K–6, at `text-display`.
+  - The headline is "Math tutoring for grades K–7 in Miami-Dade, with F.A.S.T. test prep", with an en dash in
+    K–7, at `text-display`.
   - Under it is one subhead line: "One-on-one and small-group math tutoring with Vienne Elliott."
   - The hero sits on a full-width light-gray band (`--secondary`, flat, no gradient), and its content is
     balanced so the right half isn't empty.

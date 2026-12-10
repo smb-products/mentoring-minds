@@ -27,7 +27,7 @@ export const optText = (max = 2000) =>
     .nullish()
     .transform((v) => (v ? v : null));
 export const int = z.number().int();
-export const grade = z.number().int().min(0, 'Grade must be K–6').max(6, 'Grade must be K–6');
+export const grade = z.number().int().min(0, 'Grade must be K–7').max(7, 'Grade must be K–7');
 
 /** An instant: ISO string (or Date) → Date. */
 export const instant = z

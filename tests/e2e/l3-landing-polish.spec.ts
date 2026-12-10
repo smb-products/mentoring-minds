@@ -43,8 +43,8 @@ test.describe('signed out', () => {
 
     await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
     await expect(hero.getByRole('link', { name: 'See rates' })).toHaveAttribute('href', '#rates');
-    // The page title keeps K-6: only the hero's text changed.
-    await expect(page).toHaveTitle('Mentoring Minds Academy: math tutoring K-6');
+    // The page title keeps K-7: only the hero's text changed.
+    await expect(page).toHaveTitle('Mentoring Minds Academy: math tutoring K-7');
   });
 
   test('the header: the brain logo at 32px, and Sign in at top right going to /sign-in', async ({ page }) => {

@@ -26,7 +26,7 @@ const TONE: Record<Tone, { tile: string; ink: string }> = {
 };
 
 const TRUST: { label: string; icon: LucideIcon; tone: Tone }[] = [
-  { label: 'Grades K–6', icon: GraduationCap, tone: 'blue' },
+  { label: 'Grades K–7', icon: GraduationCap, tone: 'blue' },
   { label: 'Florida B.E.S.T. standards', icon: BookOpen, tone: 'yellow' },
   { label: 'F.A.S.T. test prep', icon: ClipboardCheck, tone: 'green' },
   { label: 'Step Up For Students accepted', icon: BadgeDollarSign, tone: 'purple' },
@@ -166,7 +166,7 @@ export function Landing() {
             style={GRAPH_PAPER}
           >
             <p className="mx-auto inline-block rounded-full border border-landing-pill-line bg-landing-paper px-3.5 py-1.5 text-[13px] font-semibold text-landing-accent">
-              Grades K–6 · Miami-Dade · In person or online
+              Grades K–7 · Miami-Dade · In person or online
             </p>
             <h1 id="hero-title" className="mx-auto mt-6 max-w-[820px] text-display text-landing-ink">
               Math tutoring that closes the gap and builds{' '}

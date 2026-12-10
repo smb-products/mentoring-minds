@@ -155,7 +155,7 @@ describe('wrong input is INVALID, names the field, never echoes it, and stores n
     ['phone wrong type', { phone: 3055550142 }, /phone/i],
     ['phone with a control character', { phone: '305\t555 0142' }, /phone/i],
     ['grade missing', { grade: undefined }, /grade/i],
-    ['grade 7', { grade: 7 }, /grade/i],
+    ['grade 8', { grade: 8 }, /grade/i],
     ['grade −1', { grade: -1 }, /grade/i],
     ['grade not whole', { grade: 2.5 }, /grade/i],
     ['grade as text', { grade: '3' }, /grade/i],
