@@ -245,7 +245,7 @@ export function Landing() {
         </section>
 
         <section id="rates" aria-labelledby="rates-title" className={`${container} kid-reveal scroll-mt-6 pt-24`}>
-          <div data-rates-panel className="kid-land-card flex flex-wrap items-center justify-between gap-10 rounded-[28px] border border-landing-line p-[clamp(28px,5vw,56px)]">
+          <div data-rates-panel className="flex flex-wrap items-center justify-between gap-10 rounded-[28px] border border-landing-line p-[clamp(28px,5vw,56px)]">
             <div>
               <h2 id="rates-title" className="text-[14px] font-semibold text-landing-accent">Simple pricing</h2>
               <p className="mt-2 text-price">
