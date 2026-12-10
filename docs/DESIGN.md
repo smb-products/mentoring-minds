@@ -219,8 +219,8 @@ On top of the mockup:
 - **Header:** the brain logo mark at 32px next to "Mentoring Minds Academy".
 - **Icons:** the four trust tiles get 20px line icons (graduation cap, book, clipboard-check, badge-dollar)
   instead of letter badges. Each service card gets a photo instead of an icon (L5, below).
-- **Kept as in the mockup:** the graph-paper hero with the highlight, the pastel service tiles, and the dark
-  progress card labelled "Sample screen with demo data". Also the pricing card with Step Up For Students
+- **Kept as in the mockup:** the graph-paper hero with the highlight, and the pastel service tiles. (The sample
+  progress card came off on 2026-12-09.) Also the pricing card with Step Up For Students
   linked to `https://www.stepupforstudents.org`, the three steps, and the dark "Ready to get started?" panel,
   which holds the real L2 form restyled, with its fields, labels and messages unchanged.
 - **Phone:** hero padding 48px, trust tiles 2 per row, services 1 per row, and buttons full width.

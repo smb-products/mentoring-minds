@@ -11,9 +11,8 @@ const H1 = 'Math tutoring that closes the gap and builds real confidence';
 const SUBHEAD = 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.';
 const PAY = 'Acceptable methods of payment';
 const REQUEST_LINE = 'Send a request and we’ll reply within 48 hours.';
-const SAMPLE_LABEL = 'From Mrs. Elliott';
 
-test('the six strings read as Vienne marked them, and the highlight is on "real confidence"', async ({ page }) => {
+test('the five strings read as Vienne marked them, and the highlight is on "real confidence"', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.locator('#services-title')).toHaveText(SERVICES_TITLE);
@@ -39,10 +38,6 @@ test('the six strings read as Vienne marked them, and the highlight is on "real 
 
   const request = page.getByRole('region', { name: 'Questions? Message Mrs. Elliott' });
   await expect(request.getByText(REQUEST_LINE, { exact: true })).toBeVisible();
-
-  const sample = page.locator('[data-sample-screen]');
-  await expect(sample.getByText(SAMPLE_LABEL, { exact: true })).toBeVisible();
-  await expect(sample).not.toContainText('From Vienne');
 
   const body = page.locator('body');
   for (const old of ['Ways to learn with Vienne', 'Vienne will reply personally', 'with Vienne Elliott, with F.A.S.T.']) {

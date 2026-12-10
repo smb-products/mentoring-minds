@@ -6,7 +6,7 @@ import { expect, freshData, test } from './support/fixtures';
 /**
  * L4: Landing C, "Bright and clear" (docs/design/landing-c.html, docs/DESIGN.md → Landing C), signed out on a
  * production build. Section by section in the mockup's order and words, with Inter, the brain logo, line icons,
- * --landing-* colors, a sample progress card from the demo seed, and L2's real form in the dark panel.
+ * --landing-* colors, and L2's real form in the dark panel.
  */
 freshData();
 
@@ -155,24 +155,19 @@ test.describe('signed out', () => {
     expect(new Set(ys).size).toBe(1);
   });
 
-  test('Know exactly how your child is doing: five lines, and a dark progress card that is clearly a sample', async ({ page }) => {
+  test('Know exactly how your child is doing: five lines, and no made-up progress card', async ({ page }) => {
     await page.goto('/');
     const section = region(page, 'Know exactly how your child is doing');
     await expect(section).toContainText('Every family gets the Mentoring Minds app.');
     const lines = section.getByRole('list').getByRole('listitem');
     expect((await lines.allTextContents()).map((t) => squish(t).replace(/^✓ ?/, ''))).toEqual(APP_LINES);
 
-    const card = section.locator('figure[data-sample-screen]');
-    await expect(card.locator('figcaption')).toHaveText('Sample screen with demo data.');
-    expect(squish(await card.innerText())).toBe(
-      'Progress · Ella, grade 3 From Mrs. Elliott Much more patient with word problems, and now draws a picture before solving. Average score 83% Next session Mon, 6:30 PM Sample screen with demo data.',
-    );
-    expect(await css(card, 'background-color')).toBe('rgb(16, 24, 40)');
+    // The sample progress card is gone (Javaris, 2026-12-09): nothing on the page is made up.
+    await expect(section.locator('figure')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/sample|demo|Ella/i);
     // Static markup: the page makes no server call to draw it.
     const source = readFileSync(path.join(process.cwd(), 'src/components/landing/Landing.tsx'), 'utf8');
     expect(source).not.toMatch(/@\/server|@\/lib\/db|prisma|fetch\(/);
-    // Ella is a made-up sample name: in no family's data, not even the demo seed's (the leak holdouts ban those on /).
-    expect(readFileSync(path.join(process.cwd(), 'prisma/demo/seed.js'), 'utf8')).not.toMatch(/\bElla\b/);
   });
 
   test('the pricing card: $50 per hour, the ways to pay, and Step Up For Students linked out', async ({ page }) => {
@@ -287,7 +282,7 @@ test.describe('signed out', () => {
     expect((await box(send)).width).toBeGreaterThan(vw - 120);
 
     // Everything stays on the screen.
-    for (const l of [page.getByRole('heading', { level: 1 }), page.locator('figure[data-sample-screen]'), page.locator('[data-rates-panel]'), page.locator('footer')]) {
+    for (const l of [page.getByRole('heading', { level: 1 }), page.locator('[data-rates-panel]'), page.locator('footer')]) {
       const b = await box(l);
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(vw);
