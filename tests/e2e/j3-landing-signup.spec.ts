@@ -72,7 +72,7 @@ test('the dark panel is “Questions? Message Mrs. Elliott”: it sends, says th
 test('/privacy: says what an account holds, and the form is Questions? Message Mrs. Elliott', async ({ page }) => {
   await page.goto('/privacy');
   const stores = page.getByRole('listitem');
-  await expect(stores.filter({ hasText: /^Your account:/ })).toContainText(
+  await expect(stores.filter({ hasText: /^Your account, / })).toContainText(
     'which Mrs. Elliott makes: your name, a username, and your email and phone number if you give them',
   );
   await expect(stores.filter({ hasText: 'Questions? Message Mrs. Elliott' })).toContainText('deleted after 90 days');
