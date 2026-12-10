@@ -13,6 +13,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   p1-app-shell (Add family is the Families page's main button). Type-only:
   invite-links, s19, s23, s23b and s36, where a demo parent's email could now be empty.
 - **Why, and who approved:** Javaris, 2026-12-09, for the client: parents don't sign up, and she can override anything.
+
 ## 2026-12-09: R4 and R5 checks as built, S42 grades
 - **R4:** check 1 says @3xl/app for the answers drawer's area tag (the drawer sits outside the page container). Check 3
   keeps FamilyPage's gap-2 and the Families child rows' py-1.5, which r3-design pins. Check 5's sizes are in rem (the
