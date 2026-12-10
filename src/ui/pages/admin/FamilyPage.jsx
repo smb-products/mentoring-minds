@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { BookCheck, BookX, Check, CalendarCheck, CalendarRange, CalendarX, ClipboardCheck, FileBarChart, KeyRound, Mail, MessageSquare, NotebookText, Pause, Phone, Play, Plus, Trash2 } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { AdminSessionDrawer } from '../../components/sessions/AdminSessionDrawer';
+import { SignIns } from '../../components/families/SignIns';
 import { Button } from '../../components/ui/Button';
 import { FastResults } from '../../components/fast/FastResults';
 import { Place, sessionBg } from '../../components/sessions/SessionParts';
@@ -62,7 +63,7 @@ export default function FamilyPage({ params }) {
 
       <div className="mb-5">
         <div className="flex flex-wrap gap-2">
-          <a href={`mailto:${p.email}`} className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground transition-colors hover:bg-accent"><Mail size={15} strokeWidth={1.75} aria-hidden />{p.email}</a>
+          <a href={`mailto:${p.email ?? ''}`} hidden={!p.email} className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground transition-colors hover:bg-accent"><Mail size={15} strokeWidth={1.75} aria-hidden />{p.email}</a>
           {p.phone && <span className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground"><Phone size={15} strokeWidth={1.75} aria-hidden />{p.phone}</span>}
           <StatusBadge status={p.status} className="h-9 px-3 @max-3xl/app:h-10" />
         </div>
@@ -72,6 +73,8 @@ export default function FamilyPage({ params }) {
           </p>
         )}
       </div>
+
+      <SignIns parentId={p.id} />
 
       {data.students.length === 0 ? (
         <Section className="mb-5"><Empty title="No children on this account yet">They’re added when the parent enters their invite code.</Empty></Section>

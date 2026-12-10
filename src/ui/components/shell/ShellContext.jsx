@@ -29,13 +29,15 @@ export function ShellProvider({ sessionUser, children }) {
     const root = document.getElementById('mm-root');
     if (root) root.dataset.text = user.textSize || 'NORMAL';
   }, [user.textSize]);
-  const role = user.role === 'ADMIN' ? 'admin' : 'parent';
-  useRefreshWhenPaused(role === 'parent' && user.status === 'ACTIVE');
+  const role = { ADMIN: 'admin', STUDENT: 'student' }[user.role] ?? 'parent';
+  useRefreshWhenPaused(role !== 'admin' && user.status === 'ACTIVE');
   // The shell's own reads (family, badges, the bell).
   const source = api;
   const families = api.families;
   const family = useQuery(() => (role === 'parent' ? families.getFamily({ parentId: user.id }).catch(unlessLocked()) : null), [user.id, families]);
-  const students = family.data?.students ?? [];
+  // A child's own sign-in: they're the only child there is.
+  const self = useQuery(() => (role === 'student' ? api.accounts.me().catch(unlessLocked()) : null), [user.id, role]);
+  const students = role === 'student' ? (self.data ? [self.data] : []) : (family.data?.students ?? []);
   const [activeStudentId, setActiveStudentId] = useState(null);
 
   useEffect(() => {
@@ -94,6 +96,10 @@ export function useNavBadges() {
       return { requests: today.pendingRequests.length, toGrade: today.gradingQueue.length, unread };
     }
     if (!activeStudent || !active) return {};
+    if (role === 'student') {
+      const work = await source.assignments.listForStudent({ studentId: activeStudent.id }).catch(unlessLocked([]));
+      return { todo: work.filter((w) => ['ASSIGNED', 'RETURNED'].includes(w.status)).length };
+    }
     const overview = await source.dashboard.getParentOverview({ studentId: activeStudent.id }).catch(unlessLocked());
     return overview ? { todo: overview.todo.length, unread: overview.unreadMessages } : {};
   }, [role, source, activeStudent?.id, active]);

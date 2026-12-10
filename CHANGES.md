@@ -3,6 +3,17 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: K2, sign-ins Mrs. Elliott makes
+- **What changes:** she adds a family and the app makes each person's username and password (src/server/accounts.ts). A
+  child can have their own sign-in (role STUDENT): homework, their book and their stars, nothing else. She can open any
+  family's account and do what they can (src/lib/acting.ts), which relaxes S40: a parent's page opens for her while she's in
+  their account. An email is optional on an account. Sign-in takes an email or a username.
+- **Locked tests edited:** a1-auth-screens and tests/holdout/A1.spec.ts (the label is Email or username), p-sec (the new
+  exports, and the one migration that says DROP NOT NULL), live-adapter and s24-sign-out (the new module's stub),
+  p1-app-shell (Add family is the Families page's main button). Type-only:
+  invite-links, s19, s23, s23b and s36, where a demo parent's email could now be empty.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: parents don't sign up, and she can override anything.
+
 ## 2026-12-09: R4 and R5 checks as built, S42 grades
 - **R4:** check 1 says @3xl/app for the answers drawer's area tag (the drawer sits outside the page container). Check 3
   keeps FamilyPage's gap-2 and the Families child rows' py-1.5, which r3-design pins. Check 5's sizes are in rem (the

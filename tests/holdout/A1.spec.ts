@@ -78,7 +78,7 @@ test('wrong input on a 320px phone: one message whether or not the account exist
   expect(await page.content()).not.toMatch(/@example\.com|Ana Mendoza/);
   expect(await fits(page)).toBe(true);
 
-  const email = page.getByLabel('Email', { exact: true });
+  const email = page.getByLabel('Email or username', { exact: true });
   const password = page.getByLabel('Password');
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
   const alert = page.getByRole('alert').filter({ hasText: /\S/ });
@@ -111,7 +111,7 @@ test('wrong input on a 320px phone: one message whether or not the account exist
   await page.getByRole('button', { name: 'Create an account' }).click();
   await expect(alert).toHaveCount(0);
   await page.getByLabel('Your name').fill('Somebody Else');
-  await email.fill(USERS.ana.toUpperCase());
+  await page.getByLabel('Email', { exact: true }).fill(USERS.ana.toUpperCase());
   await password.fill('another-password-1');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(alert).toHaveText(['There’s already an account with that email. Sign in instead.']);

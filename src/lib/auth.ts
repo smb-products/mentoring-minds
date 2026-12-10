@@ -5,16 +5,18 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from './db';
-import { MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
+import { findLogin, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
 
 /**
  * One sign-in screen: Google, or email + password. New accounts start as PREVIEW (locked) until
  * they add their children (families.addMyChildren, S36) or enter Vienne's invite code. J2 makes
  * new accounts ACTIVE at sign-up.
- * Kids never have their own login: they use the parent's account.
+ * A child's own login (role STUDENT) is made by Vienne, with a username and no email (src/server/accounts.ts).
  */
 // Any length is checked (and counted toward the lockout); the 8-character minimum applies when a password is set.
-const credentialsSchema = z.object({ email: z.email(), password: z.string().min(1).max(MAX_PASSWORD) });
+/** What someone types to sign in: an email or a username (findLogin). */
+const loginName = z.string().trim().min(1).max(254).regex(/^\P{Cc}+$/u);
+const credentialsSchema = z.object({ email: loginName, password: z.string().min(1).max(MAX_PASSWORD) });
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
 const DUMMY_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO5O7pZcRcbxTdsHpEJnPdA6O38D4ZGXy';
@@ -46,7 +48,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       authorize: async (raw) => {
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
-        const user = await db.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
+        const user = await findLogin(parsed.data.email);
         if (!user?.passwordHash) {
           await bcrypt.compare(parsed.data.password, DUMMY_HASH); // same timing whether or not the email exists
           return null;
@@ -54,7 +56,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (user.lockedUntil && user.lockedUntil > new Date()) return null;
         if (await bcrypt.compare(parsed.data.password, user.passwordHash)) {
           if (user.failedLogins || user.lockedUntil) await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
-          return user;
+          return { id: user.id, name: user.name, email: user.email, image: user.image };
         }
         // 5 wrong passwords in a row lock password sign-in for 15 minutes.
         const failures = user.failedLogins + 1;
@@ -79,7 +81,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // and a password change or reset signs out every session issued before it (auth-rules.ts).
     jwt: ({ token, user }) => refreshToken(token, user),
     async session({ session, token }) {
-      Object.assign(session.user, { id: token.sub, role: token.role, status: token.status, textSize: token.textSize, mustChangePassword: Boolean(token.mustChangePassword) });
+      Object.assign(session.user, { id: token.sub, role: token.role, status: token.status, email: token.email ?? null, username: token.username ?? null, textSize: token.textSize, mustChangePassword: Boolean(token.mustChangePassword) });
       return session;
     },
   },
@@ -87,7 +89,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
 declare module 'next-auth' {
   interface Session {
-    user: { id: string; name: string; email: string; image?: string | null; role: 'ADMIN' | 'PARENT'; status: 'PREVIEW' | 'ACTIVE' | 'PAUSED'; textSize: 'NORMAL' | 'LARGE' | 'XLARGE'; mustChangePassword: boolean };
+    user: { id: string; name: string; email: string | null; username: string | null; image?: string | null; role: 'ADMIN' | 'PARENT' | 'STUDENT'; status: 'PREVIEW' | 'ACTIVE' | 'PAUSED'; textSize: 'NORMAL' | 'LARGE' | 'XLARGE'; mustChangePassword: boolean };
   }
 }
 

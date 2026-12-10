@@ -24,19 +24,21 @@ export default function AssignmentItemPage({ params }) {
 }
 
 function AssignmentItem({ params }) {
-  const { user, students } = useShell();
+  const { user, role, students } = useShell();
+  const student = role === 'student';
+  const back = student ? { href: '/student/learning', label: 'Homework' } : { href: '/parent/learning', label: 'Learning' };
   const show = useResultToast();
   // The shell's list of children is empty until its read is back, so an empty list isn't final: read them
   // here then. The answer counts only once every read it waits for has come back.
   const { data } = useQuery(async () => {
-    const kids = students.length ? students : ((await api.families.getFamily({ parentId: user.id }))?.students ?? []);
+    const kids = students.length ? students : student ? [await api.accounts.me()] : ((await api.families.getFamily({ parentId: user.id }))?.students ?? []);
     return { kids, all: (await Promise.all(kids.map((s) => api.assignments.listForStudent({ studentId: s.id })))).flat() };
   }, [user.id, students.map((s) => s.id).join()]);
   const [playing, setPlaying] = useState(false);
   const [done, marking] = useAction(api.assignments.markPracticeDone);
   const w = data?.all.find((x) => x.id === params.submissionId);
   // Once the list is back: not this family's, or no longer there. Same words for any id, so it reveals nothing.
-  if (!w) return data ? <Section><Empty title="We couldn’t find that assignment. It may have been removed." action={<Link href="/parent/learning" className="text-small hit-area font-medium text-brand hover:underline">Back to Learning</Link>} /></Section> : <PageLoading />;
+  if (!w) return data ? <Section><Empty title="We couldn’t find that assignment. It may have been removed." action={<Link href={back.href} className="text-small hit-area font-medium text-brand hover:underline">Back to {back.label}</Link>} /></Section> : <PageLoading />;
 
   const a = w.assignment;
   const kid = (students.length ? students : data.kids).find((s) => s.id === w.studentId);
@@ -46,7 +48,7 @@ function AssignmentItem({ params }) {
 
   return (
     <>
-      <PageHeader back={{ href: '/parent/learning', label: 'Learning' }} title={a.title} subtitle={`For ${kid.firstName}. ${fmtDue(a.dueAt)}.`} />
+      <PageHeader back={back} title={a.title} subtitle={student ? `${fmtDue(a.dueAt)}.` : `For ${kid.firstName}. ${fmtDue(a.dueAt)}.`} />
       <div className="mb-5"><StatusBadge status={w.status} /></div>
 
       <div className="grid grid-cols-1 items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -62,8 +64,8 @@ function AssignmentItem({ params }) {
               <div className="space-y-5 p-4 @3xl/page:p-5">
                 <ol className="space-y-3">
                   {[
-                    [`Open ${kid.firstName}’s book to ${testName}${a.bookFrom > 1 || a.bookTo < (a.book?.tests.find((t) => t.key === a.bookTest)?.count ?? 0) ? `, questions ${a.bookFrom} to ${a.bookTo}` : ''}.`, BookOpen],
-                    [`${kid.firstName} does the questions in the book.`, Check],
+                    [`Open ${student ? 'your' : `${kid.firstName}’s`} book to ${testName}${a.bookFrom > 1 || a.bookTo < (a.book?.tests.find((t) => t.key === a.bookTest)?.count ?? 0) ? `, questions ${a.bookFrom} to ${a.bookTo}` : ''}.`, BookOpen],
+                    [student ? 'Do the questions in the book.' : `${kid.firstName} does the questions in the book.`, Check],
                     ['Then type each answer here. It checks them straight away.', Check],
                   ].map(([text, Icon], i) => (
                     <li key={i} className="flex items-start gap-3">
@@ -94,7 +96,7 @@ function AssignmentItem({ params }) {
                 {open && (
                   <div>
                     <Button size="lg" variant="primary" disabled={marking} onClick={async () => show(await done({ submissionId: w.id }), 'Marked as done', 'Nice work!')}>
-                      We’re done
+                      {student ? 'I’m done' : 'We’re done'}
                     </Button>
                   </div>
                 )}

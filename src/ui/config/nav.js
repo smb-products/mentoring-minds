@@ -1,4 +1,4 @@
-import { BookOpen, CalendarCheck, CalendarDays, ClipboardCheck, House, LibraryBig, MessagesSquare, Settings, Sprout, Sun, UsersRound } from 'lucide-react';
+import { BookOpen, BookOpenCheck, CalendarCheck, CalendarDays, ClipboardCheck, House, LibraryBig, MessagesSquare, Settings, Sprout, Star, Sun, UsersRound } from 'lucide-react';
 
 /**
  * Navigation per role. `href` = real Next.js route. `badge` names a count from useNavBadges(). `color` fills the
@@ -30,6 +30,17 @@ export const NAV = {
     ],
     footer: [],
     phoneTabs: ['home', 'sessions', 'learning', 'progress', 'messages'],
+  },
+  student: {
+    home: '/student/home',
+    items: [
+      { key: 'home', label: 'Home', href: '/student/home', icon: House, color: '#1f5eff' },
+      { key: 'learning', label: 'Homework', href: '/student/learning', icon: BookOpenCheck, color: '#d9480f', badge: 'todo' },
+      { key: 'book', label: 'My book', href: '/student/book', icon: BookOpen, color: '#0a8f4d' },
+      { key: 'stars', label: 'My stars', href: '/student/stars', icon: Star, color: '#7a3fe0' },
+    ],
+    footer: [],
+    phoneTabs: ['home', 'learning', 'book', 'stars'],
   },
 };
 

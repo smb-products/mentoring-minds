@@ -53,7 +53,7 @@ async function unreadMessage(db: ReturnType<typeof e2eDb>, from: 'u_ana' | 'u_ad
 }
 
 const people: { who: Who; from: 'u_ana' | 'u_admin'; url: string; selected: string; name: string; role: string; primary: string }[] = [
-  { who: 'vienne', from: 'u_ana', url: '/admin/families', selected: 'Families', name: 'Mrs. Elliott', role: 'Admin', primary: 'Invite family' },
+  { who: 'vienne', from: 'u_ana', url: '/admin/families', selected: 'Families', name: 'Mrs. Elliott', role: 'Admin', primary: 'Add family' },
   { who: 'ana', from: 'u_admin', url: '/parent/home', selected: 'Home', name: 'Ana Mendoza', role: 'Parent', primary: 'Request a session' },
 ];
 

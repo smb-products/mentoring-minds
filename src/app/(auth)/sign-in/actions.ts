@@ -5,9 +5,10 @@ import bcrypt from 'bcryptjs';
 import { AuthError } from 'next-auth';
 import { z } from 'zod';
 import { signIn, signOut } from '@/lib/auth';
-import { MAX_PASSWORD } from '@/lib/auth-rules';
+import { findLogin, MAX_PASSWORD } from '@/lib/auth-rules';
 import { clientIp } from '@/lib/client-ip';
 import { db } from '@/lib/db';
+import { homeFor } from '@/proxy';
 import { adminAlertsInTx } from '@/lib/notify';
 
 export type FormState = { error?: string } | undefined;
@@ -16,14 +17,15 @@ export async function signInWithGoogle() {
   await signIn('google', { redirectTo: '/' });
 }
 
-const signInSchema = z.object({ email: z.email('Enter your email'), password: z.string().min(1, 'Enter your password') });
+const loginName = z.string().trim().min(1, 'Enter your email').max(254).regex(/^\P{Cc}+$/u, 'Enter your email');
+const signInSchema = z.object({ email: loginName, password: z.string().min(1, 'Enter your password') });
 
 export async function signInWithPassword(_: FormState, form: FormData): Promise<FormState> {
   const parsed = signInSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   // Go straight to the right home: a second redirect from "/" would leave the address bar on "/".
-  const who = await db.user.findUnique({ where: { email: parsed.data.email.toLowerCase() }, select: { role: true } });
-  const home = who?.role === 'ADMIN' ? '/admin/today' : '/parent/home';
+  const who = await findLogin(parsed.data.email);
+  const home = homeFor(who?.role);
   try {
     await signIn('credentials', { ...parsed.data, redirectTo: home });
   } catch (e) {

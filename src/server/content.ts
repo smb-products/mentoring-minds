@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireActive, requireAdmin, requireStudentAccess, requireUser } from '@/lib/guards';
+import { requireAdmin, requireAnyone, requireLearner, requireLearnerAccess } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
 import { id, ids, optText, parse, text } from '@/lib/validate';
 import { fileDTO, resourceDTO, resourceForFamily, resourceInclude, resourceTeaser } from '@/lib/dto';
@@ -27,7 +27,7 @@ import { canReadFile, visibleTo } from '@/lib/files';
 const LABEL: Record<AllowedType, string> = { 'application/pdf': 'PDF', 'image/png': 'PNG', 'image/jpeg': 'JPG', 'image/webp': 'WebP' };
 
 export const createUpload = action(async (input: { filename: string; mimeType: string; sizeBytes: number }) => {
-  const user = await requireActive();
+  const user = await requireLearner();
   const v = parse(
     z.object({
       filename: z.string().trim().min(1).max(200),
@@ -55,7 +55,7 @@ export const createUpload = action(async (input: { filename: string; mimeType: s
 
 /** Checks the uploaded bytes (size and real type) and marks the file ready. */
 export const finishUpload = action(async (input: { fileId: string }) => {
-  const user = await requireActive();
+  const user = await requireLearner();
   const { fileId } = parse(z.object({ fileId: id }), input);
   const file = found(await db.fileAsset.findUnique({ where: { id: fileId } }), 'File');
   need(file.uploadedById === user.id, 'That upload isn’t yours', 'FORBIDDEN');
@@ -82,7 +82,7 @@ export const finishUpload = action(async (input: { fileId: string }) => {
 
 /** Permission check for one file (the download route uses the same rule). */
 export const getFileForUser = query(async (input: { fileId: string }) => {
-  const user = await requireUser();
+  const user = await requireAnyone();
   const { fileId } = parse(z.object({ fileId: id }), input);
   // The account before the lookup, so a locked account can't tell a real file id from a made-up one.
   if (user.role !== 'ADMIN' && user.status !== 'ACTIVE') throw new ApiError('NOT_ACTIVE', 'Enter your invite code to open files.');
@@ -105,14 +105,14 @@ export const listResources = query(async (input: { subjectId?: string; kind?: st
 
 /** Full resources for active families; teasers (no file, link or text) for preview accounts. */
 export const listResourcesForStudent = query(async (input: { studentId?: string } = {}) => {
-  const user = await requireUser();
+  const user = await requireAnyone();
   const { studentId } = parse(z.object({ studentId: id.optional() }), input);
   if (user.role !== 'ADMIN' && user.status === 'PREVIEW') {
     const teasers = await db.resource.findMany({ where: { status: 'PUBLISHED', showInPreview: true, deletedAt: null }, include: { subject: true }, orderBy: { updatedAt: 'desc' } });
     return teasers.map(resourceTeaser);
   }
   need(studentId, 'Choose a child');
-  await requireStudentAccess(studentId);
+  await requireLearnerAccess(studentId);
   const student = found(await db.student.findUnique({ where: { id: studentId } }), 'Student');
   const rows = await db.resource.findMany({ where: { status: 'PUBLISHED', deletedAt: null }, include: resourceInclude, orderBy: { updatedAt: 'desc' } });
   const visible = rows.filter((r) => visibleTo({ ...r, shares: r.shares }, student));

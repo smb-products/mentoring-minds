@@ -5,11 +5,12 @@ import { usePathname } from '../../lib/router';
 import { useLayoutMode } from '../../lib/useLayoutMode';
 import { ToastProvider } from '../ui/Toast';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { PausedNotice, useLocked } from './Locked';
+import { ActingBar } from './ActingBar';
+import { PausedNotice, StudentPaused, useLocked } from './Locked';
 import { MastheadContext, OverlayContext } from './Masthead';
 import { PhoneNav, PhoneTop } from './PhoneNav';
 import { Rail } from './Rail';
-import { LayoutProvider } from './ShellContext';
+import { LayoutProvider, useShell } from './ShellContext';
 
 /**
  * App shell (docs/DESIGN.md → App polish, Kids look), all on the light page with numbers drifting behind it:
@@ -22,6 +23,7 @@ export function AppShell({ children }) {
   const [ref, mode] = useLayoutMode();
   const phone = mode === 'phone';
   const locked = useLocked();
+  const { role } = useShell();
   const [target, setTarget] = useState(null);
   const [overlayHost, setOverlayHost] = useState(null);
   // Phones: pin overlays to the visible screen, not to a scrolling ancestor.
@@ -31,13 +33,20 @@ export function AppShell({ children }) {
   const Body = phone ? 'main' : 'div';
   const body = (
     <Body key={pathname} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <ActingBar />
       {phone && <PhoneTop />}
       {/* PageHeader portals into this header; it hides itself on a page without one. */}
       <header ref={setTarget} className="@container/page relative mx-auto w-full max-w-[1240px] px-4 pt-4 empty:hidden @3xl/app:px-8 @3xl/app:pt-6" />
       <div className="kid-page @container/page relative mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 @3xl/app:px-8 @3xl/app:pt-6">
         <ErrorBoundary>
-          {locked === 'PAUSED' && <PausedNotice className="mb-5" />}
-          {children}
+          {role === 'student' && locked ? (
+            <StudentPaused />
+          ) : (
+            <>
+              {locked === 'PAUSED' && <PausedNotice className="mb-5" />}
+              {children}
+            </>
+          )}
         </ErrorBoundary>
       </div>
     </Body>

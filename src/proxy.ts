@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { ACT_AS } from '@/lib/act-as';
 
 /**
  * Pages anyone can open, signed in or not: the privacy page and the Open Graph image.
@@ -12,17 +13,27 @@ const JOIN_LINK = /^\/join\/[A-Za-z0-9_-]+$/;
  * Where a page request goes: null lets it through, a path redirects there.
  * Signed out, '/' is the landing page; signed in, it sends you home.
  */
-export function redirectFor(pathname: string, user: { role?: string } | null | undefined): string | null {
+export function redirectFor(pathname: string, user: { role?: string } | null | undefined, acting = false): string | null {
   if (OPEN_TO_ALL.has(pathname) || JOIN_LINK.test(pathname)) return null;
   const isAuthPage = pathname.startsWith('/sign-in');
   if (!user) return isAuthPage || pathname === '/' ? null : '/sign-in';
-  const home = user.role === 'ADMIN' ? '/admin/today' : '/parent/home';
+  const home = homeFor(user.role);
   if (isAuthPage || pathname === '/') return home;
-  if (pathname.startsWith('/admin') && user.role !== 'ADMIN') return '/parent/home';
-  // Vienne's account is for her pages only (Javaris, 2026-12-06): a parent page sends her to her Today.
-  if (user.role === 'ADMIN' && (pathname === '/parent' || pathname.startsWith('/parent/'))) return home;
+  if (pathname.startsWith('/admin') && user.role !== 'ADMIN') return home;
+  // Vienne's account is for her pages only (Javaris, 2026-12-06): a parent page sends her to her Today. Unless she has
+  // opened a family's account (Javaris, 2026-12-09): then the family pages show it (lib/acting.ts).
+  if (isFamilyPage(pathname)) {
+    if (user.role === 'ADMIN') return acting ? null : home;
+    if (inside(pathname, '/parent') !== (user.role !== 'STUDENT')) return home;
+  }
   return null;
 }
+
+export const homeFor = (role: string | undefined) => (role === 'ADMIN' ? '/admin/today' : role === 'STUDENT' ? '/student/home' : '/parent/home');
+
+const inside = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
+/** A parent's or a child's page, where Vienne sees the account she has opened. */
+const isFamilyPage = (pathname: string) => inside(pathname, '/parent') || inside(pathname, '/student');
 
 /**
  * Next.js 16 proxy (formerly middleware). Signed-out visitors go to /sign-in, except
@@ -33,8 +44,15 @@ export function redirectFor(pathname: string, user: { role?: string } | null | u
 export async function proxy(req: NextRequest) {
   const { auth } = await import('@/lib/auth');
   const session = await auth();
-  const to = redirectFor(req.nextUrl.pathname, session?.user);
-  return to ? NextResponse.redirect(new URL(to, req.nextUrl)) : NextResponse.next();
+  const { pathname } = req.nextUrl;
+  // Vienne in a family's account: only on the family pages, so her own pages in another tab stay hers.
+  const as = session?.user?.role === 'ADMIN' && isFamilyPage(pathname) ? req.cookies.get(ACT_AS)?.value : undefined;
+  const to = redirectFor(pathname, session?.user, !!as);
+  if (to) return NextResponse.redirect(new URL(to, req.nextUrl));
+  const headers = new Headers(req.headers);
+  headers.delete(ACT_AS);
+  if (as) headers.set(ACT_AS, as);
+  return NextResponse.next({ request: { headers } });
 }
 
 /**

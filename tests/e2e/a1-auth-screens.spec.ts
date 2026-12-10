@@ -74,7 +74,7 @@ test.describe('desktop', () => {
     expect(f.y).toBeLessThan(p.y + p.height);
 
     // Fields stay text-field (14px on desktop), in Inter, with no Google Fonts link.
-    for (const name of ['Email', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('14px');
+    for (const name of ['Email or username', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('14px');
     expect(await css(page.locator('body'), 'font-family')).toMatch(/^"?Inter Variable/);
     await expect(page.locator('link[href*="fonts.googleapis"], link[href*="fonts.gstatic"]')).toHaveCount(0);
     expect(await noSidewaysScroll(page)).toBe(true);
@@ -116,11 +116,11 @@ test.describe('desktop', () => {
 
 test('the form: visible labels, the Show toggle, the Forgot line and Request an invite @phone', async ({ page }) => {
   await page.goto('/sign-in');
-  await expectVisibleLabels(page, ['Email', 'Password']);
+  await expectVisibleLabels(page, ['Email or username', 'Password']);
 
   // Labels stay put while typing.
-  await page.getByLabel('Email', { exact: true }).fill('ana@example.com');
-  await expect(page.locator('label', { hasText: /^Email$/ })).toBeVisible();
+  await page.getByLabel('Email or username', { exact: true }).fill('ana@example.com');
+  await expect(page.locator('label', { hasText: /^Email or username$/ })).toBeVisible();
 
   // Show/Hide: flips the field's type and aria-pressed; its name never says "password".
   const password = page.getByLabel('Password');
@@ -181,6 +181,6 @@ test('phone: stacked, logo and headline above the form, no feature rows, full-wi
   const google = page.getByRole('button', { name: 'Continue with Google' });
   if (await google.count()) expect(Math.round((await box(google)).width)).toBe(Math.round(f.width));
 
-  for (const name of ['Email', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('16px');
+  for (const name of ['Email or username', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('16px');
   expect(await noSidewaysScroll(page)).toBe(true);
 });

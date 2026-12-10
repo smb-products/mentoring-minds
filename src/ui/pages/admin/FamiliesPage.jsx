@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { BookX, CalendarPlus, Clock, Copy, GraduationCap, KeyRound, Mail, MessageSquare, Plus, Search, Smartphone, Ticket, Trash2, Users, UsersRound } from 'lucide-react';
+import { BookX, CalendarPlus, Clock, Copy, GraduationCap, KeyRound, Mail, MessageSquare, Plus, Search, Smartphone, Ticket, Trash2, UserPlus, Users, UsersRound } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
+import { AddFamilyDrawer } from '../../components/families/AddFamilyDrawer';
 import { Button } from '../../components/ui/Button';
 import { Avatar, Empty, Figures, LevelBadge, PageHeader, Section, StatusBadge } from '../../components/ui/Display';
 import { Field, Input, Select, Segmented, GRADE_OPTIONS } from '../../components/ui/Form';
@@ -17,6 +18,7 @@ export default function FamiliesPage() {
   const { navigate } = useRouter();
   const setOpenFamily = (id) => navigate(`/admin/families/${id}`);
   const [inviting, setInviting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const { data: families = [] } = useQuery(() => api.families.listFamilies(), []);
   const { data: invites = [] } = useQuery(() => api.invites.listInvites(), []);
   const [query, setQuery] = useState('');
@@ -37,7 +39,12 @@ export default function FamiliesPage() {
         tabs={{ label: 'Families views', value: tab, onChange: setTab, items: [{ value: 'families', label: 'Families' }, { value: 'invites', label: 'Invites', count: activeInvites }] }}
         title="Families"
         subtitle="Everyone you teach, and the invites you’ve sent."
-        actions={<Button variant="primary" icon={KeyRound} onClick={() => setInviting(true)}>Invite family</Button>}
+        actions={
+          <>
+            <Button variant="glass" icon={KeyRound} onClick={() => setInviting(true)}>Invite family</Button>
+            <Button variant="primary" icon={UserPlus} onClick={() => setAdding(true)}>Add family</Button>
+          </>
+        }
       />
 
       <Figures
@@ -79,7 +86,7 @@ export default function FamiliesPage() {
                   <Avatar name={f.name} size="lg" tone="brand" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-heading group-hover:underline group-hover:decoration-border group-hover:underline-offset-4">{f.name}</p>
-                    <p className="truncate text-small text-muted-foreground">{f.phone || f.email}</p>
+                    <p className="truncate text-small text-muted-foreground">{f.phone || f.email || 'Signs in with a username'}</p>
                   </div>
                   <StatusBadge status={f.status} />
                 </div>
@@ -120,6 +127,7 @@ export default function FamiliesPage() {
       {tab === 'invites' && <InviteList invites={invites} onInvite={() => setInviting(true)} />}
 
       <InviteDrawer open={inviting} onClose={() => setInviting(false)} />
+      <AddFamilyDrawer open={adding} onClose={() => setAdding(false)} onOpenFamily={setOpenFamily} />
     </>
   );
 }

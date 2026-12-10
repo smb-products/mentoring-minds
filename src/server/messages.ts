@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireAdmin, requireCanMessage, requireUser } from '@/lib/guards';
+import { isActing, requireAdmin, requireCanMessage, requireUser } from '@/lib/guards';
 import { action, found, need, query } from '@/lib/result';
 import { id, parse } from '@/lib/validate';
 import { notifyAdmins } from '@/lib/notify';
@@ -86,6 +86,7 @@ export const sendMessage = action(async (input: { conversationId?: string; body:
 export const markThreadRead = action(async (input: { conversationId?: string } = {}) => {
   const user = await requireUser();
   const { conversationId } = parse(z.object({ conversationId: id.optional() }), input);
+  if (await isActing()) return null; // Vienne reading in a parent's account doesn't make it read for the parent
   const where = user.role === 'ADMIN' ? (conversationId ? { id: conversationId } : null) : { parentId: user.id };
   if (where) await db.conversation.updateMany({ where, data: user.role === 'ADMIN' ? { adminLastReadAt: new Date() } : { parentLastReadAt: new Date() } });
   return null;

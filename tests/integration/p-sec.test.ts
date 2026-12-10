@@ -68,6 +68,8 @@ const PUBLIC: Record<string, string> = {
 
 /** Exports that take no input (nothing to parse). Each still has its guard; a wrong input is ignored. */
 const NO_INPUT = new Set([
+  'accounts.closeAccount',
+  'accounts.me',
   'assignments.listAssignments',
   'assignments.gradingQueue',
   'books.listBooks',
@@ -259,8 +261,8 @@ async function expectClean(all: Record<string, R>) {
 }
 
 describe('leaks: what a family can read', () => {
-  it('every family read is called here or in leaks.test.ts', () => {
-    const tests = read('tests/integration/leaks.test.ts') + read('tests/integration/p-sec.test.ts');
+  it('every family read is called here, in leaks.test.ts or (a child’s) in accounts.test.ts', () => {
+    const tests = read('tests/integration/leaks.test.ts') + read('tests/integration/p-sec.test.ts') + read('tests/integration/accounts.test.ts');
     const missing = sourceExports()
       .filter((e) => e.wrapper === 'query' && /require(\w+)\(/.exec(e.body)?.[1] !== 'Admin')
       .map((e) => e.name)
@@ -610,6 +612,7 @@ const migrations = () =>
 
 /** Migrations allowed to drop something, each with why no data is lost. */
 const DROPS_ALLOWED: Record<string, string> = {
+  '20261209120000_accounts': 'DROP NOT NULL on User.email only: an account Vienne makes can have a username and no email. No column or row is removed.',
   '20261127120000_remove_ai':
     'S33 (Javaris, 2026-11-27): the AI features were removed before production was ever migrated, so AiDraft and the VOICE/PHOTO sources held nothing. The enum swap drops and re-sets the source columns’ TYPED default.',
 };

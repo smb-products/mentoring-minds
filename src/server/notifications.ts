@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireAdmin, requireUser } from '@/lib/guards';
+import { isActing, refuseWhileActing, requireAdmin, requireUser } from '@/lib/guards';
 import { action, query } from '@/lib/result';
 import { id, parse } from '@/lib/validate';
 import { sendSessionReminders } from '@/lib/jobs';
@@ -20,12 +20,14 @@ export const listForUser = query(async () => {
 export const markRead = action(async (input: { notificationId: string }) => {
   const user = await requireUser();
   const { notificationId } = parse(z.object({ notificationId: id }), input);
+  if (await isActing()) return null;
   await db.notification.updateMany({ where: { id: notificationId, userId: user.id, readAt: null }, data: { readAt: new Date() } });
   return null;
 });
 
 export const markAllRead = action(async () => {
   const user = await requireUser();
+  if (await isActing()) return null;
   await db.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
   return null;
 });
@@ -59,6 +61,7 @@ const subscription = z.object({
 export const savePushSubscription = action(async (input: z.input<typeof subscription>) => {
   const user = await requireUser();
   const v = parse(subscription, input);
+  await refuseWhileActing();
   await db.pushSubscription.upsert({
     where: { endpoint: v.endpoint },
     create: { userId: user.id, endpoint: v.endpoint, p256dh: v.keys.p256dh, auth: v.keys.auth, userAgent: v.userAgent },

@@ -74,8 +74,8 @@ export function SignInForm({
           </div>
         )}
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-email`} className={label}>Email</label>
-          <input id={`${id}-email`} name="email" type="email" autoComplete="email" className={input} required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label htmlFor={`${id}-email`} className={label}>{mode === 'in' ? 'Email or username' : 'Email'}</label>
+          <input id={`${id}-email`} name="email" type={mode === 'in' ? 'text' : 'email'} autoCapitalize="none" spellCheck={false} autoComplete={mode === 'in' ? 'username' : 'email'} className={input} required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3">

@@ -25,6 +25,7 @@ datasource db {
 enum Role {
   ADMIN
   PARENT
+  STUDENT
 }
 
 enum UserStatus {
@@ -150,7 +151,10 @@ enum Channel {
 
 model User {
   id                 String     @id @default(cuid())
-  email              String     @unique
+  /// Empty on an account Vienne made with only a username, and on every child's: we don't ask children for an email.
+  email              String?    @unique
+  /// What they sign in with when Vienne made the account (src/server/accounts.ts). Lower case.
+  username           String?    @unique
   emailVerified      DateTime?
   name               String
   phone              String?
@@ -174,6 +178,8 @@ model User {
 
   accounts      Account[]
   students      Student[]          @relation("ParentStudents")
+  /// A child's own sign-in (role STUDENT): the child it belongs to.
+  studentLogin  Student?           @relation("StudentLogin")
   conversation  Conversation?      @relation("FamilyThread")
   messages      Message[]
   notifications Notification[]
@@ -248,11 +254,14 @@ model Student {
   adminNotes  String? // Vienne only
   avatarColor String        @default("brand")
   status      StudentStatus @default(ACTIVE)
+  /// Their own sign-in, when Vienne has made one.
+  loginId     String?       @unique
   hasBookAt   DateTime? // family confirmed they have this grade's book; cleared on grade change
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   parent      User             @relation("ParentStudents", fields: [parentId], references: [id])
+  login       User?            @relation("StudentLogin", fields: [loginId], references: [id], onDelete: SetNull)
   sessions    Session[]
   submissions Submission[]
   reports     ProgressReport[]

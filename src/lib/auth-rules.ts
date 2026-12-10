@@ -1,6 +1,12 @@
 import type { JWT } from '@auth/core/jwt';
 import { db } from './db';
 
+/** The account someone signs in to with what they typed: their email, or the username Vienne gave them. */
+export function findLogin(typed: string) {
+  const v = typed.trim().toLowerCase();
+  return db.user.findUnique({ where: v.includes('@') ? { email: v } : { username: v } });
+}
+
 /** The longest password anyone can set or sign in with: sign-up, sign-in and changePassword all use it. */
 export const MAX_PASSWORD = 200;
 
@@ -15,12 +21,12 @@ export async function refreshToken(token: JWT, user?: { id?: string | null }): P
   if (!id) return token;
   const fresh = await db.user.findUnique({
     where: { id },
-    select: { role: true, status: true, textSize: true, name: true, mustChangePassword: true, sessionVersion: true },
+    select: { role: true, status: true, textSize: true, name: true, email: true, username: true, mustChangePassword: true, sessionVersion: true },
   });
   if (!fresh) return null;
   const sv = user ? fresh.sessionVersion : (token.sv ?? 0); // a new sign-in takes the current version
   if (sv !== fresh.sessionVersion) return null;
-  return { ...token, sub: id, sv, role: fresh.role, status: fresh.status, textSize: fresh.textSize, name: fresh.name, mustChangePassword: fresh.mustChangePassword };
+  return { ...token, sub: id, sv, role: fresh.role, status: fresh.status, textSize: fresh.textSize, name: fresh.name, email: fresh.email, username: fresh.username, mustChangePassword: fresh.mustChangePassword };
 }
 
 /**
