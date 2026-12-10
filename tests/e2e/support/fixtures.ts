@@ -27,6 +27,20 @@ export async function signIn(page: Page, who: Who) {
   await page.waitForURL(`**${HOME[who]}`);
 }
 
+/**
+ * A parent who signed up before sign-up closed (2026-12-09): waiting for approval (PREVIEW), with no children yet.
+ * Makes the account and signs `page` in with the demo password.
+ */
+export async function signInNewParent(page: Page, name: string, email: string) {
+  const { passwordHash } = await e2eDb().user.findUniqueOrThrow({ where: { email: USERS.ana } });
+  await e2eDb().user.create({ data: { name, email, passwordHash, role: 'PARENT', status: 'PREVIEW' } });
+  await page.goto('/sign-in');
+  await page.locator('input[name=email]').fill(email);
+  await page.locator('input[name=password]').fill(DEMO_PASSWORD);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForURL('**/parent/home');
+}
+
 /** A separate browser signed in as `who`, for "Ana does X, Vienne sees it" tests. */
 export async function openAs(browser: Browser, who: Who, options: Parameters<Browser['newContext']>[0] = {}) {
   const base = { timezoneId: 'America/New_York', locale: 'en-US', ...options };

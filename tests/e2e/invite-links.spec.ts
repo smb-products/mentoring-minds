@@ -1,4 +1,4 @@
-import { expect, openAs, requires, test, watchErrors } from './support/fixtures';
+import { expect, openAs, requires, signInNewParent, test, watchErrors } from './support/fixtures';
 import { main } from './support/ui';
 
 /**
@@ -75,15 +75,9 @@ test('invite → link → the parent creates an account from it and is in; the s
   }
 });
 
-test('without a link: sign up, add a child, wait on the card; Vienne approves and the card is gone', async ({ page, db, browser }) => {
+test('a parent who signed up without a link, before 2026-12-09: add a child, wait on the card; Vienne approves and the card is gone', async ({ page, db, browser }) => {
   const email = `links.wait.${Date.now()}@example.com`;
-  await page.goto('/sign-in?mode=new');
-  await expect(page.getByText('For families. Mrs. Elliott approves new accounts. Got an invite link from her? Open it instead to skip the wait.')).toBeVisible();
-  await page.getByLabel('Your name').fill('Theo Brandt');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await page.waitForURL('**/parent/home');
+  await signInNewParent(page, 'Theo Brandt', email);
   await expect(page.getByRole('heading', { name: 'Add your child' })).toBeVisible();
   await expect(page.getByText(/She approves new families herself, then you’re in/)).toBeVisible();
   await page.getByLabel('Child’s first name').first().fill('Ines');

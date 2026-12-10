@@ -5,7 +5,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { as, db, fails, freshDemo, ok, valuesOf } from '../../tests/integration/helpers';
 import { MAX_UPLOADS_PER_DAY } from '@/lib/storage';
-import { createAccount } from '@/app/(auth)/sign-in/actions';
 import * as assignments from '@/server/assignments';
 import * as books from '@/server/books';
 import * as content from '@/server/content';
@@ -29,11 +28,6 @@ freshDemo();
 const DAY = 86400000;
 const range = () => ({ from: new Date().toISOString(), to: new Date(Date.now() + 21 * DAY).toISOString() });
 
-const signUp = (email: string) => {
-  const form = new FormData();
-  for (const [k, v] of Object.entries({ name: 'Holdout Stranger', email, password: 'a-good-password' })) form.set(k, v);
-  return createAccount(undefined, form);
-};
 let n = 0;
 const newParent = (name: string) => db.user.create({ data: { email: `holdout.s36.${(n += 1)}@example.com`, name, role: 'PARENT', status: 'ACTIVE' } });
 const addKids = async (...names: string[]) => ok(await families.addMyChildren({ children: names.map((firstName) => ({ firstName, grade: 3 })) })).students;
@@ -65,8 +59,7 @@ describe('S36 holdouts: a stranger who signed up without a code', () => {
 
     ip.current = '203.0.113.150';
     const email = 'holdout.s36.stranger@example.com';
-    expect(await signUp(email)).toBeUndefined();
-    const stranger = await db.user.findUniqueOrThrow({ where: { email } });
+    const stranger = await db.user.create({ data: { name: 'Holdout Stranger', email, role: 'PARENT', status: 'PREVIEW' } });
     // J2 makes sign-up ACTIVE; this is the parent it will make, with no child yet.
     await db.user.update({ where: { id: stranger.id }, data: { status: 'ACTIVE' } });
     as(stranger.id);
@@ -200,7 +193,7 @@ describe('S36 holdouts: each limit belongs to one family', () => {
 });
 
 describe('S36 holdouts: odd input and taps at the same moment', () => {
-  it('malformed children are INVALID and store nothing; sign-ups at once on one IP’s last slot make one account', async () => {
+  it('malformed children are INVALID and store nothing', async () => {
     const parent = await newParent('Holdout Odd');
     as(parent.id);
     const good = { firstName: 'Goodkid', grade: 2 };
@@ -229,12 +222,5 @@ describe('S36 holdouts: odd input and taps at the same moment', () => {
     expect(await db.conversation.count({ where: { parentId: parent.id } })).toBe(0);
     expect(await db.notification.count({ where: { parentId: parent.id } })).toBe(0);
 
-    await db.signupAttempt.deleteMany();
-    ip.current = '203.0.113.151';
-    for (let i = 0; i < 4; i++) expect(await signUp(`holdout.s36.ip.${i}@example.com`)).toBeUndefined();
-    const results = await Promise.all([0, 1, 2].map((i) => signUp(`holdout.s36.race.${i}@example.com`)));
-    expect(results.filter((r) => r === undefined)).toHaveLength(1);
-    for (const r of results.filter(Boolean)) expect(r?.error).toMatch(/^Too many new accounts from here\./);
-    expect(await db.user.count({ where: { email: { startsWith: 'holdout.s36.race.' } } })).toBe(1);
   });
 });

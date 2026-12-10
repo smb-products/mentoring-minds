@@ -47,20 +47,14 @@ test.describe('sign-in', () => {
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 
-  test('a new parent can create an account, which waits for Mrs. Elliott’s approval (2026-12-01)', async ({ page, db }) => {
-    await page.goto('/sign-in');
-    await page.getByRole('button', { name: 'Create an account' }).click();
-    await page.getByLabel('Your name').fill('Rosa Diaz');
-    await page.getByLabel('Email').fill('rosa.diaz@example.com');
-    await page.getByLabel('Password').fill('short');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page).toHaveURL(/\/sign-in$/); // the browser refuses under 8 characters
-    await page.getByLabel('Password').fill('rosa-password-1');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await page.waitForURL('**/parent/home');
-    const rosa = await db.user.findUniqueOrThrow({ where: { email: 'rosa.diaz@example.com' } });
-    expect(rosa).toMatchObject({ role: 'PARENT', status: 'PREVIEW', name: 'Rosa Diaz' });
-    expect(rosa.passwordHash).not.toContain('rosa-password-1');
+  test('nobody can make their own account: Mrs. Elliott makes them (2026-12-09)', async ({ page }) => {
+    for (const path of ['/sign-in', '/sign-in?mode=new']) {
+      await page.goto(path);
+      await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+      await expect(page.getByText('New family? Mrs. Elliott makes your sign-in.')).toBeVisible();
+      await expect(page.getByRole('button', { name: /create/i })).toHaveCount(0);
+      await expect(page.getByLabel('Your name')).toHaveCount(0);
+    }
   });
 
   test('Google is offered only once its keys are set', async ({ page }) => {
@@ -73,19 +67,12 @@ test.describe('sign-in', () => {
   test('a failed Google sign-in comes back with a plain message, not an error page', async ({ page }) => {
     await page.goto('/sign-in?error=AccessDenied');
     await expect(page.getByRole('alert').filter({ hasText: 'Google hasn’t confirmed that email address yet' })).toBeVisible();
+    await page.goto('/sign-in?error=NoAccount');
+    await expect(page.getByRole('alert').filter({ hasText: 'There’s no account for that Google address yet.' })).toBeVisible();
     await page.goto('/sign-in?error=SomethingUnexpected');
     await expect(page.getByRole('alert').filter({ hasText: 'Signing in didn’t work. Please try again.' })).toBeVisible();
   });
 
-  test('the same email can’t sign up twice', async ({ page }) => {
-    await page.goto('/sign-in');
-    await page.getByRole('button', { name: 'Create an account' }).click();
-    await page.getByLabel('Your name').fill('Ana Again');
-    await page.getByLabel('Email').fill(USERS.ana);
-    await page.getByLabel('Password').fill('another-password');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(formError(page)).toHaveText(/already an account with that email/);
-  });
 });
 
 test.describe('who can open what', () => {

@@ -1,15 +1,21 @@
-/** S14 holdouts: on the real sign-up form, an over-long password is explained and makes no account; the longest one keeps working. */
+/** S14 holdouts: on the invite link's form (the only way to make an account since 2026-12-09), an over-long password is explained and makes no account; the longest one keeps working. */
 import type { Page } from '@playwright/test';
+import { codeHint, hashCode, hashLink, makeCode, makeLinkToken } from '../../src/lib/codes-core';
+import { e2eDb } from '../e2e/support/db';
 import { expect, freshData, test } from '../e2e/support/fixtures';
 
 freshData();
 
 async function signUp(page: Page, email: string, password: string) {
-  await page.goto('/sign-in');
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  const token = makeLinkToken();
+  const code = makeCode();
+  await e2eDb().invite.create({
+    data: { codeHash: hashCode(code), codeHint: codeHint(code), linkHash: hashLink(token), parentName: 'Rosa Diaz', plannedStudents: [], expiresAt: new Date(Date.now() + 14 * 86400000) },
+  });
+  await page.goto(`/join/${token}`);
   await page.getByLabel('Your name').fill('Rosa Diaz');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Choose a password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 
@@ -23,7 +29,7 @@ test('201 characters: told it is too long, no account, still signed out @phone',
   const email = `s14-long-${Date.now()}@example.com`;
   await signUp(page, email, 'p'.repeat(201));
   await expect(page.locator('form p[role=alert]')).toHaveText('That password is too long');
-  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page).toHaveURL(/\/join\//);
   expect(await db.user.count({ where: { email } })).toBe(0);
   await page.goto('/parent/home');
   await expect(page).toHaveURL(/\/sign-in$/);

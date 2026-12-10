@@ -34,11 +34,11 @@ test.describe('signed out', () => {
 
     const hero = page.locator('main section').first();
     const header = page.locator('header').first();
-    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '#request-invite');
     await expect(header.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/sign-in');
 
     await hero.getByRole('link', { name: 'Get started' }).click();
-    await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+    await expect(page).toHaveURL(/#request-invite$/);
 
     await page.goto('/');
     await header.getByRole('link', { name: 'Sign in', exact: true }).click();
@@ -67,8 +67,8 @@ test.describe('signed out', () => {
     await expect(rates).toContainText(/in person or online/i);
 
     const invite = page.locator('section#request-invite');
-    await expect(invite).toContainText('Ready to start? Create your account');
-    await expect(invite.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(invite).toContainText('Have a sign-in already? Sign in');
+    await expect(invite.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
   });
 
   test('no bio, and no contact details but Mrs. Elliott’s email: the only images are the logo and the 4 service photos (L5)', async ({ page }) => {

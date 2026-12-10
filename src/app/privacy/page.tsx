@@ -14,7 +14,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: 'What the app stores',
     body: (
       <ul className="list-disc space-y-1.5 pl-5">
-        <li>Your account: signing up asks for your name and email, and your children’s first names and grades. You can add a phone number. If you sign in with Google, Google shares only your name and email.</li>
+        <li>Your account, which Mrs. Elliott makes: your name, a username, and your email and phone number if you give them. If you sign in with Google, Google shares only your name and email.</li>
         <li>A child’s own sign-in, only if Mrs. Elliott makes one: their name, a username and a password. We never ask a child for an email.</li>
         <li>Your children’s first names and grades.</li>
         <li>Sessions, and Mrs. Elliott’s notes about them.</li>

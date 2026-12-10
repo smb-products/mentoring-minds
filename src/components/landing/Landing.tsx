@@ -58,8 +58,8 @@ const APP_LINES: [string, string][] = [
 const WAYS_TO_PAY = ['Cash', 'Zelle', 'Cash App', 'Apple Pay'];
 
 const STEPS: [string, string][] = [
-  ['Create your account', 'Sign up with your email or Google.'],
-  ['Add your child', 'Their first name and grade.'],
+  ['Message Mrs. Elliott', 'Tell her your child’s grade and what they need.'],
+  ['Get your sign-in', 'She sets up your family and sends it to you.'],
   ['Book your first session', 'Pick a time, and Mrs. Elliott confirms it.'],
 ];
 
@@ -71,8 +71,8 @@ const GRAPH_PAPER: CSSProperties = {
 };
 const HIGHLIGHT: CSSProperties = { backgroundImage: 'linear-gradient(transparent 62%, var(--landing-highlight) 62%)' };
 
-/** J3: sign-up is open. Get started opens the sign-in page in Create account mode (J2). */
-const SIGN_UP = '/sign-in?mode=new';
+/** Mrs. Elliott makes every account (Javaris, 2026-12-09), so Get started goes to the form that messages her. */
+const GET_STARTED = '#request-invite';
 
 const container = 'mx-auto w-full max-w-[1160px] px-6';
 const primaryButton =
@@ -102,9 +102,9 @@ function LandingHeader() {
         <a href="#services" className="text-landing-muted hover:text-landing-ink max-[480px]:hidden">Services</a>
         <a href="#rates" className="text-landing-muted hover:text-landing-ink max-[480px]:hidden">Rates</a>
         <Link href="/sign-in" className="text-landing-muted hover:text-landing-ink">Sign in</Link>
-        <Link href={SIGN_UP} className="kid-land-btn rounded-[12px] bg-landing-accent px-[18px] py-2.5 font-semibold text-landing-paper hover:bg-landing-accent-hover max-[480px]:hidden">
+        <a href={GET_STARTED} className="kid-land-btn rounded-[12px] bg-landing-accent px-[18px] py-2.5 font-semibold text-landing-paper hover:bg-landing-accent-hover max-[480px]:hidden">
           Get started
-        </Link>
+        </a>
       </nav>
     </header>
   );
@@ -157,7 +157,7 @@ export function Landing() {
               One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.
             </p>
             <div className="relative mt-[34px] flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
-              <Link href={SIGN_UP} className={primaryButton}>Get started</Link>
+              <a href={GET_STARTED} className={primaryButton}>Get started</a>
               {/* The price is in the line below, so this one doesn't say it twice (S37). */}
               <a href="#rates" className={secondaryButton}>See rates</a>
             </div>
@@ -274,9 +274,9 @@ export function Landing() {
                 </a>
               </p>
               <p className="mt-[22px] text-[15px] text-landing-night-muted">
-                Ready to start?{' '}
-                <Link href={SIGN_UP} className="text-landing-night-link underline underline-offset-4 hover:no-underline">
-                  Create your account
+                Have a sign-in already?{' '}
+                <Link href="/sign-in" className="text-landing-night-link underline underline-offset-4 hover:no-underline">
+                  Sign in
                 </Link>
               </p>
             </div>

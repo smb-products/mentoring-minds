@@ -142,18 +142,9 @@ test('the form: visible labels, the Show toggle, the Forgot line and Request an 
 
   await expect(page.getByText(FORGOT, { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'mentoringminds3@gmail.com' })).toHaveAttribute('href', FORGOT_HREF);
-  await expect(page.getByText(/^New family with an invite code\?/)).toBeVisible();
+  await expect(page.getByText('New family? Mrs. Elliott makes your sign-in.')).toBeVisible();
   await expect(page.getByText(/^Questions\? Message Mrs. Elliott$/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
-
-  // Create account mode keeps its names, with a visible label for each field.
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await expectVisibleLabels(page, ['Your name', 'Email', 'Password']);
-  await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
-  await expect(page.getByText(/^Already have an account\?/)).toBeVisible();
-  await expect(page.getByText('After you sign up, enter the invite code Mrs. Elliott sent you.')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
 
   const invite = page.getByRole('link', { name: 'Questions? Message Mrs. Elliott' });
   await expect(invite).toHaveAttribute('href', '/#request-invite');
