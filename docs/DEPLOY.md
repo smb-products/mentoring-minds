@@ -186,6 +186,7 @@ alert (`Notification.inviteRequestId`) by id. That's an irreversible op, so it's
 
 | Variable | Where | What |
 |---|---|---|
+| `MEETING_PLACES` | Production, optional | Places Add session offers before Mrs. Elliott saves any, split by `;`. Vercel only: real places never go in the repo. |
 | `DEMO_MODE` | none | Retired in S6: sign-in is always on, and the app ignores this variable. Leave it unset. |
 | `DATABASE_URL` | all | Neon **pooled** URL |
 | `DIRECT_URL` | all | Neon **direct** URL (migrations) |

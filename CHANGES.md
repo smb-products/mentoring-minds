@@ -10,6 +10,13 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **R5:** check 5 excepts the p2a-design classes that check 2 changed. Check 6's sizes are in rem.
 - **S42:** check 2's grades go to 7, as grade 7 is live (#226).
 - **Why, and who approved:** the amend lines on #223 and #224; Axis. Nothing a person sees changes.
+## 2026-12-09: Locations picked inside Add session
+- **What changes:** Add session shows every location as a button, right under In person, with Other location last. A place
+  typed there can be kept on the list, so nobody has to go to Settings. The app offers In-home, and the places in
+  MEETING_PLACES (Vercel only), before any are saved. An address is optional when Mrs. Elliott books a home visit.
+- **Emails:** the invisible filler after the preview line is gone; spam filters read it as hiding something.
+- **Locked test edited:** tests/e2e/places.spec.ts (it picked the place from a dropdown).
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: the location list was too complicated to reach.
 
 ## 2026-12-09: K1, the kids look
 - **What changes:** colour, depth and motion across the app, the landing page and sign-in: an animated opening, a blue
