@@ -114,8 +114,9 @@ export const removeTimeOff = action(async (input: { timeOffId: string }) => {
   return null;
 });
 
+/** Active families and Vienne: the list can carry her studio's address. */
 export const listLocations = query(async () => {
-  await requireUser();
+  await requireActive();
   return db.location.findMany({ where: { active: true }, orderBy: { name: 'asc' } });
 });
 
@@ -140,7 +141,8 @@ export const removeLocation = action(async (input: { locationId: string }) => {
 
 /* ── Open slots ─────────────────────────────────────────── */
 
-const placeInput = { mode: modeSchema.default('IN_PERSON'), locationId: id.nullish(), address: optText(200) };
+// A blank locationId is no location: what the booking form sends for a video call while her list is empty.
+const placeInput = { mode: modeSchema.default('IN_PERSON'), locationId: optText(64), address: optText(200) };
 
 /** Validates mode/location/address and returns what's stored on the session. `anywhere`: Vienne may type a place that isn't on her list. */
 async function placeFields(input: { mode: Mode; locationId?: string | null; address?: string | null }, tx: Tx | typeof db = db, anywhere = false): Promise<Place> {
