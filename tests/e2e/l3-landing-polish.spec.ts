@@ -47,12 +47,12 @@ test.describe('signed out', () => {
     await expect(page).toHaveTitle('Mentoring Minds Academy: math tutoring K-7');
   });
 
-  test('the header: the brain logo at 32px, and Sign in at top right going to /sign-in', async ({ page }) => {
+  test('the header: the brain logo at 56px, and Sign in at top right going to /sign-in', async ({ page }) => {
     await page.goto('/');
     const header = page.locator('header').first();
     const logo = header.getByRole('img', { name: 'Mentoring Minds' });
     const size = await box(logo);
-    expect(Math.round(size.width)).toBe(32);
+    expect(Math.round(size.width)).toBe(56);
     expect(size.height).toBeCloseTo(size.width, 0);
 
     const signIn = header.getByRole('link', { name: 'Sign in', exact: true });

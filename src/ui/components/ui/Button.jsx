@@ -9,7 +9,7 @@ import { cn } from '../../lib/cn';
  * ink         – navy, for confirming inside drawers on dark-ish contexts
  * destructive – irreversible: solid red
  * reward      – the quiz finish; looks like primary (gold is only for stars)
- * Hover darkens a little. Nothing moves on press.
+ * Every button but ghost has a chunky bottom edge: up on hover, down on press (kid-btn in src/app/kids.css).
  */
 const VARIANTS = {
   primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
@@ -39,9 +39,10 @@ export const Button = forwardRef(function Button(
   return (
     <Comp
       ref={ref}
+      data-variant={variant}
       {...(Comp === 'button' ? { type } : { 'aria-hidden': true })}
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium transition-colors',
+        'kid-btn inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium',
         'disabled:pointer-events-none disabled:opacity-45',
         VARIANTS[variant],
         SIZES[size],
@@ -64,7 +65,7 @@ export const IconButton = forwardRef(function IconButton({ icon: Icon, label, si
       aria-label={label}
       title={label}
       className={cn(
-        'relative grid shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+        'kid-iconbtn relative grid shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
         size === 'sm' ? 'size-8 @max-3xl/app:size-10' : 'size-9 @max-3xl/app:size-10',
         className,
       )}

@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/inter';
 import '@fontsource/comic-neue/700.css';
 import './globals.css';
+import './kids.css';
+import { Opening } from '@/components/kids/Opening';
+import { OPENING_SCRIPT } from '@/components/kids/opening-script';
 import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
 
 export const metadata: Metadata = {
@@ -31,7 +34,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: OPENING_SCRIPT }} />
         {children}
+        <Opening />
         <RegisterServiceWorker />
       </body>
     </html>

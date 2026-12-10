@@ -1,0 +1,223 @@
+/* The kids look (docs/DESIGN.md → Kids look; Javaris and Mrs. Elliott, 2026-12-09): colour, depth and motion on top of
+   the tokens in globals.css. Everything here is decoration: turn this file off and the app still works.
+   Motion stops under prefers-reduced-motion (the last block). */
+
+:root {
+  --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.163 27%, 1.154 29.9%, 1.051 39.6%, 1.017 43.1%, .991, .974 53.8%, .997 69.8%, 1.004 83.8%, 1);
+  --background: #eaf1ff;
+  --border: #d5e0fb;
+  --accent: #edf3ff;
+  --muted: #dfe8fc;
+  --secondary: #e8f0ff;
+  --badge: #e2eafb;
+  --chunk: #d0ddfb;
+  --shadow-card: 0 4px 0 var(--chunk);
+  --shadow-float: 0 18px 50px -12px rgb(11 31 92 / .38), 0 4px 0 var(--chunk);
+  --rail: #1d49cf;
+  --rail-end: #0d2570;
+  --rail-edge: #061238;
+  --rail-foreground: #ffffff;
+  --rail-pill: #ffffff;
+  --rail-pill-foreground: var(--mm-brand-600);
+  --world-1: #fff3c4;
+  --world-2: #e9dcff;
+  --world-3: #cdf5df;
+}
+.dark {
+  --background: var(--mm-neutral-900);
+  --border: var(--mm-neutral-700);
+  --accent: var(--mm-neutral-700);
+  --muted: var(--mm-neutral-700);
+  --secondary: var(--mm-neutral-700);
+  --badge: var(--mm-neutral-700);
+  --chunk: #0a101c;
+  --shadow-card: 0 4px 0 var(--chunk);
+  --shadow-float: 0 18px 50px -12px rgb(0 0 0 / .7), 0 4px 0 var(--chunk);
+  --rail: #15357f;
+  --rail-end: #0b1733;
+  --rail-edge: #040a18;
+  --rail-pill: #dfe9ff;
+  --rail-pill-foreground: #0d2570;
+  --world-1: transparent;
+  --world-2: transparent;
+  --world-3: transparent;
+}
+@property --hole { syntax: "<length>"; inherits: false; initial-value: -4px; }
+
+@keyframes kid-turn { to { rotate: 360deg; } }
+@keyframes kid-in { from { opacity: 0; transform: translateY(26px) scale(.97); } }
+@keyframes kid-pop-in { from { opacity: 0; transform: scale(.82); } }
+@keyframes kid-fade { from { opacity: 0; } }
+@keyframes kid-wiggle { 25% { transform: rotate(-14deg) scale(1.12); } 60% { transform: rotate(11deg) scale(1.12); } }
+@keyframes kid-tick { 0%, 84%, 100% { transform: none; } 90% { transform: scale(1.28) rotate(-10deg); } 95% { transform: rotate(8deg); } }
+@keyframes kid-drift { from { transform: translateY(12px) rotate(-10deg); } to { transform: translateY(-16px) rotate(12deg); } }
+@keyframes kid-star { from { transform: scale(0) rotate(-160deg); } }
+@keyframes kid-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@keyframes kid-wave { 0%, 55%, 100% { transform: rotate(0); } 65%, 85% { transform: rotate(22deg); } 75%, 95% { transform: rotate(-8deg); } }
+@keyframes kid-bob { to { transform: translateY(-6px); } }
+@keyframes kid-fall { from { transform: translateY(-20vh) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(var(--turn, 500deg)); opacity: .9; } }
+@keyframes kid-lift-cover { to { visibility: hidden; opacity: 0; } }
+
+/* ── The page ── */
+.kid-world {
+  background-image:
+    radial-gradient(46rem 30rem at 92% -6%, var(--world-1), transparent 70%),
+    radial-gradient(44rem 30rem at 28% 108%, var(--world-2), transparent 70%),
+    radial-gradient(40rem 28rem at 104% 88%, var(--world-3), transparent 70%);
+}
+.kid-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.kid-num { position: absolute; font: 700 40px/1 var(--font-serif, "Comic Neue"), sans-serif; opacity: .13; animation: kid-drift 7s ease-in-out infinite alternate; }
+.kid-num::before { content: attr(data-n) / ""; }
+.kid-sky-strong .kid-num { opacity: .3; }
+@media (max-width: 639px) { .kid-sky-strong .kid-num { opacity: .16; } }
+.kid-page > * { animation: kid-in .6s var(--spring) backwards; }
+.kid-page > :nth-child(2) { animation-delay: 60ms; }
+.kid-page > :nth-child(3) { animation-delay: 120ms; }
+.kid-page > :nth-child(4) { animation-delay: 180ms; }
+.kid-page > :nth-child(n + 5) { animation-delay: 230ms; }
+
+/* ── Buttons: a chunky bottom edge, up on hover, down on press ── */
+.kid-btn { --edge: transparent; box-shadow: 0 3px 0 var(--edge); transition: transform .35s var(--spring), box-shadow .18s, background-color .15s; }
+.kid-btn:where([data-variant='primary'], [data-variant='reward']) { --edge: #143a9c; }
+.kid-btn[data-variant='destructive'] { --edge: var(--mm-critical-800); }
+.kid-btn:where([data-variant='secondary'], [data-variant='glass']) { --edge: var(--chunk); }
+.kid-btn[data-variant='ink'] { --edge: #040814; }
+.kid-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--edge); }
+.kid-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); transition-duration: .07s; }
+.kid-btn[data-variant='ghost'] { box-shadow: none; }
+.kid-btn:hover svg, .kid-iconbtn:hover svg { animation: kid-wiggle .5s; }
+.kid-iconbtn { transition: transform .35s var(--spring), background-color .15s, color .15s; }
+.kid-iconbtn:hover { transform: scale(1.08); }
+.kid-iconbtn:active { transform: scale(.92); }
+
+/* ── Things you can press: cards, chips, answers ── */
+.kid-lift { transition: transform .4s var(--spring), box-shadow .2s, border-color .2s, background-color .15s; }
+button.kid-lift:hover, a.kid-lift:hover { transform: translateY(-4px); box-shadow: 0 8px 0 var(--chunk); }
+button.kid-lift:active, a.kid-lift:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--chunk); transition-duration: .07s; }
+.kid-chip { box-shadow: 0 3px 0 var(--chunk); transition: transform .35s var(--spring), box-shadow .18s, background-color .15s; }
+.kid-chip:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--chunk); }
+.kid-chip:active { transform: translateY(3px); box-shadow: none; }
+.kid-chip[aria-selected='true'], .kid-chip[aria-checked='true'] { box-shadow: 0 3px 0 var(--mm-brand-400); }
+[data-hue='1'] { background: var(--tile-amber); color: var(--tile-amber-foreground); }
+[data-hue='2'] { background: var(--tile-green); color: var(--tile-green-foreground); }
+[data-hue='3'] { background: var(--tile-violet); color: var(--tile-violet-foreground); }
+[data-hue='4'] { background: #ffe9f1; color: #b01f55; }
+.dark [data-hue='4'] { background: #4d1a30; color: #ffc2d7; }
+.kid-row:hover svg { animation: kid-wiggle .5s; }
+
+/* Stat cards: each one's bottom edge is the colour of its icon. */
+.kid-figure { --edge: var(--tile-blue-foreground); box-shadow: 0 4px 0 color-mix(in srgb, var(--edge) 34%, var(--card)); }
+.kid-figure:nth-child(4n + 2) { --edge: var(--tile-amber-foreground); }
+.kid-figure:nth-child(4n + 3) { --edge: var(--tile-green-foreground); }
+.kid-figure:nth-child(4n) { --edge: var(--tile-violet-foreground); }
+button.kid-figure:hover { box-shadow: 0 8px 0 color-mix(in srgb, var(--edge) 34%, var(--card)); }
+.kid-figure:hover [data-figure-icon] { animation: kid-wiggle .55s; }
+
+/* ── Pop-outs ── */
+.kid-scrim { animation: kid-fade .25s both; }
+.animate-pop { animation: kid-pop-in .5s var(--spring) both; }
+.kid-drawer-body > * { animation: kid-in .5s var(--spring) backwards .1s; }
+.kid-drawer-body > :nth-child(n + 2) { animation-delay: .16s; }
+.kid-drawer-body > :nth-child(n + 4) { animation-delay: .22s; }
+
+/* ── The logo ── */
+.kid-badge { position: relative; display: block; flex: none; aspect-ratio: 1; width: var(--w, 100%); }
+.kid-badge > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; }
+.kid-gear-1 { clip-path: circle(10.6% at 37.9% 41.4%); transform-origin: 37.9% 41.4%; }
+.kid-gear-2 { clip-path: circle(8.5% at 29.5% 55.5%); transform-origin: 29.5% 55.5%; }
+.kid-gear-3 { clip-path: circle(7.2% at 40.8% 62.4%); transform-origin: 40.8% 62.4%; }
+.kid-spin .kid-gear-1 { animation: kid-turn 9s linear infinite; }
+.kid-spin :is(.kid-gear-2, .kid-gear-3) { animation: kid-turn 7s linear infinite reverse; }
+.kid-disc::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; background: #fff; }
+.kid-brainy { display: block; width: 100%; overflow: visible; }
+.kid-brainy-lid { animation: kid-blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+.kid-brainy-arm { transform-origin: 194px 148px; animation: kid-wave 2.6s ease-in-out infinite; }
+.kid-brainy-all { animation: kid-bob 2.6s ease-in-out infinite alternate; }
+
+/* ── The sidebar: a floating blue panel. The white pill is the selected link's own background, so it always ends
+   where the link does; .kid-pill only travels behind the links to the next one. ── */
+.kid-rail {
+  margin: 12px 0 14px 12px;
+  height: calc(100% - 26px);
+  border-radius: 26px;
+  color: var(--rail-foreground);
+  background-color: var(--rail);
+  background-image:
+    linear-gradient(rgb(255 255 255 / .06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / .06) 1px, transparent 1px),
+    linear-gradient(165deg, #2f6bff, var(--rail) 45%, var(--rail-end));
+  background-size: 26px 26px, 26px 26px, auto;
+  box-shadow: 0 6px 0 var(--rail-edge), 0 22px 36px -18px rgb(11 31 92 / .6);
+}
+.dark .kid-rail { background-image: linear-gradient(165deg, #1b45a8, var(--rail) 45%, var(--rail-end)); background-size: auto; }
+.kid-rail :focus-visible { outline-color: #fff; }
+.kid-home { --w: 116px; transition: transform .5s var(--spring); }
+.kid-home .kid-badge { margin-inline: auto; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 4px 0 rgb(6 18 56 / .4)); }
+.kid-home:hover { transform: scale(1.05) rotate(-2deg); }
+.kid-home:hover .kid-gear-1 { animation: kid-turn 1.6s linear infinite; }
+.kid-home:hover :is(.kid-gear-2, .kid-gear-3) { animation: kid-turn 1.3s linear infinite reverse; }
+.kid-link { position: relative; min-height: 44px; border-radius: 14px; color: var(--rail-foreground); transition: transform .35s var(--spring), background-color .2s, color .2s; }
+.kid-link:hover { transform: translateX(3px); background-color: rgb(255 255 255 / .13); }
+.kid-link:is([aria-current='page'], [aria-expanded='true']) { background-color: var(--rail-pill); color: var(--rail-pill-foreground); transform: none; }
+.kid-link[aria-current='page'] { box-shadow: 0 4px 0 rgb(6 18 56 / .45); }
+.kid-pill { position: absolute; border-radius: 14px; background: var(--rail-pill); opacity: 0; pointer-events: none; }
+.kid-tile { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 11px; color: #fff; background: var(--tile, #1f5eff); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28), 0 3px 0 rgb(6 18 56 / .35); transition: transform .4s var(--spring); }
+.kid-link:hover .kid-tile { animation: kid-wiggle .55s; }
+.kid-link[aria-current='page'] .kid-tile { transform: scale(1.08) rotate(-6deg); }
+.kid-count { background: #ffcf3f; color: #0b1f5c; animation: kid-tick 3.4s infinite; }
+.kid-account { position: relative; border-radius: 18px; color: var(--foreground); background-color: var(--card); box-shadow: 0 4px 0 rgb(6 18 56 / .45); transition: transform .35s var(--spring), box-shadow .18s; }
+.kid-account:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(6 18 56 / .45); }
+.kid-account:active { transform: translateY(3px); box-shadow: none; }
+.kid-account-peek { position: absolute; right: 14px; bottom: calc(100% - 10px); width: 40px; z-index: -1; }
+/* A short screen (or the Largest text size) has no room to spare: a smaller logo, no Brainy, and the links scroll. */
+@media (max-height: 760px) { .kid-home { --w: 84px; } .kid-account-peek { display: none; } .kid-link { min-height: 40px; } }
+@media (max-height: 640px) { .kid-home { --w: 52px; } }
+
+/* The phone's navigation bar */
+.kid-tab-icon { transition: transform .4s var(--spring), background-color .2s, color .2s; }
+[aria-current='page'] > .kid-tab-icon { transform: translateY(-2px) scale(1.12); }
+.kid-tab:active .kid-tab-icon { transform: scale(.88); }
+
+/* ── Stars and celebration ── */
+.kid-star { animation: kid-star .8s calc(.15s + var(--k, 0) * .17s) var(--spring) backwards; transform-box: fill-box; transform-origin: center; }
+.kid-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.kid-confetti span { position: absolute; top: 0; font: 700 28px/1 "Comic Neue", sans-serif; opacity: 0; animation: kid-fall 2.6s ease-in forwards; }
+.kid-confetti span::before { content: attr(data-n) / ""; }
+
+/* ── The landing page and sign-in ── */
+.kid-land-btn { box-shadow: 0 5px 0 #143a9c; transition: transform .35s var(--spring), box-shadow .18s, background-color .15s; }
+.kid-land-btn-quiet { box-shadow: 0 5px 0 #d0ddfb; }
+.kid-land-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #143a9c; }
+.kid-land-btn-quiet:hover { box-shadow: 0 8px 0 #d0ddfb; }
+.kid-land-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #143a9c; }
+.kid-land-card { box-shadow: 0 5px 0 var(--edge, #dfe7fb); transition: transform .4s var(--spring), box-shadow .2s; }
+.kid-land-card:hover { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 12px 0 var(--edge, #dfe7fb); }
+.kid-land-card:hover [data-icon] { animation: kid-wiggle .55s; }
+.kid-zoom img { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.kid-zoom:hover img { transform: scale(1.06); }
+.kid-first > * { animation: kid-in .7s calc(var(--i, 0) * 80ms) var(--spring) backwards; }
+.kid-first > :nth-child(2) { --i: 1; } .kid-first > :nth-child(3) { --i: 2; } .kid-first > :nth-child(4) { --i: 3; } .kid-first > :nth-child(5) { --i: 4; } .kid-first > :nth-child(6) { --i: 5; }
+/* Sections rise into view as you scroll. Browsers without scroll timelines simply show them. */
+@supports (animation-timeline: view()) {
+  .kid-reveal > * { animation: kid-in linear backwards; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+}
+
+/* ── The opening ── */
+html:is([data-opening='full'], [data-opening='short'])::before { content: ""; position: fixed; inset: 0; z-index: 998; background: #163ba8; animation: kid-lift-cover .3s 6s forwards; }
+.kid-opening { position: fixed; inset: 0; z-index: 999; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+.kid-veil { position: absolute; inset: 0; background: radial-gradient(circle, #3a78ff 0, #163ba8 38%, #0a1a52 72%, #050d30); mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 2px)); }
+.kid-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kid-stage { position: relative; width: min(70vw, 54svh, 420px); }
+.kid-stage .kid-badge { z-index: 2; }
+.kid-stage .kid-badge::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; background: #fff; }
+.kid-stage-peek { position: absolute; z-index: 1; width: 46%; left: 27%; top: -29%; }
+.kid-shine { position: absolute; inset: 0; overflow: hidden; clip-path: circle(46%); }
+.kid-shine > span { position: absolute; inset: -20%; translate: -100%; background: linear-gradient(110deg, transparent 42%, rgb(255 255 255 / .85) 50%, transparent 58%); }
+.kid-skip { position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; color: #dbe6ff; font-size: 15px; transition: opacity .2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-delay: 0s !important; }
+  .kid-btn:hover, .kid-lift:hover, .kid-chip:hover, .kid-link:hover, .kid-home:hover, .kid-account:hover, .kid-land-btn:hover, .kid-land-card:hover { transform: none !important; }
+  .kid-reveal > * { animation: none; }
+  .kid-confetti { display: none; }
+}

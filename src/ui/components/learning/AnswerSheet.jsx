@@ -1,6 +1,8 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Check, Clock, Delete, X } from 'lucide-react';
+import { Brainy } from '../../../components/kids/Brainy';
+import { Confetti } from '../../../components/kids/Confetti';
 import { OverlayContext } from '../shell/Masthead';
 import { api, useAction } from '../../api';
 import { shrinkPhoto } from '../../lib/shrinkPhoto';
@@ -180,7 +182,7 @@ export function AnswerSheet({ submission, onClose }) {
                         aria-label={PAD_LABEL[k] ?? k}
                         onClick={() => press(k)}
                         className={cn(
-                          'grid h-16 place-items-center rounded-md border font-sans text-figure transition-colors',
+                          'kid-chip grid h-16 place-items-center rounded-md border font-sans text-figure',
                           /\d/.test(k) ? 'border-border bg-card hover:bg-accent' : 'border-transparent bg-muted text-muted-foreground hover:bg-accent',
                         )}
                       >
@@ -247,7 +249,7 @@ function Letter({ letter, selected, onClick, role }) {
       aria-checked={selected}
       onClick={onClick}
       className={cn(
-        'grid h-24 place-items-center rounded-lg border-2 font-sans text-figure transition-colors',
+        'kid-chip grid h-24 place-items-center rounded-lg border-2 font-sans text-figure',
         selected ? 'border-primary bg-brand-soft text-brand-soft-foreground' : 'border-border bg-card text-foreground hover:bg-accent',
       )}
     >
@@ -265,11 +267,13 @@ function Results({ result, slots, onClose }) {
   const missed = result.answers.filter((x) => x.correct === false).map((x) => x.number);
   return (
     <>
+      <Confetti />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-2xl px-5 pb-8 pt-8 text-center @3xl/app:pt-14">
+        <div className="mx-auto w-full max-w-2xl px-5 pb-8 pt-8 text-center @3xl/app:pt-10">
+          <div className="mx-auto mb-8 w-28"><Brainy /></div>
           <div className="flex justify-center gap-3" role="img" aria-label={`${stars} of 3 stars`}>
             {[1, 2, 3].map((n) => (
-              <svg key={n} viewBox="0 0 24 24" className={cn('size-16 @3xl/app:size-20', n === 2 && '-mt-4')} aria-hidden>
+              <svg key={n} viewBox="0 0 24 24" style={{ '--k': n }} className={cn('kid-star size-16 @3xl/app:size-20', n === 2 && '-mt-4')} aria-hidden>
                 <path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" fill={n <= stars ? 'var(--reward)' : 'var(--muted)'} stroke={n <= stars ? 'var(--reward-edge)' : 'var(--border)'} strokeWidth="1.2" strokeLinejoin="round" />
               </svg>
             ))}
