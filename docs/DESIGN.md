@@ -8,6 +8,10 @@ landing page's brighter style. The mockups are `docs/design/app-today.html` (the
 `docs/design/sign-in.html`. Where this file says navy rail, navy band, 6px and 8px corners, or never 700, the
 **App polish** section below wins.
 
+**Kids look (K1), asked for by Mrs. Elliott and approved by Javaris on 2026-12-09:** the app was too bland for
+children, so it gets colour, depth and motion. Where this file says flat, no gradients, nothing playful, press doesn't
+move, a white sidebar, or no logo in the app, the **Kids look** section below wins. Layouts and wording still hold.
+
 **Direction:** clean and modern, with the restraint of a banking or health app. Calm navy, white and grays, one
 blue accent, and flat surfaces. Nothing glossy or playful.
 
@@ -133,6 +137,33 @@ roles and names the tests read. The mockup's demo Today content isn't a spec for
 - **Cards, badges, buttons (P2):** every screen uses the shared card, badge and button, so the pass is classes only:
   no navy remnants (`bg-ink`, `text-ink-*`, the band), no one-off radii, and status still a soft tint or a dot.
 - **Dark mode:** every new token has a dark value, and AA holds.
+
+## Kids look (K1)
+
+All of it lives in `src/app/kids.css` (tokens and `kid-*` classes) and `src/components/kids/`. `globals.css` keeps the
+scale, corners and colours above. It's decoration: nothing a person reads or taps depends on it, decorative parts are
+`aria-hidden`, and floating glyphs come from CSS so they never join the page's text.
+- **The opening:** numbers rush at the screen, fall into the middle and burst into the logo, which flies to the logo on
+  the page while the page opens around it. About 5 seconds the first time on a device, about 1 second on each later
+  visit, and never again inside a visit. On `/`, `/sign-in` and the app. A tap or any key skips it.
+  `opening-script.ts` runs before the first paint so the page never flashes first, and its cover lifts by itself if the
+  rest fails to load.
+- **Less motion:** with `prefers-reduced-motion` there's no opening and nothing moves. The browser tests run that way
+  (`playwright.config.ts`), except `tests/e2e/kids-look.spec.ts`.
+- **Sidebar:** a floating blue panel (232px), the logo at 116px with the name under it, a coloured icon tile per link
+  (`color` in `src/ui/config/nav.js`), gold counts, and a white account card. The selected link is a white pill with
+  blue text. The pill is the link's own background, so it always ends where the link does. On a short screen the logo
+  shrinks and the links scroll, so Alerts and Account stay in view.
+- **Phone:** the logo (56px) and name in the top row. The bottom bar stays white, and the selected icon hops up.
+- **Buttons and cards:** a chunky bottom edge. Buttons and tappable cards rise on hover and sink on press. Ghost
+  buttons stay flat. A stat card's edge is its icon's colour.
+- **Pages:** pale blue with soft colour in the corners and numbers drifting behind. Content springs in.
+- **Pop-outs:** popovers and toasts spring open, and a drawer's contents rise in.
+- **Handing in homework:** Brainy, stars that spin in, and one shower of numbers.
+- **Avatars:** one of five pale tints by name, each at 4.5:1 or better.
+- **Brainy:** the mascot drawn from the brain logo, on the landing hero, sign-in, the sidebar and the hand-in screen.
+- **Landing and sign-in:** the logo at 56px in the header (40px under 480px wide), 168px in the hero, 88px on sign-in.
+  The graph-paper hero and the highlight stay the landing page's only gradients.
 
 ## Auth screens (A1)
 

@@ -3,6 +3,18 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: K1, the kids look
+- **What changes:** colour, depth and motion across the app, the landing page and sign-in: an animated opening, a blue
+  sidebar with the logo, chunky buttons and cards, floating numbers and the Brainy mascot. docs/DESIGN.md → Kids look
+  has the spec, and it replaces the flat rules (no gradients, press doesn't move, white sidebar, no logo in the app).
+- **Locked tests edited:** tests/r1-design.test.ts (the two sidebar tests), tests/p2b-design.test.ts (avatar tints),
+  tests/e2e/p1-app-shell.spec.ts (blue sidebar, white selection, gold counts), l3-landing-polish and l4-landing-c (the
+  header logo is 56px, was 32px), and tests/holdout/R1.spec.ts (the logo is in the app; it was banned there).
+  playwright.config.ts asks for less motion, so the opening doesn't play in front of other tests.
+- **Why:** Mrs. Elliott finds the app too bland for children and wants a wow on first open, more motion and a bigger
+  logo in the app.
+- **Approved:** Javaris, 2026-12-09, who asked OSA to build it directly. Test edits need a lead's review in the PR.
+
 ## 2026-12-06: R5, p2a-design follows Home's new Latest progress spacing
 - **Locked test edited:** tests/p2a-design.test.ts, "page grids start from one shrinkable column": Home's Latest
   progress grid must read `gap-y-4 px-4 py-5` (was `gap-y-3 px-4 py-4`). The rest of the assertion (one shrinkable
