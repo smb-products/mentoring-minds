@@ -132,6 +132,11 @@ describe('Vienne decides', () => {
   it('settings validation uses plain words', async () => {
     as('u_admin');
     fails(await scheduling.updateSettings({ defaultMeetingUrl: 'meet.google.com/abc' }), 'INVALID', /https:\/\//);
+    // Zoom (2026-12-12): the Join link, never her Start link, which carries her sign-in.
+    fails(await scheduling.updateSettings({ defaultMeetingUrl: 'https://us05web.zoom.us/s/81234567890?zak=abc' }), 'INVALID', /Start link/);
+    fails(await scheduling.updateSettings({ defaultMeetingUrl: 'https://zoom.us/profile' }), 'INVALID', /isn’t a Zoom meeting link/);
+    ok(await scheduling.updateSettings({ defaultMeetingUrl: 'https://us05web.zoom.us/j/81234567890?pwd=abc' }));
+    ok(await scheduling.updateSettings({ defaultMeetingUrl: 'https://meet.google.com/mmv-tutr-room' }));
     fails(await scheduling.updateSettings({ minNoticeHours: -1 }), 'INVALID', /whole number/);
     fails(await scheduling.updateSettings({ timezone: 'UTC' } as never), 'INVALID', /can’t change/);
   });

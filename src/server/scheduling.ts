@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { requireActive, requireAdmin, requireLearner, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
-import { httpsUrl, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
+import { meetingLink, zoomLinkProblem, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
 import { conflicts, openSlots, type AvailabilityRow, type Booked, type Mode, type Place } from '@/lib/slots';
 import { findPlace, listPlaces, savePlace } from '@/lib/places';
 import { zonedDay } from '@/lib/time';
@@ -21,6 +21,8 @@ import { notify, notifyAdmins } from '@/lib/notify';
 import { callLink, startCall } from '@/lib/calls';
 
 const MIN = 60000;
+/** Her saved Zoom link is the Start link (saved before Settings checked it): she fixes it before a family gets it. */
+const START_LINK = 'Your video link in Settings is Zoom’s Start link. Paste the Join link (with /j/ in it) in Settings, then try again.';
 const HOLDS_SLOT = ['REQUESTED', 'CONFIRMED'] as const;
 const MATH = 'sub_math';
 /** One tutor, one calendar: every booking write takes this lock, so two requests can't take the same time. */
@@ -57,7 +59,7 @@ export const updateSettings = action(async (input: Partial<Omit<AppSettings, 'id
         slotStepMin: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30), z.literal(60)], 'Start times can be every 5, 10, 15, 30 or 60 minutes'),
         joinOpensMin: whole('Join opens', 120),
         sessionLengths: z.array(z.number().int().min(15).max(180)).min(1, 'Keep at least one session length').max(6),
-        defaultMeetingUrl: z.union([httpsUrl, z.literal(''), z.null()]).transform((v) => v || null),
+        defaultMeetingUrl: z.union([meetingLink, z.literal(''), z.null()]).transform((v) => v || null),
         fastWindows: z.array(windowSchema).max(12),
       })
       .partial()
@@ -292,6 +294,7 @@ export const confirmSession = action(async (input: { sessionId: string }) => {
     const cal = await calendar(tx, { from: cur.startsAt, to: cur.endsAt });
     if (conflicts(cur.startsAt, cur.endsAt, cur as Place, { ...cal, ignoreId: cur.id })) throw new ApiError('SLOT_TAKEN', 'This overlaps another session.');
     if (cur.mode === 'VIDEO') need(cur.meetingUrl || settings.defaultMeetingUrl, 'Add your video link in Settings first');
+    if (cur.mode === 'VIDEO') need(!zoomLinkProblem((cur.meetingUrl || settings.defaultMeetingUrl)!), START_LINK);
     return tx.session.update({
       where: { id: sessionId },
       data: { status: 'CONFIRMED', confirmedAt: new Date(), ...(cur.mode === 'VIDEO' && { meetingUrl: cur.meetingUrl || settings.defaultMeetingUrl }) },
@@ -352,7 +355,7 @@ export const rescheduleSession = action(async (input: { sessionId: string; start
 export const createSessionAsAdmin = action(
   async (input: { studentId: string; mode?: Mode; locationId?: string | null; address?: string | null; meetingUrl?: string | null; startsAt: string; durationMin: number }) => {
     const admin = await requireAdmin();
-    const v = parse(bookingInput.omit({ parentNote: true }).extend({ meetingUrl: z.union([httpsUrl, z.literal(''), z.null()]).optional(), durationMin: int.min(15).max(180) }), input);
+    const v = parse(bookingInput.omit({ parentNote: true }).extend({ meetingUrl: z.union([meetingLink, z.literal(''), z.null()]).optional(), durationMin: int.min(15).max(180) }), input);
     const settings = await loadSettings();
     found(await db.student.findFirst({ where: { id: v.studentId, status: { not: 'ARCHIVED' } } }), 'Student');
     const end = new Date(v.startsAt.getTime() + v.durationMin * MIN);
@@ -362,6 +365,7 @@ export const createSessionAsAdmin = action(
       if (conflicts(v.startsAt, end, place, cal)) throw new ApiError('SLOT_TAKEN', 'That overlaps another session.');
       const meetingUrl = place.mode === 'VIDEO' ? v.meetingUrl || settings.defaultMeetingUrl : null;
       if (place.mode === 'VIDEO') need(meetingUrl, 'Add your video link in Settings first');
+      if (place.mode === 'VIDEO') need(!zoomLinkProblem(meetingUrl!), START_LINK);
       return tx.session.create({
         data: { studentId: v.studentId, subjectId: MATH, ...place, meetingUrl, requestedById: admin.id, startsAt: v.startsAt, endsAt: end, durationMin: v.durationMin, status: 'CONFIRMED', confirmedAt: new Date() },
         include: sessionInclude,
@@ -454,7 +458,7 @@ export const joinCall = action(async (input: { sessionId: string }) => {
 /** Vienne can paste a different link for one session. */
 export const setMeetingUrl = action(async (input: { sessionId: string; meetingUrl: string }) => {
   await requireAdmin();
-  const v = parse(z.object({ sessionId: id, meetingUrl: httpsUrl }), input);
+  const v = parse(z.object({ sessionId: id, meetingUrl: meetingLink }), input);
   const cur = await loadSession(v.sessionId);
   need(cur.mode === 'VIDEO', 'This isn’t a video session');
   return sessionDTO(await db.session.update({ where: { id: v.sessionId }, data: { meetingUrl: v.meetingUrl }, include: sessionInclude }));
