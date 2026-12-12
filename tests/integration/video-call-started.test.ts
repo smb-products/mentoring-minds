@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { as, db, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
+import { ANY_TIME_MIN } from '@/lib/call-window';
 
 freshDemo();
 
@@ -52,5 +53,16 @@ describe('the call is ready', () => {
     ok(await scheduling.joinCall({ sessionId: s.id }));
     await db.user.update({ where: { id: 'u_grace' }, data: { status: 'ACTIVE' } });
     expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
+  });
+
+  it('with “Any time after booking”, a family joins a call days ahead and sees its link', async () => {
+    as('u_admin');
+    ok(await scheduling.updateSettings({ joinOpensMin: ANY_TIME_MIN }));
+    const s = await videoSessionIn(3 * 24 * 60);
+    as('u_grace');
+    expect(ok(await scheduling.listSessions({ studentId: 's_noah' })).find((x) => x.id === s.id)?.meetingUrl).toBe('https://us02web.zoom.us/j/12345678901');
+    expect(ok(await scheduling.joinCall({ sessionId: s.id })).meetingUrl).toBe('https://us02web.zoom.us/j/12345678901');
+    as('u_admin');
+    ok(await scheduling.updateSettings({ joinOpensMin: 15 }));
   });
 });
