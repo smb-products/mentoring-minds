@@ -3,7 +3,7 @@
  * (in the app, on the phone and by email). Only once, and never when the family was there first.
  */
 import { describe, expect, it } from 'vitest';
-import { as, db, fails, freshDemo, ok } from './helpers';
+import { as, db, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 
 freshDemo();
@@ -52,30 +52,5 @@ describe('the call is ready', () => {
     ok(await scheduling.joinCall({ sessionId: s.id }));
     await db.user.update({ where: { id: 'u_grace' }, data: { status: 'ACTIVE' } });
     expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
-  });
-
-  it('a Zoom Start link is refused for one session, and one saved before the check never reaches a family', async () => {
-    const s = await videoSessionIn(5);
-    as('u_admin');
-    fails(await scheduling.setMeetingUrl({ sessionId: s.id, meetingUrl: 'https://us05web.zoom.us/s/81234567890?zak=abc' }), 'INVALID', /Start link/);
-    await db.session.update({ where: { id: s.id }, data: { meetingUrl: 'https://us05web.zoom.us/s/81234567890?zak=abc' } });
-    as('u_grace');
-    expect(ok(await scheduling.listSessions({ studentId: 's_noah' })).find((x) => x.id === s.id)?.meetingUrl).toBeNull();
-    fails(await scheduling.joinCall({ sessionId: s.id }), 'INVALID', /video link needs fixing/);
-    as('u_admin');
-    ok(await scheduling.joinCall({ sessionId: s.id }));
-  });
-
-  it('a Start link saved in Settings is caught when she confirms or books, before a family gets it', async () => {
-    const START = 'https://us05web.zoom.us/s/81234567890?zak=abc';
-    const before = await db.settings.findUniqueOrThrow({ where: { id: 1 } });
-    await db.settings.update({ where: { id: 1 }, data: { defaultMeetingUrl: START } });
-    const startsAt = new Date(Date.now() + 60 * 86400000);
-    const asked = await db.session.create({ data: { studentId: 's_noah', subjectId: 'sub_math', mode: 'VIDEO', requestedById: 'u_grace', startsAt, endsAt: new Date(startsAt.getTime() + 45 * MIN), durationMin: 45, status: 'REQUESTED' } });
-    as('u_admin');
-    fails(await scheduling.confirmSession({ sessionId: asked.id }), 'INVALID', /Zoom’s Start link/);
-    fails(await scheduling.createSessionAsAdmin({ studentId: 's_noah', mode: 'VIDEO', startsAt: new Date(startsAt.getTime() + 86400000).toISOString(), durationMin: 45 }), 'INVALID', /Zoom’s Start link/);
-    await db.settings.update({ where: { id: 1 }, data: { defaultMeetingUrl: before.defaultMeetingUrl } });
-    expect((await db.session.findUniqueOrThrow({ where: { id: asked.id } })).status).toBe('REQUESTED');
   });
 });

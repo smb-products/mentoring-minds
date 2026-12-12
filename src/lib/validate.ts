@@ -36,29 +36,5 @@ export const instant = z
   .refine((d) => !Number.isNaN(d.getTime()), 'Choose a valid date and time');
 
 export const httpsUrl = z.string().trim().regex(/^https:\/\/\S+$/, 'The link should start with https://').max(500);
-
-/**
- * Zoom's links (Javaris, 2026-12-12): a family needs the Join link. The Start link (/s/) is the host's own: it
- * carries her sign-in, and a child who opens it lands on Zoom's sign-in page. Other services pass as plain https.
- */
-export function zoomLinkProblem(link: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(link);
-  } catch {
-    return null; // httpsUrl has already said what's wrong
-  }
-  const host = url.hostname.toLowerCase();
-  if (!(host === 'zoom.us' || host.endsWith('.zoom.us') || host === 'zoom.com' || host.endsWith('.zoom.com'))) return null;
-  if (/^\/s\//.test(url.pathname)) return 'That’s your Zoom Start link, which is only for you. In Zoom, go to Meetings → Personal Room → Copy Invitation, and paste the link with /j/ in it.';
-  if (!/^\/(j|my|wc\/join)\//.test(url.pathname)) return 'That isn’t a Zoom meeting link. In Zoom, go to Meetings → Personal Room → Copy Invitation, and paste the link with /j/ in it.';
-  return null;
-}
-
-/** A video call's link: https, and for Zoom the Join link, never the host's Start link. */
-export const meetingLink = httpsUrl.superRefine((v, ctx) => {
-  const problem = zoomLinkProblem(v);
-  if (problem) ctx.addIssue({ code: 'custom', message: problem });
-});
 export const testKey = z.string().regex(/^(M[1-9]|T[1-9])$/, 'Choose a test');
 export const mode = z.enum(['IN_PERSON', 'VIDEO'], 'Choose in person or video call');
