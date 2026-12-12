@@ -5,7 +5,7 @@ import { BookOpen, CalendarPlus, ChevronRight, ClipboardList, ClipboardCheck, Fl
 import { api, useAction, useQuery } from '../../api';
 import { ParentSessionDrawer } from '../../components/sessions/ParentSessionDrawer';
 import { RequestSessionDrawer } from '../../components/sessions/RequestSessionDrawer';
-import { joinOpen, Place } from '../../components/sessions/SessionParts';
+import { joinOpen, openCall, Place, useRefreshAt } from '../../components/sessions/SessionParts';
 import { GetTheBook } from '../../components/learning/GetTheBook';
 import { InstallPrompt } from '../../../components/pwa/InstallPrompt';
 import { ChildSwitcher } from '../../components/shell/ChildSwitcher';
@@ -36,6 +36,9 @@ function ParentHome() {
   const [selected, setSelected] = useState(null);
   const show = useResultToast();
   const [join] = useAction(api.scheduling.joinCall);
+  // A video session's link arrives only once the join window opens: read again then.
+  const nextVideo = data?.nextSession?.mode === 'VIDEO' && data.nextSession.status === 'CONFIRMED' ? data.nextSession : null;
+  useRefreshAt(nextVideo?.joinOpensAt);
   if (!kid || !data) return <PageLoading />;
   const next = data.nextSession;
   const canJoin = next && joinOpen(next) && next.meetingUrl;
@@ -77,7 +80,7 @@ function ParentHome() {
             className="px-7"
             onClick={async () => {
               const d = show(await join({ sessionId: next.id }));
-              if (d) window.open(d.meetingUrl, '_blank', 'noopener');
+              if (d) openCall(d.meetingUrl);
             }}
           >
             Join call
@@ -210,7 +213,7 @@ function ParentHome() {
       )}
 
       <RequestSessionDrawer open={requesting} onClose={() => setRequesting(false)} student={kid} />
-      <ParentSessionDrawer session={selected} onClose={() => setSelected(null)} />
+      <ParentSessionDrawer session={selected && selected.id === next?.id ? next : selected} onClose={() => setSelected(null)} />
     </>
   );
 }

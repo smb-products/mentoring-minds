@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BellOff, BellRing, CalendarCheck, CalendarClock, CalendarX, ClipboardCheck, FileBarChart, MessageSquare, RotateCcw, UserRoundCheck, Inbox } from 'lucide-react';
+import { BellOff, BellRing, CalendarCheck, CalendarClock, CalendarX, ClipboardCheck, FileBarChart, MessageSquare, RotateCcw, UserRoundCheck, Inbox, Video } from 'lucide-react';
 import { useQuery } from '../../api';
 import { cn } from '../../lib/cn';
 import { fmtAgo } from '../../lib/format';
@@ -55,6 +55,7 @@ const ICONS = {
   SESSION_CHANGED: CalendarClock,
   SESSION_CANCELLED_BY_PARENT: CalendarX,
   SESSION_REMINDER: CalendarClock,
+  SESSION_CALL_STARTED: Video,
   MESSAGE_RECEIVED: MessageSquare,
   SUBMISSION_RECEIVED: ClipboardCheck,
   INVITE_REDEEMED: UserRoundCheck,

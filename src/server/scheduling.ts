@@ -452,7 +452,11 @@ export const joinCall = action(async (input: { sessionId: string }) => {
   const opens = s.startsAt.getTime() - settings.joinOpensMin * MIN;
   need(Date.now() >= opens && Date.now() <= s.endsAt.getTime(), `The call opens ${settings.joinOpensMin} minutes before the start`);
   need(s.meetingUrl, 'Mrs. Elliott hasn’t added a video link yet. Message her.');
-  if (!s.callStartedAt) await db.session.updateMany({ where: { id: s.id, callStartedAt: null }, data: { callStartedAt: new Date() } });
+  const first = !s.callStartedAt && (await db.session.updateMany({ where: { id: s.id, callStartedAt: null }, data: { callStartedAt: new Date() } })).count > 0;
+  // Mrs. Elliott opened the call first: tell the family it's time to join (app, phone and email).
+  if (first && user.role === 'ADMIN') {
+    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CALL_STARTED', title: `${s.student.firstName}’s video call is ready`, body: 'Mrs. Elliott is on the call. Open the app and tap Join call.', href: '/parent/home', about: s.id, studentId: s.studentId, email: { session: s } });
+  }
   return { meetingUrl: s.meetingUrl };
 });
 
