@@ -3,6 +3,18 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-12: Video calls end to end (Zoom), for a child's own sign-in too
+- **What changes:** a child's sign-in (K2) now has its own video calls: a Join card on their Home (accounts.myVideoCalls)
+  and scheduling.joinCall. Mrs. Elliott can add an optional email to a child's sign-in (accounts.setStudentEmail), and a
+  family's session news is emailed to it as well as to the parent. A video session's email button is /call/<sessionId>:
+  signed out, it signs in and comes back (src/proxy.ts → returnTo), then opens the meeting by a redirect. When Mrs.
+  Elliott opens the call first, the parent gets SESSION_CALL_STARTED. Join call opens the call in the same tab when the
+  phone blocks the new window (iPhone). The privacy page says a child's email is optional and added only on request.
+- **Tests edited:** accounts.test.ts (the child's MAY list: myVideoCalls and joinCall) and p-sec (the new read). No
+  locked spec changes.
+- **Why, and who approved:** Javaris, 2026-12-12: a student invited to a video call got no email and no alert, and
+  Zoom didn't open. He chose: invites to the child and the parent; the email's button goes through the app to Zoom.
+
 ## 2026-12-09: K2, sign-ins Mrs. Elliott makes
 - **What changes:** she adds a family and the app makes each person's username and password (src/server/accounts.ts). A
   child can have their own sign-in (role STUDENT): homework, their book and their stars, nothing else. She can open any

@@ -36,8 +36,12 @@ export type NewNotification = {
   inviteRequestId?: string | null;
   /** L2: the push carries only the title (a stranger's details stay in the app). */
   pushTitleOnly?: boolean;
-  /** Session news: email it too. `note` is the reason someone gave. Not stored. */
-  email?: { session: SessionNews; note?: string | null };
+  /**
+   * Session news: email it too. `note` is the reason someone gave. `href` is the email button's path when it
+   * isn't the alert's own (a video session's /call/<id>, lib/calls.ts). Not stored. A family's session news also
+   * goes to the child's own sign-in when it has an email (Javaris, 2026-12-12).
+   */
+  email?: { session: SessionNews & { student: { loginId?: string | null } }; note?: string | null; href?: string };
 };
 
 export async function notify({ about, pushTitleOnly, email, ...n }: NewNotification) {
@@ -46,8 +50,10 @@ export async function notify({ about, pushTitleOnly, email, ...n }: NewNotificat
   });
   afterResponse(() => pushToUser(n.userId, { title: n.title, body: pushTitleOnly ? null : n.body, href: n.href, tag: pushTag(n.type, about) }));
   if (email && emailEnabled()) {
-    const link = `${await siteOrigin()}${n.href ?? ''}`; // needs the request, so before the response
+    const link = `${await siteOrigin()}${email.href ?? n.href ?? ''}`; // needs the request, so before the response
     afterResponse(() => emailSession(n.userId, n.title, link, email));
+    const child = n.audience === 'PARENT' ? email.session.student.loginId : null;
+    if (child && child !== n.userId) afterResponse(() => emailSession(child, n.title, link, email));
   }
   return row;
 }
@@ -56,7 +62,7 @@ async function emailSession(userId: string, title: string, link: string, { sessi
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!user?.email) return;
   const { timezone } = await loadSettings();
-  await sendEmail({ to: user.email, ...sessionEmail({ title, session, note, link, timeZone: timezone }) });
+  await sendEmail({ to: user.email, ...sessionEmail({ title, session, note, link, timeZone: timezone, join: new URL(link).pathname.startsWith('/call/') }) });
 }
 
 /**

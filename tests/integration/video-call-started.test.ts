@@ -3,18 +3,19 @@
  * (in the app, on the phone and by email). Only once, and never when the family was there first.
  */
 import { describe, expect, it } from 'vitest';
-import { as, db, freshDemo, ok, upcomingSession } from './helpers';
+import { as, db, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 
 freshDemo();
 
 const MIN = 60000;
 
+/** A new confirmed video session for Noah (Grace's son) starting `minutes` from now: each test gets its own. */
 async function videoSessionIn(minutes: number) {
-  const s = await upcomingSession({ parentId: 'u_grace', mode: 'VIDEO', minHoursAway: 30 });
   const startsAt = new Date(Date.now() + minutes * MIN);
-  await db.session.update({ where: { id: s.id }, data: { startsAt, endsAt: new Date(startsAt.getTime() + s.durationMin * MIN), callStartedAt: null } });
-  return s;
+  return db.session.create({
+    data: { studentId: 's_noah', subjectId: 'sub_math', mode: 'VIDEO', meetingUrl: 'https://us02web.zoom.us/j/12345678901', requestedById: 'u_admin', startsAt, endsAt: new Date(startsAt.getTime() + 45 * MIN), durationMin: 45, status: 'CONFIRMED', confirmedAt: new Date() },
+  });
 }
 
 const alerts = () => db.notification.findMany({ where: { userId: 'u_grace', type: 'SESSION_CALL_STARTED' } });
@@ -40,6 +41,16 @@ describe('the call is ready', () => {
     ok(await scheduling.joinCall({ sessionId: s.id }));
     as('u_admin');
     ok(await scheduling.joinCall({ sessionId: s.id }));
+    expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
+  });
+
+  it('a paused family isn’t told to join a call it can’t open', async () => {
+    await db.notification.deleteMany({ where: { type: 'SESSION_CALL_STARTED' } });
+    const s = await videoSessionIn(5);
+    await db.user.update({ where: { id: 'u_grace' }, data: { status: 'PAUSED' } });
+    as('u_admin');
+    ok(await scheduling.joinCall({ sessionId: s.id }));
+    await db.user.update({ where: { id: 'u_grace' }, data: { status: 'ACTIVE' } });
     expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
   });
 });

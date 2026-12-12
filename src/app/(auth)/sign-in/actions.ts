@@ -8,7 +8,7 @@ import { signIn, signOut } from '@/lib/auth';
 import { findLogin, MAX_PASSWORD } from '@/lib/auth-rules';
 import { clientIp } from '@/lib/client-ip';
 import { db } from '@/lib/db';
-import { homeFor } from '@/proxy';
+import { homeFor, returnTo } from '@/proxy';
 import { adminAlertsInTx } from '@/lib/notify';
 
 export type FormState = { error?: string } | undefined;
@@ -25,7 +25,8 @@ export async function signInWithPassword(_: FormState, form: FormData): Promise<
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   // Go straight to the right home: a second redirect from "/" would leave the address bar on "/".
   const who = await findLogin(parsed.data.email);
-  const home = homeFor(who?.role);
+  // From a video call's link (/call/<id>): straight back to it, which opens the meeting.
+  const home = returnTo(form.get('next')) ?? homeFor(who?.role);
   try {
     await signIn('credentials', { ...parsed.data, redirectTo: home });
   } catch (e) {
