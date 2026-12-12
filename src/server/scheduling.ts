@@ -19,6 +19,7 @@ import { loadSettings, type AppSettings } from '@/lib/settings';
 import { sessionDTO, sessionForParent, sessionInclude, type SessionRow } from '@/lib/dto';
 import { notify, notifyAdmins } from '@/lib/notify';
 import { callLink, startCall } from '@/lib/calls';
+import { ANY_TIME_MIN, joinsAnyTime } from '@/lib/call-window';
 
 const MIN = 60000;
 const HOLDS_SLOT = ['REQUESTED', 'CONFIRMED'] as const;
@@ -55,7 +56,7 @@ export const updateSettings = action(async (input: Partial<Omit<AppSettings, 'id
         cancelCutoffHours: whole('Cancel cutoff', 24 * 14),
         horizonWeeks: whole('How far ahead', 26),
         slotStepMin: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30), z.literal(60)], 'Start times can be every 5, 10, 15, 30 or 60 minutes'),
-        joinOpensMin: whole('Join opens', 120),
+        joinOpensMin: z.union([whole('Join opens', 120), z.literal(ANY_TIME_MIN)], 'Join opens must be a whole number'),
         sessionLengths: z.array(z.number().int().min(15).max(180)).min(1, 'Keep at least one session length').max(6),
         defaultMeetingUrl: z.union([httpsUrl, z.literal(''), z.null()]).transform((v) => v || null),
         fastWindows: z.array(windowSchema).max(12),
@@ -299,7 +300,7 @@ export const confirmSession = action(async (input: { sessionId: string }) => {
     });
   });
   // The video link is part of the confirmation, not a separate notification.
-  const body = s.mode === 'VIDEO' ? `${fmtLabel(s)}. The Join call button appears ${settings.joinOpensMin} minutes before.` : fmtLabel(s);
+  const body = s.mode === 'VIDEO' ? (joinsAnyTime(settings.joinOpensMin) ? `${fmtLabel(s)}. Join any time from the app or the email.` : `${fmtLabel(s)}. The Join call button appears ${settings.joinOpensMin} minutes before.`) : fmtLabel(s);
   await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
   return sessionDTO(s);
 });
