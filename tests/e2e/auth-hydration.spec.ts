@@ -23,12 +23,11 @@ function watchHydration(page: Page) {
   return seen;
 }
 
-/** Waits until React has hydrated the form: the mode toggle answers a click only once it has. */
+/** Waits until React has hydrated the form: Show and Hide answer a click only once it has. */
 async function hydrated(page: Page) {
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByRole('button', { name: 'Hide', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show', exact: true })).toHaveCount(1);
 }
 
 test.describe('sign-in hydration', () => {

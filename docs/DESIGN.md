@@ -269,9 +269,13 @@ in `public/landing/services/`.
 - Alt text describes the scene, never a name or a place.
 - These are the only photos in the app or on the page. Anything else stays photo-free.
 
-### Open sign-up (J2, J3)
+### Open sign-up (J2, J3), closed on 2026-12-09
 
 Javaris decided on 2026-11-27 that no invite code is needed to join.
+**Closed on 2026-12-09 (Javaris, for the client):** Mrs. Elliott makes every sign-in, so /sign-in only signs in and says
+"New family? Mrs. Elliott makes your sign-in." On the landing page, **Get started** goes to the "Questions? Message
+Mrs. Elliott" form, and "How it works" reads 1 Message Mrs. Elliott, 2 Get your sign-in, 3 Book your first session.
+Invite links (/join) still work. What follows is how it was:
 - **Landing:** "How it works" reads 1 Create your account, 2 Add your child, 3 Book your first session. The header's
   and the hero's **Get started** go to `/sign-in?mode=new`. The dark panel's form becomes **"Questions? Message
   Vienne"** (same fields, "Send message"), with "Ready to start? Create your account" under it.

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openAs, requires, test } from './support/fixtures';
+import { expect, openAs, requires, signInNewParent, test } from './support/fixtures';
 import { expectToast, main, openAlerts } from './support/ui';
 
 /**
@@ -36,11 +36,10 @@ async function check(page: Page, url: string | null, named = true) {
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test.describe('signed out', () => {
-  test('the landing page, /privacy, /sign-in and Create account say Mrs. Elliott', async ({ page }) => {
+  test('the landing page, /privacy and /sign-in say Mrs. Elliott', async ({ page }) => {
     await check(page, '/');
     await check(page, '/privacy');
     await check(page, '/sign-in');
-    await check(page, '/sign-in?mode=new');
   });
 
   test('the hero: the new headline with its highlight, See rates, and the in-person, online and $50 line', async ({ page }) => {
@@ -55,8 +54,8 @@ test.describe('signed out', () => {
     expect(await h1.evaluate((el) => el.textContent!.trim().endsWith('confidence'))).toBe(true);
     expect(await mark.evaluate((el) => el.textContent!.includes('.'))).toBe(false);
 
-    // J3's first button (main): Get started opens account creation.
-    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
+    // Get started goes to the form that messages Mrs. Elliott (2026-12-09).
+    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '#request-invite');
     const rates = hero.getByRole('link', { name: 'See rates', exact: true });
     await expect(rates).toHaveAttribute('href', '#rates');
     await expect(hero.getByRole('link', { name: /\$50/ })).toHaveCount(0);
@@ -82,29 +81,17 @@ test.describe('signed out', () => {
     expect(await noSidewaysScroll(page)).toBe(true);
   });
 
-  test('the auth panel says Welcome back. only in Sign in mode', async ({ page }) => {
+  test('the sign-in panel says Welcome back.', async ({ page }) => {
     const h1 = page.getByRole('heading', { level: 1 });
     await page.goto('/sign-in');
     await expect(h1).toHaveText('Welcome back. Your child’s math, all in one place.');
     await expect(h1.locator('span')).toHaveText('all in one place');
-    await page.getByRole('button', { name: 'Create an account' }).click();
-    await expect(h1).toHaveText('Welcome. Your child’s math, all in one place.');
-    await expect(h1.locator('span')).toHaveText('all in one place');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(h1).toHaveText('Welcome back. Your child’s math, all in one place.');
-    await page.goto('/sign-in?mode=new');
-    await expect(h1).toHaveText('Welcome. Your child’s math, all in one place.');
   });
 });
 
 test('a new parent with no children: the Add your child step says Welcome. and Mrs. Elliott', async ({ page, db }) => {
   const email = `s37.${Date.now()}@example.com`;
-  await page.goto('/sign-in?mode=new');
-  await page.getByLabel('Your name').fill('Marta Ruiz');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill('family-password-1');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await page.waitForURL('**/parent/home');
+  await signInNewParent(page, 'Marta Ruiz', email);
   await expect(page.getByRole('heading', { name: 'Add your child' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome. Your child’s math, all in one place.');
   await check(page, null);

@@ -8,9 +8,8 @@ import { db } from './db';
 import { findLogin, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
 
 /**
- * One sign-in screen: Google, or email + password. New accounts start as PREVIEW (locked) until
- * they add their children (families.addMyChildren, S36) or enter Vienne's invite code. J2 makes
- * new accounts ACTIVE at sign-up.
+ * One sign-in screen: Google, or an email or username + password. Nobody signs up here (Javaris, 2026-12-09): Vienne
+ * makes the accounts (src/server/accounts.ts), or sends an invite link (/join).
  * A child's own login (role STUDENT) is made by Vienne, with a username and no email (src/server/accounts.ts).
  */
 // Any length is checked (and counted toward the lockout); the 8-character minimum applies when a password is set.
@@ -29,8 +28,8 @@ export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.A
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: {
     ...adapter,
-    // Google can return no display name; the app needs one. A new Google account starts PREVIEW, like an email
-    // sign-up (2026-12-01): Vienne approves it, or an invite link (/join) makes it ACTIVE.
+    // Google can return no display name; the app needs one. A new Google account comes from an invite link
+    // (lib/google-gate.ts) and starts PREVIEW until the link is claimed, which makes it ACTIVE.
     createUser: ({ id: _id, ...data }) =>
       adapter.createUser!({ ...data, id: '', name: data.name?.trim() || data.email.split('@')[0], status: 'PREVIEW' } as Parameters<NonNullable<typeof adapter.createUser>>[0]),
   },
@@ -73,9 +72,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async signIn({ account, profile }) {
-      // Only Google addresses Google has verified.
-      if (account?.provider === 'google') return profile?.email_verified === true;
-      return true;
+      if (account?.provider !== 'google') return true;
+      // Only Google addresses Google has verified, and only for someone with an account or an invite link.
+      if (profile?.email_verified !== true) return false;
+      const { mayUseGoogle } = await import('./google-gate');
+      return (await mayUseGoogle(account, profile.email)) || '/sign-in?error=NoAccount';
     },
     // Read fresh on every request: pausing an account or redeeming a code takes effect right away,
     // and a password change or reset signs out every session issued before it (auth-rules.ts).

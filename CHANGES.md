@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-09: K3, sign-up is closed
+- **What changes:** Mrs. Elliott makes every account (K2), so /sign-in only signs in. This replaces J2's open sign-up. Google
+  signs in someone who has an account, and makes one only from her invite link (src/lib/google-gate.ts). Invite links and
+  parents already waiting for approval work as before. On the landing page, Get started goes to the form that messages
+  her, and the three steps say so. docs/DESIGN.md → Open sign-up.
+- **Locked tests edited:** auth, a1-auth-screens, auth-hydration, j2, j3, l1, l3, l4, s37 and invite-links (browser); s14,
+  s36 and p-sec (integration); the A1, J2, J3, L3, S14, S29, S36 and W2 holdouts. Where a test only needed a new parent,
+  it now makes the account in the database; the sign-up limits' tests are gone with the limits.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: "we don't want parents signing up".
+
 ## 2026-12-09: K2, sign-ins Mrs. Elliott makes
 - **What changes:** she adds a family and the app makes each person's username and password (src/server/accounts.ts). A
   child can have their own sign-in (role STUDENT): homework, their book and their stars, nothing else. She can open any

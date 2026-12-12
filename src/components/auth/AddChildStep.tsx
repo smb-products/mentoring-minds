@@ -1,12 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { signOutNow } from '@/app/(auth)/sign-in/actions';
 import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AddChildrenForm } from '@/components/family/AddChildrenForm';
 import { InviteCodeForm } from '@/components/family/InviteCodeForm';
-import { api } from '@/ui/api';
-import { takeSignupCode } from './signup-code';
 
 const TITLE = 'Add your child';
 const LEDE = 'Tell us who Mrs. Elliott will be teaching. She approves new families herself, then you’re in. You can add more children later through Mrs. Elliott.';
@@ -18,43 +15,12 @@ const LEDE = 'Tell us who Mrs. Elliott will be teaching. She approves new famili
  * code form sat before.
  */
 export function AddChildStep({ onAlreadyAdded, inline = false }: { onAlreadyAdded?: () => void; inline?: boolean }) {
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
-  const started = useRef(false);
-
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    // The code typed at sign-up (createAccount takes none): redeemed here, with redeemInvite's own limits and messages.
-    const code = takeSignupCode();
-    if (!code) return;
-    setChecking(true);
-    api.invites.redeemInvite({ code }).then((r: { ok: boolean; error?: string }) => {
-      // A full load, as InviteCodeForm does: the layout reads the now-unlocked account again.
-      if (r.ok) window.location.assign('/parent/home');
-      else {
-        setChecking(false);
-        setCodeError(r.error ?? null);
-      }
-    });
-  }, []);
-
   const body = (
     <>
       <AddChildrenForm onAlreadyAdded={onAlreadyAdded} />
       {/* Not labelled by its heading: getByLabel('Invite code') must find only the code field. */}
       <section className="mt-8 border-t border-border pt-[22px]">
         <h3 className="mb-3 text-body font-semibold text-foreground">Have an invite code?</h3>
-        {checking && (
-          <p role="status" className="mb-3 text-body text-muted-foreground">
-            Checking your invite code…
-          </p>
-        )}
-        {codeError && (
-          <p role="alert" className="mb-3 text-body font-medium text-critical">
-            {codeError}
-          </p>
-        )}
         <InviteCodeForm />
       </section>
     </>
