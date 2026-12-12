@@ -36,5 +36,36 @@ export const instant = z
   .refine((d) => !Number.isNaN(d.getTime()), 'Choose a valid date and time');
 
 export const httpsUrl = z.string().trim().regex(/^https:\/\/\S+$/, 'The link should start with https://').max(500);
+
+/**
+ * A Zoom link that opens no meeting (Javaris, 2026-12-12): Team Chat's contact invite (/chat/invite/…), her profile, the
+ * sign-in page. A family who taps one is asked to add her as a contact and lands in chat. Every other link is hers to
+ * pick, saved as she pastes it.
+ */
+export function notAMeeting(link: string | null | undefined) {
+  if (!link) return false;
+  try {
+    const url = new URL(link);
+    const host = url.hostname.toLowerCase();
+    if (!(host === 'zoom.us' || host.endsWith('.zoom.us') || host === 'zoom.com' || host.endsWith('.zoom.com'))) return false;
+    return /^\/(chat|launch\/chat|profile|signin|signup|account)(\/|$)/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export const NOT_A_MEETING = 'That’s a Zoom chat or account link, not a meeting. In Zoom: Meetings → Personal Room → Copy Invitation, and paste the link from it.';
+
+/** A video link she saves: https, and a meeting (not a Zoom chat or account page). */
+export const meetingUrl = httpsUrl.refine((v) => !notAMeeting(v), NOT_A_MEETING);
+
+/**
+ * The link a call opens: the session's own, or her Settings link when the session's opens no meeting (one saved before
+ * the check above). Null when neither does.
+ */
+export function meetingFor(link: string | null | undefined, settings: { defaultMeetingUrl: string | null }) {
+  if (link && !notAMeeting(link)) return link;
+  return settings.defaultMeetingUrl && !notAMeeting(settings.defaultMeetingUrl) ? settings.defaultMeetingUrl : null;
+}
 export const testKey = z.string().regex(/^(M[1-9]|T[1-9])$/, 'Choose a test');
 export const mode = z.enum(['IN_PERSON', 'VIDEO'], 'Choose in person or video call');
