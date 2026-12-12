@@ -2255,6 +2255,30 @@
         "Javaris approved a spacing pass (2026-12-06, via OSA). Axis's screenshots are in ~/.avel/assets/spacing-2026-12-06/ (parent-*.png).",
         "Runs in parallel with R4, which owns the shared components and the admin pages."
       ]
+    },
+    {
+      "id": "S44",
+      "title": "Google never signs in to a child's own sign-in (lead fix, Zero)",
+      "spec": "tests/integration/s44-child-google.test.ts (new)",
+      "deps": [],
+      "held": "axis",
+      "status": "review",
+      "touches": [
+        "src/lib/auth.ts",
+        "src/lib/auth-rules.ts",
+        "tests/integration/s44-child-google.test.ts",
+        "plan/reports/S44.md"
+      ],
+      "checks": [
+        "googleMaySignIn(email, providerAccountId) in src/lib/auth-rules.ts returns false when a Google login with that providerAccountId is already linked to a STUDENT account, whatever email Google sends now, and true when it is linked to a parent or Vienne. With no linked login, it returns false when the email (trimmed, any case) belongs to a STUDENT account, and true for a parent's, Vienne's, an unknown address or none.",
+        "The signIn callback in src/lib/auth.ts keeps refusing a Google address Google hasn't verified (false, so ?error=AccessDenied as today). For a child's account it returns '/sign-in?error=OAuthAccountNotLinked', whose existing message says to use the password. Password sign-in (by username, or by the child's email when it has one) is unchanged, and so is every other provider path.",
+        "The header comment in src/lib/auth.ts no longer says a child's sign-in has no email: it says the email is only for video-call invites (accounts.setStudentEmail) and that Google never signs in to it.",
+        "Tests: tests/integration/s44-child-google.test.ts covers each case in check 1 against Postgres (the child's email set directly on the user row, a linked Account row for the child and for a parent). npm run typecheck and npm test are green."
+      ],
+      "hints": [
+        "Javaris approved via OSA (2026-12-12), from Zero's review of #235: #235 lets Mrs. Elliott add an email to a child's sign-in, and Google links accounts by email (allowDangerousEmailAccountLinking), which would also remove the child's password (secureLinkedAccount).",
+        "No screen or wording change: the refusal reuses OAuthAccountNotLinked's message in src/app/(auth)/sign-in/errors.ts."
+      ]
     }
   ]
 }
