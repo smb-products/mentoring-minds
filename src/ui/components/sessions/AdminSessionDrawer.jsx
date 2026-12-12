@@ -7,7 +7,7 @@ import { Detail, StatusBadge } from '../ui/Display';
 import { CheckRow, Chip, Field, Input, Segmented, Switch, Textarea } from '../ui/Form';
 import { Drawer } from '../ui/Overlay';
 import { useResultToast } from '../ui/Toast';
-import { joinOpen, placeLabel } from './SessionParts';
+import { joinOpen, openCall, placeLabel, useRefreshAt } from './SessionParts';
 
 /** Admin: details for one session + the actions its status allows. view: 'details' | 'complete' | 'decline' | 'cancel' */
 export function AdminSessionDrawer({ session, initialView = 'details', onClose }) {
@@ -106,6 +106,8 @@ function VideoPanel({ s }) {
   const [setUrl, saving] = useAction(api.scheduling.setMeetingUrl);
   const [editing, setEditing] = useState(false);
   const [url, setUrlText] = useState(s.meetingUrl || '');
+  const opensAt = settings && new Date(new Date(s.startsAt).getTime() - settings.joinOpensMin * 60000).toISOString();
+  useRefreshAt(s.status === 'CONFIRMED' ? opensAt : null); // the Join call button wakes up without a reload
   const open = joinOpen(s, settings?.joinOpensMin);
   const link = s.meetingUrl || settings?.defaultMeetingUrl;
   return (
@@ -121,7 +123,7 @@ function VideoPanel({ s }) {
             disabled={!open}
             onClick={async () => {
               const data = show(await join({ sessionId: s.id }));
-              if (data) window.open(data.meetingUrl, '_blank', 'noopener');
+              if (data) openCall(data.meetingUrl);
             }}
           >
             {open ? 'Join call' : `Join opens ${fmtTime(new Date(new Date(s.startsAt).getTime() - (settings?.joinOpensMin ?? 15) * 60000).toISOString())}`}

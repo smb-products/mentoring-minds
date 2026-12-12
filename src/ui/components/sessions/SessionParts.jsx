@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Building2, Home, Library, MapPin, Video } from 'lucide-react';
+import { changed } from '../../api/live-hooks';
 import { cn } from '../../lib/cn';
 import { fmtAgo, fmtDateWith, fmtTime, fullName } from '../../lib/format';
 import { Avatar, StatusBadge, subjectBg } from '../ui/Display';
@@ -12,6 +14,48 @@ export const sessionBg = (s) => subjectBg(sessionColor(s));
 /** Is the Join call button live? (opens `joinOpensMin` before the start, closes at the end) */
 export const joinOpen = (s, opensMin = 15, now = Date.now()) =>
   s.mode === 'VIDEO' && s.status === 'CONFIRMED' && now >= new Date(s.startsAt).getTime() - opensMin * 60000 && now <= new Date(s.endsAt).getTime();
+
+/**
+ * Opens the video call once the server has said yes. iPhone Safari (and the app added to the Home
+ * Screen) blocks a new window opened after waiting on the server, so the tap did nothing there: when
+ * the window is blocked, the call opens in this tab instead.
+ */
+export function openCall(url) {
+  const w = window.open(url, '_blank');
+  if (!w) return window.location.assign(url);
+  try {
+    w.opener = null; // the call's page can't reach back into the app
+  } catch {
+    // already on the call's site: nothing to cut
+  }
+}
+
+/**
+ * Re-reads the screen's data when `at` (an ISO time, e.g. a session's joinOpensAt) arrives, so a page
+ * opened before the join window gets the video link and a live Join call button without a reload.
+ * A phone that was asleep catches up when the page is shown again.
+ */
+export function useRefreshAt(at) {
+  useEffect(() => {
+    const t = at ? new Date(at).getTime() : NaN;
+    if (!(t > Date.now())) return undefined;
+    let done = false;
+    const wake = () => {
+      if (done || Date.now() < t) return;
+      done = true;
+      changed();
+    };
+    const timer = setTimeout(wake, Math.min(t - Date.now() + 1000, 2 ** 31 - 1));
+    const shown = () => document.visibilityState === 'visible' && wake();
+    document.addEventListener('visibilitychange', shown);
+    window.addEventListener('focus', shown);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', shown);
+      window.removeEventListener('focus', shown);
+    };
+  }, [at]);
+}
 
 /** The place a booking starts on: her studio if she has one, else the first on her list. */
 export const firstPlace = (locations) => (locations.find((l) => l.kind === 'TUTOR') ?? locations[0])?.id ?? '';
