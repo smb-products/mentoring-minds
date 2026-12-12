@@ -5,6 +5,7 @@ import { emailEnabled, sendEmail, sessionEmail, type SessionNews } from './email
 import { siteOrigin } from './origin';
 import { pushToUser } from './push';
 import { loadSettings } from './settings';
+import { meetingFor } from './validate';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -86,7 +87,10 @@ export async function notify({ about, pushTitleOnly, email, ...n }: NewNotificat
 async function emailSession(userId: string, title: string, link: string, { session, note }: NonNullable<NewNotification['email']>) {
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!user?.email) return;
-  const { timezone } = await loadSettings();
+  const settings = await loadSettings();
+  const timezone = settings.timezone;
+  // The Join on Zoom button opens her meeting, never a Zoom chat link saved on the session (lib/validate.ts).
+  if (session.mode === 'VIDEO' && 'meetingUrl' in session) session = { ...session, meetingUrl: meetingFor(session.meetingUrl, settings) };
   await sendEmail({ to: user.email, ...sessionEmail({ title, session, note, link, timeZone: timezone, join: new URL(link).pathname.startsWith('/call/') }) });
 }
 
