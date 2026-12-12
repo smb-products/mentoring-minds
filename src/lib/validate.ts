@@ -60,11 +60,12 @@ export const NOT_A_MEETING = 'That’s a Zoom chat or account link, not a meetin
 export const meetingUrl = httpsUrl.refine((v) => !notAMeeting(v), NOT_A_MEETING);
 
 /**
- * The link a call opens: the session's own, or her Settings link when the session's opens no meeting (one saved before
- * the check above). Null when neither does.
+ * The link a call opens: the session's own, or her Settings link when the session's opens no meeting (a Zoom chat link
+ * saved before the check above). A session with no link stays without one (W6: no link a session doesn't carry).
  */
 export function meetingFor(link: string | null | undefined, settings: { defaultMeetingUrl: string | null }) {
-  if (link && !notAMeeting(link)) return link;
+  if (!link) return null;
+  if (!notAMeeting(link)) return link;
   return settings.defaultMeetingUrl && !notAMeeting(settings.defaultMeetingUrl) ? settings.defaultMeetingUrl : null;
 }
 export const testKey = z.string().regex(/^(M[1-9]|T[1-9])$/, 'Choose a test');
