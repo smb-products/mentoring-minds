@@ -3,6 +3,15 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-12: A child's own sign-in gets the bell
+- **What changes:** a child with their own sign-in gets their own copy of the family's session and homework alerts
+  (confirmed, moved, declined, reminder, "video call is ready", new homework, checked, returned). Tapping one opens
+  their page: /student/home (where Join is) or /student/learning. Their screens show the bell.
+  `notifications.listForUser`, `markRead` and `markAllRead` take a child's sign-in (each reads only its own feed).
+- **Tests edited:** tests/e2e/k2-accounts.spec.ts (locked): the child's screens had "no bell"; now they show it.
+- **Why, and who approved:** Javaris, 2026-12-12, after Mrs. Elliott's video-call test: "make sure notifications are
+  received in app and redirected to the proper place".
+
 ## 2026-12-12: Join any time, and the Zoom link in the email
 - **What changes:** Settings → "Join button appears" has **Any time after booking** (joinOpensMin = ANY_TIME_MIN,
   src/lib/call-window.ts). With it, a family has the link and a live Join button from booking until the end; the 5–30

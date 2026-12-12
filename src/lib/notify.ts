@@ -44,11 +44,36 @@ export type NewNotification = {
   email?: { session: SessionNews & { student: { loginId?: string | null } }; note?: string | null; href?: string };
 };
 
+/**
+ * A child's own sign-in (Javaris, 2026-12-12) gets its own copy of the family's news that is theirs: sessions and
+ * homework. Each copy opens the child's page for it (a parent's /parent/... page isn't theirs to open).
+ */
+const FOR_CHILD: Record<string, string> = {
+  SESSION_CONFIRMED: '/student/home',
+  SESSION_CHANGED: '/student/home',
+  SESSION_DECLINED: '/student/home',
+  SESSION_REMINDER: '/student/home',
+  SESSION_CALL_STARTED: '/student/home',
+  ASSIGNMENT_GIVEN: '/student/learning',
+  WORK_GRADED: '/student/learning',
+  WORK_RETURNED: '/student/learning',
+};
+
 export async function notify({ about, pushTitleOnly, email, ...n }: NewNotification) {
   const row = await db.notification.create({
     data: { ...n, body: n.body ?? null, href: n.href ?? null, studentId: n.studentId ?? null, parentId: n.parentId ?? null, inviteRequestId: n.inviteRequestId ?? null, channel: 'IN_APP', sentAt: new Date() },
   });
   afterResponse(() => pushToUser(n.userId, { title: n.title, body: pushTitleOnly ? null : n.body, href: n.href, tag: pushTag(n.type, about) }));
+  const childHref = n.audience === 'PARENT' && n.studentId ? FOR_CHILD[n.type] : undefined;
+  if (childHref) {
+    const login = (await db.student.findUnique({ where: { id: n.studentId! }, select: { loginId: true } }))?.loginId;
+    if (login && login !== n.userId) {
+      await db.notification.create({
+        data: { ...n, userId: login, body: n.body ?? null, href: childHref, studentId: n.studentId ?? null, parentId: n.parentId ?? null, inviteRequestId: null, channel: 'IN_APP', sentAt: new Date() },
+      });
+      afterResponse(() => pushToUser(login, { title: n.title, body: pushTitleOnly ? null : n.body, href: childHref, tag: pushTag(n.type, about) }));
+    }
+  }
   if (email && emailEnabled()) {
     const link = `${await siteOrigin()}${email.href ?? n.href ?? ''}`; // needs the request, so before the response
     afterResponse(() => emailSession(n.userId, n.title, link, email));
