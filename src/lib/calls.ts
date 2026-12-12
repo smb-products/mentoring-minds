@@ -4,7 +4,6 @@ import { sessionInclude, type SessionRow } from './dto';
 import { notify } from './notify';
 import { ApiError, found, need } from './result';
 import { loadSettings, type AppSettings } from './settings';
-import { zoomJoinLink } from './validate';
 
 /**
  * Video calls (Javaris, 2026-12-12: "Zoom works end to end"): who may open a call, when, and what happens when
@@ -61,8 +60,7 @@ export async function startCall(user: Caller, sessionId: string) {
       email: { session: s, ...callLink(s) },
     });
   }
-  // Her own Start link opens her as the host; a family always gets the Join link (lib/validate.ts).
-  return { meetingUrl: user.role === 'ADMIN' ? (s.meetingUrl as string) : zoomJoinLink(s.meetingUrl as string) };
+  return { meetingUrl: s.meetingUrl as string };
 }
 
 /** The invite email's button for a video session: /call/<id>, which signs them in and opens the meeting. */

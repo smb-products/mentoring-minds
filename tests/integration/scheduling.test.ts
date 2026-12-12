@@ -132,12 +132,6 @@ describe('Vienne decides', () => {
   it('settings validation uses plain words', async () => {
     as('u_admin');
     fails(await scheduling.updateSettings({ defaultMeetingUrl: 'meet.google.com/abc' }), 'INVALID', /https:\/\//);
-    // Zoom (Javaris, 2026-12-12): any Zoom link is taken. Her Start link, or Zoom's whole invitation, is saved as the Join link.
-    const saved = async (link: string) => (ok(await scheduling.updateSettings({ defaultMeetingUrl: link })) as { defaultMeetingUrl: string }).defaultMeetingUrl;
-    expect(await saved('https://us05web.zoom.us/s/81234567890?zak=her-sign-in&pwd=abc')).toBe('https://us05web.zoom.us/j/81234567890?pwd=abc');
-    expect(await saved('Join Zoom Meeting\nhttps://us05web.zoom.us/j/81234567890?pwd=abc\n\nMeeting ID: 812 3456 7890')).toBe('https://us05web.zoom.us/j/81234567890?pwd=abc');
-    expect(await saved('https://zoom.us/my/mrselliott')).toBe('https://zoom.us/my/mrselliott');
-    expect(await saved('https://meet.google.com/mmv-tutr-room')).toBe('https://meet.google.com/mmv-tutr-room');
     fails(await scheduling.updateSettings({ minNoticeHours: -1 }), 'INVALID', /whole number/);
     fails(await scheduling.updateSettings({ timezone: 'UTC' } as never), 'INVALID', /can’t change/);
   });

@@ -53,19 +53,4 @@ describe('the call is ready', () => {
     await db.user.update({ where: { id: 'u_grace' }, data: { status: 'ACTIVE' } });
     expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
   });
-
-  it('a Zoom Start link becomes the Join link: saved that way, and a family never gets her sign-in', async () => {
-    const START = 'https://us05web.zoom.us/s/81234567890?zak=her-sign-in&pwd=abc';
-    const JOIN = 'https://us05web.zoom.us/j/81234567890?pwd=abc';
-    const s = await videoSessionIn(5);
-    as('u_admin');
-    expect(ok(await scheduling.setMeetingUrl({ sessionId: s.id, meetingUrl: START })).meetingUrl).toBe(JOIN);
-    // One saved before 2026-12-12, straight in the database: families still get the Join link.
-    await db.session.update({ where: { id: s.id }, data: { meetingUrl: START } });
-    as('u_grace');
-    expect(ok(await scheduling.listSessions({ studentId: 's_noah' })).find((x) => x.id === s.id)?.meetingUrl).toBe(JOIN);
-    expect(ok(await scheduling.joinCall({ sessionId: s.id })).meetingUrl).toBe(JOIN);
-    as('u_admin');
-    expect(ok(await scheduling.joinCall({ sessionId: s.id })).meetingUrl).toBe(START); // she starts it as the host
-  });
 });

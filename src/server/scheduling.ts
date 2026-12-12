@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { requireActive, requireAdmin, requireLearner, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
-import { meetingLink, optMeetingLink, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
+import { httpsUrl, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
 import { conflicts, openSlots, type AvailabilityRow, type Booked, type Mode, type Place } from '@/lib/slots';
 import { findPlace, listPlaces, savePlace } from '@/lib/places';
 import { zonedDay } from '@/lib/time';
@@ -57,7 +57,7 @@ export const updateSettings = action(async (input: Partial<Omit<AppSettings, 'id
         slotStepMin: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30), z.literal(60)], 'Start times can be every 5, 10, 15, 30 or 60 minutes'),
         joinOpensMin: whole('Join opens', 120),
         sessionLengths: z.array(z.number().int().min(15).max(180)).min(1, 'Keep at least one session length').max(6),
-        defaultMeetingUrl: optMeetingLink.transform((v) => v || null),
+        defaultMeetingUrl: z.union([httpsUrl, z.literal(''), z.null()]).transform((v) => v || null),
         fastWindows: z.array(windowSchema).max(12),
       })
       .partial()
@@ -352,7 +352,7 @@ export const rescheduleSession = action(async (input: { sessionId: string; start
 export const createSessionAsAdmin = action(
   async (input: { studentId: string; mode?: Mode; locationId?: string | null; address?: string | null; meetingUrl?: string | null; startsAt: string; durationMin: number }) => {
     const admin = await requireAdmin();
-    const v = parse(bookingInput.omit({ parentNote: true }).extend({ meetingUrl: optMeetingLink.optional(), durationMin: int.min(15).max(180) }), input);
+    const v = parse(bookingInput.omit({ parentNote: true }).extend({ meetingUrl: z.union([httpsUrl, z.literal(''), z.null()]).optional(), durationMin: int.min(15).max(180) }), input);
     const settings = await loadSettings();
     found(await db.student.findFirst({ where: { id: v.studentId, status: { not: 'ARCHIVED' } } }), 'Student');
     const end = new Date(v.startsAt.getTime() + v.durationMin * MIN);
@@ -454,7 +454,7 @@ export const joinCall = action(async (input: { sessionId: string }) => {
 /** Vienne can paste a different link for one session. */
 export const setMeetingUrl = action(async (input: { sessionId: string; meetingUrl: string }) => {
   await requireAdmin();
-  const v = parse(z.object({ sessionId: id, meetingUrl: meetingLink }), input);
+  const v = parse(z.object({ sessionId: id, meetingUrl: httpsUrl }), input);
   const cur = await loadSession(v.sessionId);
   need(cur.mode === 'VIDEO', 'This isn’t a video session');
   return sessionDTO(await db.session.update({ where: { id: v.sessionId }, data: { meetingUrl: v.meetingUrl }, include: sessionInclude }));
