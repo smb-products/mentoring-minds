@@ -8,6 +8,8 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   src/lib/call-window.ts). With it, a family has the link and a live Join button from booking until the end; the 5–30
   minute choices still work as before. A video session's email button is the meeting link itself ("Join on Zoom"),
   with the app's /call/<id> link underneath. Her link is saved as she pastes it (#237's Zoom check is taken out).
+- **A new link in Settings** moves every upcoming video call that used the old one (or none) to it, and the family
+  gets an email with the new Join button. A link she set on one session stays.
 - **Tests edited:** accounts.test.ts (the email's button), scheduling.test.ts and video-call-started.test.ts (Any time).
   No locked test changes: the join-window holdouts still hold for the 15-minute setting they use.
 - **Why, and who approved:** Javaris, 2026-12-12, from Mrs. Elliott's test: "no link in the email for the student to
