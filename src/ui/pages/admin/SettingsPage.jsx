@@ -151,7 +151,7 @@ function VideoCalls() {
       action={dirty && <Button size="sm" variant="primary" disabled={saving} onClick={async () => show(await save({ defaultMeetingUrl: form.defaultMeetingUrl, joinOpensMin: Number(form.joinOpensMin) }), 'Video settings saved')}>Save</Button>}
     >
       <div className="space-y-4 p-4 @3xl/page:p-5">
-        <Field label="Your video link" hint="Your Google Meet or Zoom room. Families only see it when the call is about to start.">
+        <Field label="Your video link" hint="Your Google Meet or Zoom room. For Zoom: Meetings → Personal Room → Copy Invitation, and paste the link with /j/ in it. Families only see it when the call is about to start.">
           {(id) => <Input id={id} value={form.defaultMeetingUrl} onChange={(e) => setForm({ ...form, defaultMeetingUrl: e.target.value })} placeholder="https://meet.google.com/…" />}
         </Field>
         <Field label="Join button appears">

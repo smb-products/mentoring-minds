@@ -3,7 +3,7 @@
  * (in the app, on the phone and by email). Only once, and never when the family was there first.
  */
 import { describe, expect, it } from 'vitest';
-import { as, db, freshDemo, ok } from './helpers';
+import { as, db, fails, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 
 freshDemo();
@@ -52,5 +52,16 @@ describe('the call is ready', () => {
     ok(await scheduling.joinCall({ sessionId: s.id }));
     await db.user.update({ where: { id: 'u_grace' }, data: { status: 'ACTIVE' } });
     expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
+  });
+
+  it('a Zoom Start link is refused for one session, and one saved before the check never reaches a family', async () => {
+    const s = await videoSessionIn(5);
+    as('u_admin');
+    fails(await scheduling.setMeetingUrl({ sessionId: s.id, meetingUrl: 'https://us05web.zoom.us/s/81234567890?zak=abc' }), 'INVALID', /Start link/);
+    await db.session.update({ where: { id: s.id }, data: { meetingUrl: 'https://us05web.zoom.us/s/81234567890?zak=abc' } });
+    as('u_grace');
+    fails(await scheduling.joinCall({ sessionId: s.id }), 'INVALID', /video link needs fixing/);
+    as('u_admin');
+    ok(await scheduling.joinCall({ sessionId: s.id }));
   });
 });
