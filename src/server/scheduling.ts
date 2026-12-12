@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { requireActive, requireAdmin, requireLearner, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
-import { meetingLink, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
+import { meetingLink, zoomLinkProblem, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
 import { conflicts, openSlots, type AvailabilityRow, type Booked, type Mode, type Place } from '@/lib/slots';
 import { findPlace, listPlaces, savePlace } from '@/lib/places';
 import { zonedDay } from '@/lib/time';
@@ -21,6 +21,8 @@ import { notify, notifyAdmins } from '@/lib/notify';
 import { callLink, startCall } from '@/lib/calls';
 
 const MIN = 60000;
+/** Her saved Zoom link is the Start link (saved before Settings checked it): she fixes it before a family gets it. */
+const START_LINK = 'Your video link in Settings is Zoom’s Start link. Paste the Join link (with /j/ in it) in Settings, then try again.';
 const HOLDS_SLOT = ['REQUESTED', 'CONFIRMED'] as const;
 const MATH = 'sub_math';
 /** One tutor, one calendar: every booking write takes this lock, so two requests can't take the same time. */
@@ -292,6 +294,7 @@ export const confirmSession = action(async (input: { sessionId: string }) => {
     const cal = await calendar(tx, { from: cur.startsAt, to: cur.endsAt });
     if (conflicts(cur.startsAt, cur.endsAt, cur as Place, { ...cal, ignoreId: cur.id })) throw new ApiError('SLOT_TAKEN', 'This overlaps another session.');
     if (cur.mode === 'VIDEO') need(cur.meetingUrl || settings.defaultMeetingUrl, 'Add your video link in Settings first');
+    if (cur.mode === 'VIDEO') need(!zoomLinkProblem((cur.meetingUrl || settings.defaultMeetingUrl)!), START_LINK);
     return tx.session.update({
       where: { id: sessionId },
       data: { status: 'CONFIRMED', confirmedAt: new Date(), ...(cur.mode === 'VIDEO' && { meetingUrl: cur.meetingUrl || settings.defaultMeetingUrl }) },
@@ -362,6 +365,7 @@ export const createSessionAsAdmin = action(
       if (conflicts(v.startsAt, end, place, cal)) throw new ApiError('SLOT_TAKEN', 'That overlaps another session.');
       const meetingUrl = place.mode === 'VIDEO' ? v.meetingUrl || settings.defaultMeetingUrl : null;
       if (place.mode === 'VIDEO') need(meetingUrl, 'Add your video link in Settings first');
+      if (place.mode === 'VIDEO') need(!zoomLinkProblem(meetingUrl!), START_LINK);
       return tx.session.create({
         data: { studentId: v.studentId, subjectId: MATH, ...place, meetingUrl, requestedById: admin.id, startsAt: v.startsAt, endsAt: end, durationMin: v.durationMin, status: 'CONFIRMED', confirmedAt: new Date() },
         include: sessionInclude,
