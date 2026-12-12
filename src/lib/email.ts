@@ -115,16 +115,18 @@ export type SessionNews = { startsAt: Date; durationMin: number; mode: string; l
  * Session news (booked, confirmed, moved, cancelled, a reminder, a new request): what happened, when, where and for whom.
  * A home visit never says the address. `note` is what the other person wrote (a reason).
  */
-export function sessionEmail({ title, session: s, note, link, timeZone }: { title: string; session: SessionNews; note?: string | null; link: string; timeZone: string }) {
+export function sessionEmail({ title, session: s, note, link, timeZone, join = false }: { title: string; session: SessionNews; note?: string | null; link: string; timeZone: string; join?: boolean }) {
+  // A video call's invite: the button signs them in and opens the meeting once it's time (lib/calls.ts).
+  const action = join ? 'Join the video call' : 'See it in the app';
   const subject = title.replace(/\s+/g, ' ').trim();
   const when = `${s.startsAt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone })} at ${s.startsAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })}`;
   const where = s.mode === 'VIDEO' ? 'Video call' : s.location?.kind === 'HOME' ? 'At home' : (s.location?.name ?? s.address ?? 'In person');
   const rows = [['Student', s.student.firstName], ['When', when], ['How long', `${s.durationMin} minutes`], ['Where', where], ...(note ? [['Note', note]] : [])];
-  const text = [`${subject}`, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `See it in the app: ${link}`, '', '--', 'Mentoring Minds Academy', 'Questions? Just reply to this email.'].join('\n');
+  const text = [`${subject}`, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `${action}: ${link}`, ...(join ? ['The link works from a few minutes before the start.'] : []), '', '--', 'Mentoring Minds Academy', 'Questions? Just reply to this email.'].join('\n');
   const body = `<p style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:bold;color:${C.ink}">${escapeHtml(subject)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows
     .map(([k, v]) => `<tr><td valign="top" style="padding:8px 16px 8px 0;width:84px;font-family:${FONT};font-size:14px;color:${C.muted}">${k}</td><td valign="top" style="padding:8px 0;font-family:${FONT};font-size:16px;font-weight:bold;color:${C.ink}">${escapeHtml(v)}</td></tr>`)
     .join('')}</table>
-${button(link, 'See it in the app')}`;
+${button(link, action)}${join ? `<p style="margin:12px 0 0;font-family:${FONT};font-size:14px;color:${C.muted}">The link works from a few minutes before the start.</p>` : ''}`;
   return { subject, text, html: emailLayout({ origin: new URL(link).origin, preview: `${when}. ${where}.`, body }) };
 }

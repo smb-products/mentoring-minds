@@ -9,7 +9,7 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireActive, requireAdmin, requireStudentAccess, requireUser } from '@/lib/guards';
+import { requireActive, requireAdmin, requireLearner, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
 import { httpsUrl, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
 import { conflicts, openSlots, type AvailabilityRow, type Booked, type Mode, type Place } from '@/lib/slots';
@@ -18,6 +18,7 @@ import { zonedDay } from '@/lib/time';
 import { loadSettings, type AppSettings } from '@/lib/settings';
 import { sessionDTO, sessionForParent, sessionInclude, type SessionRow } from '@/lib/dto';
 import { notify, notifyAdmins } from '@/lib/notify';
+import { callLink, startCall } from '@/lib/calls';
 
 const MIN = 60000;
 const HOLDS_SLOT = ['REQUESTED', 'CONFIRMED'] as const;
@@ -299,7 +300,7 @@ export const confirmSession = action(async (input: { sessionId: string }) => {
   });
   // The video link is part of the confirmation, not a separate notification.
   const body = s.mode === 'VIDEO' ? `${fmtLabel(s)}. The Join call button appears ${settings.joinOpensMin} minutes before.` : fmtLabel(s);
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
   return sessionDTO(s);
 });
 
@@ -344,7 +345,7 @@ export const rescheduleSession = action(async (input: { sessionId: string; start
     if (conflicts(v.startsAt, end, cur as Place, { ...cal, ignoreId: cur.id })) throw new ApiError('SLOT_TAKEN', 'That overlaps another session.');
     return tx.session.update({ where: { id: cur.id }, data: { startsAt: v.startsAt, endsAt: end, durationMin: dur, reminderSentAt: null }, include: sessionInclude });
   });
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
   return sessionDTO(s);
 });
 
@@ -366,7 +367,7 @@ export const createSessionAsAdmin = action(
         include: sessionInclude,
       });
     });
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `New session booked for ${s.student.firstName}`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
+    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `New session booked for ${s.student.firstName}`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
     return sessionDTO(s);
   },
 );
@@ -440,24 +441,14 @@ export const markNoShow = action(async (input: { sessionId: string }) => {
   return sessionDTO(await db.session.update({ where: { id: sessionId }, data: { status: 'NO_SHOW' }, include: sessionInclude }));
 });
 
-/** Records that the call was opened (Vienne or the family pressed Join) and returns the link. */
+/**
+ * Records that the call was opened (Vienne, the parent, or the child on their own sign-in pressed Join) and
+ * returns the link. The rules live in lib/calls.ts, shared with /call/<id>, the invite email's link.
+ */
 export const joinCall = action(async (input: { sessionId: string }) => {
-  const user = await requireActive();
+  const user = await requireLearner();
   const { sessionId } = parse(z.object({ sessionId: id }), input);
-  let s: SessionRow;
-  if (user.role === 'ADMIN') s = await loadSession(sessionId);
-  else s = await ownSession(sessionId, user.id);
-  need(s.mode === 'VIDEO' && s.status === 'CONFIRMED', 'This isn’t a video session');
-  const settings = await loadSettings();
-  const opens = s.startsAt.getTime() - settings.joinOpensMin * MIN;
-  need(Date.now() >= opens && Date.now() <= s.endsAt.getTime(), `The call opens ${settings.joinOpensMin} minutes before the start`);
-  need(s.meetingUrl, 'Mrs. Elliott hasn’t added a video link yet. Message her.');
-  const first = !s.callStartedAt && (await db.session.updateMany({ where: { id: s.id, callStartedAt: null }, data: { callStartedAt: new Date() } })).count > 0;
-  // Mrs. Elliott opened the call first: tell the family it's time to join (app, phone and email).
-  if (first && user.role === 'ADMIN') {
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CALL_STARTED', title: `${s.student.firstName}’s video call is ready`, body: 'Mrs. Elliott is on the call. Open the app and tap Join call.', href: '/parent/home', about: s.id, studentId: s.studentId, email: { session: s } });
-  }
-  return { meetingUrl: s.meetingUrl };
+  return startCall(user, sessionId);
 });
 
 /** Vienne can paste a different link for one session. */

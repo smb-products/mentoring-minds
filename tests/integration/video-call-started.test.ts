@@ -42,4 +42,14 @@ describe('the call is ready', () => {
     ok(await scheduling.joinCall({ sessionId: s.id }));
     expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
   });
+
+  it('a paused family isn’t told to join a call it can’t open', async () => {
+    await db.notification.deleteMany({ where: { type: 'SESSION_CALL_STARTED' } });
+    const s = await videoSessionIn(5);
+    await db.user.update({ where: { id: 'u_grace' }, data: { status: 'PAUSED' } });
+    as('u_admin');
+    ok(await scheduling.joinCall({ sessionId: s.id }));
+    await db.user.update({ where: { id: 'u_grace' }, data: { status: 'ACTIVE' } });
+    expect(await db.notification.count({ where: { type: 'SESSION_CALL_STARTED' } })).toBe(0);
+  });
 });

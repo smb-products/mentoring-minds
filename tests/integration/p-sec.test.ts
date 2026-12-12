@@ -70,6 +70,7 @@ const PUBLIC: Record<string, string> = {
 const NO_INPUT = new Set([
   'accounts.closeAccount',
   'accounts.me',
+  'accounts.myVideoCalls',
   'assignments.listAssignments',
   'assignments.gradingQueue',
   'books.listBooks',
