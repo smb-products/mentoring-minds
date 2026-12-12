@@ -65,4 +65,20 @@ describe('the call is ready', () => {
     as('u_admin');
     ok(await scheduling.updateSettings({ joinOpensMin: 15 }));
   });
+
+  it('a new link in Settings moves upcoming calls that used the old one, and tells the family; a link set on one session stays', async () => {
+    as('u_admin');
+    const OLD = 'https://us02web.zoom.us/j/12345678901';
+    const NEW = 'https://us06web.zoom.us/j/99999999999?pwd=demo';
+    ok(await scheduling.updateSettings({ defaultMeetingUrl: OLD }));
+    const follows = await videoSessionIn(3 * 24 * 60);
+    await db.session.update({ where: { id: follows.id }, data: { meetingUrl: OLD } });
+    const own = await videoSessionIn(4 * 24 * 60);
+    await db.session.update({ where: { id: own.id }, data: { meetingUrl: 'https://meet.google.com/own-room' } });
+    ok(await scheduling.updateSettings({ defaultMeetingUrl: NEW }));
+    expect((await db.session.findUniqueOrThrow({ where: { id: follows.id } })).meetingUrl).toBe(NEW);
+    expect((await db.session.findUniqueOrThrow({ where: { id: own.id } })).meetingUrl).toBe('https://meet.google.com/own-room');
+    expect(await db.notification.count({ where: { userId: 'u_grace', title: 'New video link for Noah’s session' } })).toBeGreaterThanOrEqual(1);
+    ok(await scheduling.updateSettings({ defaultMeetingUrl: OLD }));
+  });
 });

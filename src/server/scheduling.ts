@@ -65,8 +65,24 @@ export const updateSettings = action(async (input: Partial<Omit<AppSettings, 'id
       .strict(),
     input,
   );
-  await loadSettings(); // make sure the row exists
+  const before = await loadSettings(); // make sure the row exists
   await db.settings.update({ where: { id: 1 }, data: patch });
+  // A new video link (Javaris, 2026-12-12): upcoming calls that used the old one switch to it, and each family
+  // gets an email with the new Join button. A link she set on one session herself stays.
+  const next = patch.defaultMeetingUrl;
+  if (next && next !== before.defaultMeetingUrl) {
+    const upcoming = await db.session.findMany({
+      where: { mode: 'VIDEO', status: { in: ['REQUESTED', 'CONFIRMED'] }, endsAt: { gt: new Date() }, OR: [{ meetingUrl: null }, ...(before.defaultMeetingUrl ? [{ meetingUrl: before.defaultMeetingUrl }] : [])] },
+      select: { id: true },
+    });
+    for (const { id: sessionId } of upcoming) {
+      const s = await db.session.update({ where: { id: sessionId }, data: { meetingUrl: next }, include: sessionInclude });
+      if (s.status !== 'CONFIRMED') continue;
+      const family = await db.user.findUnique({ where: { id: s.student.parentId }, select: { status: true } });
+      if (family?.status !== 'ACTIVE' || s.student.status !== 'ACTIVE') continue;
+      await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `New video link for ${s.student.firstName}’s session`, body: `${fmtLabel(s)}. Join from the app or the email.`, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
+    }
+  }
   return loadSettings();
 });
 
