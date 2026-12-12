@@ -109,24 +109,27 @@ ${button(link, 'Create your account')}
   return { subject, text: lines.join('\n'), html: emailLayout({ origin, preview, body }) };
 }
 
-export type SessionNews = { startsAt: Date; durationMin: number; mode: string; location: { name: string; kind: string } | null; address: string | null; student: { firstName: string } };
+export type SessionNews = { startsAt: Date; durationMin: number; mode: string; location: { name: string; kind: string } | null; address: string | null; student: { firstName: string }; meetingUrl?: string | null };
 
 /**
  * Session news (booked, confirmed, moved, cancelled, a reminder, a new request): what happened, when, where and for whom.
  * A home visit never says the address. `note` is what the other person wrote (a reason).
  */
 export function sessionEmail({ title, session: s, note, link, timeZone, join = false }: { title: string; session: SessionNews; note?: string | null; link: string; timeZone: string; join?: boolean }) {
-  // A video call's invite: the button signs them in and opens the meeting once it's time (lib/calls.ts).
-  const action = join ? 'Join the video call' : 'See it in the app';
+  // A video call's invite (Javaris, 2026-12-12): the button is the meeting link itself, so a child taps it and is in
+  // Zoom; the app's /call link is underneath. Without a link yet, the button is the app's.
+  const zoom = join && s.meetingUrl ? s.meetingUrl : null;
+  const action = zoom ? (/zoom\.(us|com)/i.test(zoom) ? 'Join on Zoom' : 'Join the video call') : join ? 'Join the video call' : 'See it in the app';
+  const target = zoom ?? link;
   const subject = title.replace(/\s+/g, ' ').trim();
   const when = `${s.startsAt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone })} at ${s.startsAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })}`;
   const where = s.mode === 'VIDEO' ? 'Video call' : s.location?.kind === 'HOME' ? 'At home' : (s.location?.name ?? s.address ?? 'In person');
   const rows = [['Student', s.student.firstName], ['When', when], ['How long', `${s.durationMin} minutes`], ['Where', where], ...(note ? [['Note', note]] : [])];
-  const text = [`${subject}`, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `${action}: ${link}`, ...(join ? ['The link works from a few minutes before the start.'] : []), '', '--', 'Mentoring Minds Academy', 'Questions? Just reply to this email.'].join('\n');
+  const text = [`${subject}`, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `${action}: ${target}`, ...(zoom ? [`Or open it in the app: ${link}`] : []), '', '--', 'Mentoring Minds Academy', 'Questions? Just reply to this email.'].join('\n');
   const body = `<p style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:bold;color:${C.ink}">${escapeHtml(subject)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows
     .map(([k, v]) => `<tr><td valign="top" style="padding:8px 16px 8px 0;width:84px;font-family:${FONT};font-size:14px;color:${C.muted}">${k}</td><td valign="top" style="padding:8px 0;font-family:${FONT};font-size:16px;font-weight:bold;color:${C.ink}">${escapeHtml(v)}</td></tr>`)
     .join('')}</table>
-${button(link, action)}${join ? `<p style="margin:12px 0 0;font-family:${FONT};font-size:14px;color:${C.muted}">The link works from a few minutes before the start.</p>` : ''}`;
+${button(target, action)}${zoom ? `<p style="margin:12px 0 0;font-family:${FONT};font-size:14px;color:${C.muted}">Or copy this link: <a href="${escapeHtml(zoom)}" style="color:${C.muted};word-break:break-all">${escapeHtml(zoom)}</a><br>Or <a href="${escapeHtml(link)}" style="color:${C.muted}">open it in the app</a>.</p>` : ''}`;
   return { subject, text, html: emailLayout({ origin: new URL(link).origin, preview: `${when}. ${where}.`, body }) };
 }

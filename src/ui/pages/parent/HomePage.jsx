@@ -6,6 +6,7 @@ import { api, useAction, useQuery } from '../../api';
 import { ParentSessionDrawer } from '../../components/sessions/ParentSessionDrawer';
 import { RequestSessionDrawer } from '../../components/sessions/RequestSessionDrawer';
 import { joinOpen, openCall, Place, useRefreshAt } from '../../components/sessions/SessionParts';
+import { joinsAnyTime } from '../../../lib/call-window';
 import { GetTheBook } from '../../components/learning/GetTheBook';
 import { InstallPrompt } from '../../../components/pwa/InstallPrompt';
 import { ChildSwitcher } from '../../components/shell/ChildSwitcher';
@@ -41,7 +42,7 @@ function ParentHome() {
   useRefreshAt(nextVideo?.joinOpensAt);
   if (!kid || !data) return <PageLoading />;
   const next = data.nextSession;
-  const canJoin = next && joinOpen(next) && next.meetingUrl;
+  const canJoin = next && joinOpen(next, data.joinOpensMin ?? 15) && next.meetingUrl;
 
   return (
     <>
@@ -106,7 +107,7 @@ function ParentHome() {
               </div>
               <div className="mt-3 flex items-center gap-2.5">
                 <Avatar name="Mrs. Elliott" tone="brand" size="sm" />
-                <span className="text-small text-muted-foreground">{next.mode === 'VIDEO' ? `Video call, 1-on-1. Join opens ${data.joinOpensMin ?? 15} minutes before.` : 'With Mrs. Elliott. Tap for details or to change it.'}</span>
+                <span className="text-small text-muted-foreground">{next.mode === 'VIDEO' ? (joinsAnyTime(data.joinOpensMin) ? 'Video call, 1-on-1. Join any time.' : `Video call, 1-on-1. Join opens ${data.joinOpensMin ?? 15} minutes before.`) : 'With Mrs. Elliott. Tap for details or to change it.'}</span>
               </div>
             </div>
             <ChevronRight size={18} strokeWidth={1.75} className="hidden self-center text-subtle-foreground @xl/page:block" aria-hidden />

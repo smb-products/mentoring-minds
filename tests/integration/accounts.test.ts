@@ -305,12 +305,19 @@ describe('a child’s video calls (Zoom end to end, 2026-12-12)', () => {
     for (const bad of ['https://evil.example/call/x', '//evil.example', '/admin/today', '/call/x/../../admin', null, 7]) expect(returnTo(bad), String(bad)).toBeNull();
   });
 
-  it('the invite email’s button says Join and opens /call/<id>', () => {
-    const session = { startsAt: new Date(), durationMin: 45, mode: 'VIDEO', location: null, address: null, student: { firstName: 'Mateo' } };
-    const m = sessionEmail({ title: 'New session booked for Mateo', session, link: 'https://mentoringmindsacademy.org/call/ses_1', timeZone: 'America/New_York', join: true });
-    expect(m.text).toContain('Join the video call: https://mentoringmindsacademy.org/call/ses_1');
-    expect(m.html).toContain('Join the video call');
-    expect(m.html).not.toContain(ZOOM);
+  it('the invite email’s button is the Zoom link itself, with the app’s /call/<id> underneath (2026-12-12)', () => {
+    const base = { startsAt: new Date(), durationMin: 45, mode: 'VIDEO', location: null, address: null, student: { firstName: 'Mateo' } };
+    const link = 'https://mentoringmindsacademy.org/call/ses_1';
+    const m = sessionEmail({ title: 'New session booked for Mateo', session: { ...base, meetingUrl: ZOOM }, link, timeZone: 'America/New_York', join: true });
+    expect(m.text).toContain(`Join on Zoom: ${ZOOM}`);
+    expect(m.text).toContain(`Or open it in the app: ${link}`);
+    expect(m.html).toContain(`href="${ZOOM}"`);
+    expect(m.html).toContain('Join on Zoom');
+    // No link saved yet: the app's link, as before.
+    const none = sessionEmail({ title: 'New session booked for Mateo', session: base, link, timeZone: 'America/New_York', join: true });
+    expect(none.text).toContain(`Join the video call: ${link}`);
+    // Not a video invite: no meeting link even if the row has one.
+    expect(sessionEmail({ title: 'x', session: { ...base, meetingUrl: ZOOM }, link: 'https://mentoringmindsacademy.org/parent/sessions', timeZone: 'America/New_York' }).html).not.toContain(ZOOM);
   });
 });
 

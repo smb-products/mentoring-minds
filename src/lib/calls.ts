@@ -42,7 +42,8 @@ export async function startCall(user: Caller, sessionId: string) {
   need(s.mode === 'VIDEO' && s.status === 'CONFIRMED', 'This isn’t a video session');
   const settings = await loadSettings();
   const { opensAt, closesAt } = callWindow(s, settings);
-  need(Date.now() >= opensAt.getTime() && Date.now() <= closesAt.getTime(), `The call opens ${settings.joinOpensMin} minutes before the start`);
+  need(Date.now() <= closesAt.getTime(), 'This call has ended');
+  need(Date.now() >= opensAt.getTime(), `The call opens ${settings.joinOpensMin} minutes before the start`);
   need(s.meetingUrl, 'Mrs. Elliott hasn’t added a video link yet. Message her.');
   const first = !s.callStartedAt && (await db.session.updateMany({ where: { id: s.id, callStartedAt: null }, data: { callStartedAt: new Date() } })).count > 0;
   // A paused family would be told to join and then refused (Zero's review of #234): tell only an active one.

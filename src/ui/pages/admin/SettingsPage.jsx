@@ -1,4 +1,5 @@
 'use client';
+import { ANY_TIME_MIN } from '../../../lib/call-window';
 
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
@@ -158,6 +159,7 @@ function VideoCalls() {
           {(id) => (
             <Select id={id} value={form.joinOpensMin} onChange={(e) => setForm({ ...form, joinOpensMin: e.target.value })}>
               {[5, 10, 15, 30].map((m) => <option key={m} value={m}>{m} minutes before</option>)}
+              <option value={ANY_TIME_MIN}>Any time after booking</option>
             </Select>
           )}
         </Field>

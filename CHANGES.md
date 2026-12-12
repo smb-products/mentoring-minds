@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-12: Join any time, and the Zoom link in the email
+- **What changes:** Settings → "Join button appears" has **Any time after booking** (joinOpensMin = ANY_TIME_MIN,
+  src/lib/call-window.ts). With it, a family has the link and a live Join button from booking until the end; the 5–30
+  minute choices still work as before. A video session's email button is the meeting link itself ("Join on Zoom"),
+  with the app's /call/<id> link underneath. Her link is saved as she pastes it (#237's Zoom check is taken out).
+- **Tests edited:** accounts.test.ts (the email's button), scheduling.test.ts and video-call-started.test.ts (Any time).
+  No locked test changes: the join-window holdouts still hold for the 15-minute setting they use.
+- **Why, and who approved:** Javaris, 2026-12-12, from Mrs. Elliott's test: "no link in the email for the student to
+  join the Zoom … allow users to join even if they're before the scheduled time. No greyed-out button."
+
 ## 2026-12-12: Video calls end to end (Zoom), for a child's own sign-in too
 - **What changes:** a child's sign-in (K2) now has its own video calls: a Join card on their Home (accounts.myVideoCalls)
   and scheduling.joinCall. Mrs. Elliott can add an optional email to a child's sign-in (accounts.setStudentEmail), and a
