@@ -4,7 +4,7 @@ import { sessionInclude, type SessionRow } from './dto';
 import { notify } from './notify';
 import { ApiError, found, need } from './result';
 import { loadSettings, type AppSettings } from './settings';
-import { zoomLinkProblem } from './validate';
+import { zoomJoinLink } from './validate';
 
 /**
  * Video calls (Javaris, 2026-12-12: "Zoom works end to end"): who may open a call, when, and what happens when
@@ -45,8 +45,6 @@ export async function startCall(user: Caller, sessionId: string) {
   const { opensAt, closesAt } = callWindow(s, settings);
   need(Date.now() >= opensAt.getTime() && Date.now() <= closesAt.getTime(), `The call opens ${settings.joinOpensMin} minutes before the start`);
   need(s.meetingUrl, 'Mrs. Elliott hasn’t added a video link yet. Message her.');
-  // A Zoom Start link saved before Settings checked it would put a child on Zoom's sign-in page with her host link.
-  need(user.role === 'ADMIN' || !zoomLinkProblem(s.meetingUrl!), 'Mrs. Elliott’s video link needs fixing. Message her and she’ll send a new one.');
   const first = !s.callStartedAt && (await db.session.updateMany({ where: { id: s.id, callStartedAt: null }, data: { callStartedAt: new Date() } })).count > 0;
   // A paused family would be told to join and then refused (Zero's review of #234): tell only an active one.
   const family = first && user.role === 'ADMIN' ? await db.user.findUnique({ where: { id: s.student.parentId }, select: { status: true } }) : null;
@@ -63,7 +61,8 @@ export async function startCall(user: Caller, sessionId: string) {
       email: { session: s, ...callLink(s) },
     });
   }
-  return { meetingUrl: s.meetingUrl as string };
+  // Her own Start link opens her as the host; a family always gets the Join link (lib/validate.ts).
+  return { meetingUrl: user.role === 'ADMIN' ? (s.meetingUrl as string) : zoomJoinLink(s.meetingUrl as string) };
 }
 
 /** The invite email's button for a video session: /call/<id>, which signs them in and opens the meeting. */

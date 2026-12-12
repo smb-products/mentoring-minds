@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import { areaFor, skillArea } from './best';
 import type { AppSettings } from './settings';
-import { zoomLinkProblem } from './validate';
+import { zoomJoinLink } from './validate';
 
 /**
  * Shapes returned to the screens — the same fields as tests/contract/mock/dto.js
@@ -74,8 +74,9 @@ export function sessionForParent(s: SessionRow, settings: Pick<AppSettings, 'joi
     const { opensAt, closesAt } = joinWindow(s, settings);
     const open = now >= opensAt && now <= closesAt;
     dto.joinOpensAt = opensAt;
-    // A Zoom Start link (her host link, saved before Settings checked it) never reaches a family (lib/calls.ts says why).
-    if (!open || dto.status !== 'CONFIRMED' || (dto.meetingUrl && zoomLinkProblem(dto.meetingUrl))) dto.meetingUrl = null;
+    if (!open || dto.status !== 'CONFIRMED') dto.meetingUrl = null;
+    // A Zoom link saved before 2026-12-12 may be her Start link: a family gets the Join link (lib/validate.ts).
+    else if (dto.meetingUrl) dto.meetingUrl = zoomJoinLink(dto.meetingUrl);
   }
   return dto;
 }
