@@ -11,6 +11,7 @@ import { findLogin } from '@/lib/auth-rules';
 import { usernameFrom } from '@/lib/logins';
 import { redirectFor, returnTo } from '@/proxy';
 import { sessionEmail } from '@/lib/email';
+import { notify } from '@/lib/notify';
 import * as scheduling from '@/server/scheduling';
 import * as accounts from '@/server/accounts';
 import * as assignments from '@/server/assignments';
@@ -144,6 +145,7 @@ describe('a child’s own sign-in', () => {
     'families.setTextSize', 'families.changePassword',
     'requests.requestInvite', // public (p-sec)
     'accounts.myVideoCalls', 'scheduling.joinCall', // their own video calls with Mrs. Elliott (2026-12-12)
+    'notifications.listForUser', 'notifications.markRead', 'notifications.markAllRead', // their own alerts, in their own feed (2026-12-12)
   ]);
   const PARSED_FIRST: Record<string, unknown> = {
     'books.setHasBook': { studentId: 's_mateo', hasBook: true },
@@ -392,3 +394,41 @@ describe('reading in a family’s account', () => {
     for (const at of await state()) expect(at).not.toBeNull();
   });
 });
+
+describe('a child’s own alerts (2026-12-12)', () => {
+  it('session and homework news reaches the child’s bell too, opening the child’s page; the rest stays the parent’s', async () => {
+    const child = await mateo();
+    const before = await db.notification.count({ where: { userId: child } });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'SESSION_CONFIRMED', title: 'Mrs. Elliott confirmed Mateo’s session', href: '/parent/sessions', studentId: 's_mateo' });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'SESSION_CALL_STARTED', title: 'Mateo’s video call is ready', href: '/parent/home', studentId: 's_mateo' });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'ASSIGNMENT_GIVEN', title: 'New homework for Mateo', href: '/parent/learning', studentId: 's_mateo' });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'REPORT_PUBLISHED', title: 'A report for Mateo', href: '/parent/progress', studentId: 's_mateo' });
+    as(child);
+    const mine = ok(await notifications.listForUser()).slice(0, (await db.notification.count({ where: { userId: child } })) - before);
+    expect(mine.map((n) => [n.type, n.href])).toEqual([
+      ['ASSIGNMENT_GIVEN', '/student/learning'],
+      ['SESSION_CALL_STARTED', '/student/home'],
+      ['SESSION_CONFIRMED', '/student/home'],
+    ]);
+    for (const n of mine) expect(n.userId).toBe(child);
+    // The parent's own copies keep the parent's pages.
+    expect((await db.notification.findFirstOrThrow({ where: { userId: 'u_ana', type: 'SESSION_CALL_STARTED' }, orderBy: { createdAt: 'desc' } })).href).toBe('/parent/home');
+    // Reading is the child's own: it doesn't mark the parent's copy.
+    ok(await notifications.markRead({ notificationId: mine[0].id }));
+    ok(await notifications.markAllRead());
+    expect(await db.notification.count({ where: { userId: child, readAt: null } })).toBe(0);
+    expect(await db.notification.count({ where: { userId: 'u_ana', type: 'ASSIGNMENT_GIVEN', readAt: null } })).toBeGreaterThan(0);
+    // A child can't mark anyone else's alert.
+    const anas = await db.notification.findFirstOrThrow({ where: { userId: 'u_ana', readAt: null } });
+    ok(await notifications.markRead({ notificationId: anas.id }));
+    expect((await db.notification.findUniqueOrThrow({ where: { id: anas.id } })).readAt).toBeNull();
+  });
+
+  it('a child with no sign-in of their own: only the parent is told', async () => {
+    await db.student.update({ where: { id: 's_noah' }, data: { loginId: null } });
+    const count = await db.notification.count();
+    await notify({ userId: 'u_grace', audience: 'PARENT', type: 'SESSION_CONFIRMED', title: 'Confirmed', href: '/parent/sessions', studentId: 's_noah' });
+    expect(await db.notification.count()).toBe(count + 1);
+  });
+});
+
