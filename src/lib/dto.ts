@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import { areaFor, skillArea } from './best';
 import type { AppSettings } from './settings';
+import { meetingFor } from './validate';
 
 /**
  * Shapes returned to the screens — the same fields as tests/contract/mock/dto.js
@@ -66,14 +67,15 @@ export const joinWindow = (s: { startsAt: Date; endsAt: Date }, settings: Pick<A
  * For parents: private notes hidden, and the video link only inside the join
  * window of a confirmed session (joinOpensMin before the start until the end).
  */
-export function sessionForParent(s: SessionRow, settings: Pick<AppSettings, 'joinOpensMin'>, now = new Date()) {
+export function sessionForParent(s: SessionRow, settings: Pick<AppSettings, 'joinOpensMin' | 'defaultMeetingUrl'>, now = new Date()) {
   const dto: ReturnType<typeof sessionDTO> & { joinOpensAt?: Date } = sessionDTO(s);
   if (dto.note && !dto.note.sharedWithParent) dto.note = null;
   if (dto.mode === 'VIDEO') {
     const { opensAt, closesAt } = joinWindow(s, settings);
     const open = now >= opensAt && now <= closesAt;
     dto.joinOpensAt = opensAt;
-    if (!open || dto.status !== 'CONFIRMED') dto.meetingUrl = null;
+    // Inside the window: the link that opens her meeting (lib/validate.ts, meetingFor).
+    dto.meetingUrl = open && dto.status === 'CONFIRMED' ? meetingFor(dto.meetingUrl, settings) : null;
   }
   return dto;
 }

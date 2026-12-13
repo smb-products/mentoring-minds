@@ -3,7 +3,7 @@
  * (in the app, on the phone and by email). Only once, and never when the family was there first.
  */
 import { describe, expect, it } from 'vitest';
-import { as, db, freshDemo, ok } from './helpers';
+import { as, db, fails, freshDemo, ok } from './helpers';
 import * as scheduling from '@/server/scheduling';
 import { ANY_TIME_MIN } from '@/lib/call-window';
 
@@ -81,4 +81,24 @@ describe('the call is ready', () => {
     expect(await db.notification.count({ where: { userId: 'u_grace', title: 'New video link for Noah’s session' } })).toBeGreaterThanOrEqual(1);
     ok(await scheduling.updateSettings({ defaultMeetingUrl: OLD }));
   });
+
+  it('a Zoom chat link is refused, and one already saved on a session opens her Settings meeting instead (2026-12-12)', async () => {
+    const CHAT = 'https://us06web.zoom.us/chat/invite/demoInvite123';
+    const ROOM = 'https://us06web.zoom.us/j/99999999999?pwd=demo';
+    as('u_admin');
+    const before = ok(await scheduling.getSettings()).defaultMeetingUrl;
+    fails(await scheduling.updateSettings({ defaultMeetingUrl: CHAT }), 'INVALID', /Zoom chat or account link/);
+    fails(await scheduling.updateSettings({ defaultMeetingUrl: 'https://zoom.us/profile' }), 'INVALID', /Zoom chat or account link/);
+    ok(await scheduling.updateSettings({ defaultMeetingUrl: ROOM }));
+    const s = await videoSessionIn(5);
+    fails(await scheduling.setMeetingUrl({ sessionId: s.id, meetingUrl: CHAT }), 'INVALID', /Zoom chat or account link/);
+    await db.session.update({ where: { id: s.id }, data: { meetingUrl: CHAT } }); // saved before the check
+    as('u_grace');
+    expect(ok(await scheduling.listSessions({ studentId: 's_noah' })).find((x) => x.id === s.id)?.meetingUrl).toBe(ROOM);
+    expect(ok(await scheduling.joinCall({ sessionId: s.id })).meetingUrl).toBe(ROOM);
+    as('u_admin');
+    expect(ok(await scheduling.joinCall({ sessionId: s.id })).meetingUrl).toBe(ROOM);
+    ok(await scheduling.updateSettings({ defaultMeetingUrl: before }));
+  });
 });
+
