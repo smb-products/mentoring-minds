@@ -3,6 +3,17 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-12: Homework from a photo (S45–S48, new feature)
+- **What changes:** a third kind of assignment, PHOTO. On New assignment, "From a photo": Vienne takes or chooses
+  photos of the pages, adds a title, a note, a due date and the students, and assigns it from one screen. The pages
+  are private to the assigned families. The child works on paper, and the parent (or the child's own sign-in) hands
+  in photos of the finished work. The hand-in lands in her "To grade" list, and she gives 1–3 stars, an optional
+  score and a note, or sends it back. New server functions: `assignments.createPhotoAssignment`, `submitPhotoWork`,
+  `gradePhotoWork`; `Assignment.pages` and `AssignmentKind.PHOTO` (one additive migration, Zero's to shape).
+- **Tests edited:** none. Book and practice assignments behave as before.
+- **Why, and who approved:** Javaris, 2026-12-12 (via OSA): "an upload feature where she can take a picture of a
+  paper with assignments or content and have students assigned to do the work."
+
 ## 2026-12-12: A child's own sign-in gets the bell
 - **What changes:** a child with their own sign-in gets their own copy of the family's session and homework alerts
   (confirmed, moved, declined, reminder, "video call is ready", new homework, checked, returned). Tapping one opens
