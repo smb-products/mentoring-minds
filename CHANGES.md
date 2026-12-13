@@ -3,6 +3,12 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-12: Paste a link on a new practice assignment
+- **What changes:** New assignment → "A link or resource" has a **Link (optional)** box. A pasted https link is saved
+  as a published link in her library, shared with exactly the chosen students, and opens from their homework. The
+  library list is now labelled "Or from your library" (one or the other). The note's placeholder fits a link.
+- **Why, and who approved:** Javaris, 2026-12-12, from Mrs. Elliott: "I'm trying to add a link here, but cannot."
+
 ## 2026-12-12: A Zoom chat link is refused; a call always opens her meeting
 - **What changes:** Settings, a session's own link and booking refuse a Zoom chat, profile or sign-in link ("That's a
   Zoom chat or account link, not a meeting…"). Every other link is saved as she pastes it. A session that already has

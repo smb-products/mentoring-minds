@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { requireAdmin, requireLearner, requireLearnerAccess } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
-import { id, ids, instant, optText, parse, testKey, text } from '@/lib/validate';
+import { httpsUrl, id, ids, instant, optText, parse, testKey, text } from '@/lib/validate';
 import { bookItemDTO, bookSummary, familyResourceInclude, photoFiles, resourceForFamily, submissionDTO, submissionDTOs, submissionInclude, testsOf, type Photo, type ScoredAnswer } from '@/lib/dto';
 import { itemsFor } from '@/lib/book-results';
 import { visibleTo } from '@/lib/files';
@@ -136,14 +136,29 @@ export const createBookAssignment = action(
   },
 );
 
-export const createPracticeAssignment = action(async (input: { title: string; instructions?: string; resourceId?: string | null; dueAt?: string | null; studentIds: string[] }) => {
+export const createPracticeAssignment = action(async (input: { title: string; instructions?: string; resourceId?: string | null; url?: string | null; dueAt?: string | null; studentIds: string[] }) => {
   await requireAdmin();
   const v = parse(
-    z.object({ title: text(120).min(1, 'Give it a title'), instructions: optText(1000), resourceId: id.nullish(), dueAt: instant.nullish(), studentIds: ids.min(1, 'Choose at least one student') }),
+    z.object({
+      title: text(120).min(1, 'Give it a title'),
+      instructions: optText(1000),
+      resourceId: id.nullish(),
+      // A link pasted right here (Javaris, 2026-12-12): saved as a link in her library, shared with these students.
+      url: z.union([httpsUrl, z.literal(''), z.null()]).optional(),
+      dueAt: instant.nullish(),
+      studentIds: ids.min(1, 'Choose at least one student'),
+    }),
     input,
   );
+  need(!(v.url && v.resourceId), 'Paste a link or choose from your library, not both');
+  const students = await assignees(v.studentIds); // checked before anything is saved
+  if (v.url) {
+    const link = await db.resource.create({
+      data: { title: v.title, kind: 'LINK', subjectId: MATH, url: v.url, gradeMin: 0, gradeMax: 7, visibility: 'SELECTED', status: 'PUBLISHED', shares: { create: students.map((st) => ({ studentId: st.id })) } },
+    });
+    v.resourceId = link.id;
+  }
   const resource = v.resourceId ? found(await db.resource.findFirst({ where: { id: v.resourceId, deletedAt: null }, include: { shares: { select: { studentId: true } } } }), 'Resource') : null;
-  const students = await assignees(v.studentIds);
   if (resource) {
     // The family opens the resource from the assignment, so every child on it must be able to see it.
     const blocked = students.filter((s) => !visibleTo(resource, s)).map((s) => s.firstName);
