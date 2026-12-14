@@ -28,6 +28,9 @@ export async function googleMaySignIn(email: string | null | undefined, provider
 /** The longest password anyone can set or sign in with: sign-up, sign-in and changePassword all use it. */
 export const MAX_PASSWORD = 200;
 
+/** The longest email address an account can have (RFC 5321's path limit). */
+export const MAX_EMAIL = 254;
+
 /**
  * The session check on every request. Copies the account's role, status and text size
  * into the session. Returns null (signs the session out) when the account is gone, or
