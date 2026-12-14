@@ -261,9 +261,12 @@ No limit in the app yet, and what covers it:
 
 ## Dependency notes
 
-- **`overrides` in package.json** move three nested packages onto patched versions, so `npm audit --omit=dev` is clean:
+- **`overrides` in package.json** move four nested packages onto patched versions, so `npm audit --omit=dev` is clean:
   - `zod`, pulled in by `@vercel/blob` → `@vercel/oidc` → `@vercel/cli-config`. It's forced to the app's own zod.
   - `effect` (^3.22.5) and `deepmerge-ts` (^8), pulled in by the Prisma CLI's config loader.
+  - `cross-spawn` (^7.1.2), only under `@vercel/blob` → `@vercel/oidc` → `@vercel/cli-exec` → `execa` (S51, 2026-12-13). 7.0.0–7.1.0
+    have a Windows command-injection advisory. Remove it once `@vercel/blob` depends on an `@vercel/oidc` whose chain
+    uses a patched cross-spawn.
   
   The Prisma CLI, generate and the tests all pass with these. Remove an override once the parent package ships the fix itself.
 - **Keep `pg` on 8.x.** Inside a transaction, Prisma loads a row's relations in parallel on one connection. pg 8 queues those queries and prints a deprecation warning, which is harmless. pg 9 drops that queueing. Upgrade only together with a Prisma version whose `@prisma/adapter-pg` supports pg 9.

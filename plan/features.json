@@ -2624,6 +2624,28 @@
         "AppShell already passes the mode down (LayoutProvider), and useShell() returns it as mode: the Rail reads it, with no new breakpoint. After R7, 768px is always tablet for every role.",
         "Keep the labels visible, not only as tooltips: tablets have no hover, and the label under each tile is what makes the rail easy to read."
       ]
+    },
+    {
+      "id": "S51",
+      "title": "cross-spawn on a patched 7.x under @vercel/blob: npm audit --omit=dev is clean again (lead fix, Zero)",
+      "spec": "npm audit --omit=dev (no new test)",
+      "deps": [],
+      "held": "axis",
+      "status": "review",
+      "touches": [
+        "package.json",
+        "package-lock.json",
+        "docs/DEPLOY.md",
+        "plan/reports/S51.md"
+      ],
+      "checks": [
+        "package.json's overrides add \"@vercel/blob\": { \"cross-spawn\": \"^7.1.2\" }, scoped to that subtree (@vercel/blob → @vercel/oidc → @vercel/cli-exec → execa → cross-spawn), so no other package's cross-spawn moves. The existing overrides are unchanged. The lockfile is regenerated with npm install --package-lock-only and changes only cross-spawn's entry (version, resolved, integrity). Never npm audit fix --force (AGENTS.md rule 14).",
+        "npm audit --omit=dev reports no critical or high, and the cross-spawn advisories (7.0.0–7.1.0) are gone. npm ci, npm run typecheck, npm test, the build and the browser suite pass unchanged.",
+        "docs/DEPLOY.md → Dependency notes lists the new override with its parent chain and when to remove it (once @vercel/blob ships an @vercel/oidc whose cli-exec uses a patched cross-spawn)."
+      ],
+      "hints": [
+        "OSA (2026-12-13): npm audit --omit=dev showed 1 critical, cross-spawn 7.0.0–7.1.0 (Windows command injection; production is Linux, so not urgent). Done after Javaris's S45 migrate, as OSA asked. @vercel/blob 2.9.0 is the latest and still pins @vercel/oidc 3.8.10, so the parent hasn't shipped the fix."
+      ]
     }
   ]
 }
