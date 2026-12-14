@@ -10,6 +10,13 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   refused for Google.
 - **Why, and who approved:** Rigg's holdouts (2026-12-13) found the underscore cases. Prisma's case-insensitive
   match is ILIKE on Postgres, where `_` and `%` are wildcards. Zero (lead), a bug fix within the approved S44 and S41.
+## 2026-12-13: A Zoom Start link is saved and sent as its Join link (S50)
+- **What changes:** a Zoom Start link (…/s/<id>, or the web client's …/wc/<id>/start) pasted into Settings or a
+  session's own link is saved as its Join link (…/j/<id>), and Zoom's zak parameter is dropped. Links saved before this
+  reach families, /call/<id> and the session email only as their Join link (lib/validate.ts, joinLink and meetingFor).
+  Every other link is still saved as she pastes it (#238).
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from Zero's review of #239: a Start link carries her own
+  Zoom sign-in, so a family who opened it would start the meeting as her.
 
 ## 2026-12-09: K3, sign-up is closed
 - **What changes:** Mrs. Elliott makes every account (K2), so /sign-in only signs in. This replaces J2's open sign-up. Google
