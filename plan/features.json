@@ -2431,6 +2431,7 @@
       "held": "axis",
       "status": "review",
       "touches": [
+        "src/lib/same-text.ts",
         "src/lib/auth.ts",
         "src/lib/auth-rules.ts",
         "tests/integration/s44-child-google.test.ts",
@@ -2443,7 +2444,7 @@
         "googleMaySignIn(email, providerAccountId) in src/lib/auth-rules.ts returns false when a Google login with that providerAccountId is already linked to a STUDENT account, whatever email Google sends now, and true when it is linked to a parent or Vienne. With no linked login, it returns false when the email (trimmed, any case) belongs to a STUDENT account, and true for a parent's, Vienne's, an unknown address or none.",
         "The signIn callback in src/lib/auth.ts keeps refusing a Google address Google hasn't verified (false, so ?error=AccessDenied as today). For a child's account it returns '/sign-in?error=OAuthAccountNotLinked', whose existing message says to use the password. Password sign-in (by username, or by the child's email when it has one) is unchanged, and so is every other provider path.",
         "The header comment in src/lib/auth.ts no longer says a child's sign-in has no email: it says the email is only for video-call invites (accounts.setStudentEmail) and that Google never signs in to it.",
-        "Reopened (Rigg's holdout, 2026-12-13, plan/holdouts/S44.test.ts): an address is compared exactly, in any case. An underscore or a percent sign is just a character, so a child's 'a_b@…' is refused even when a parent has 'axb@…', and a parent's 'a_b@…' gets in even when a child has 'axb@…'. When two accounts differ only in case and one is a child's, the address is refused. Prisma's case-insensitive equals is ILIKE on Postgres, so the lookup fetches the candidates and compares them in code. The same fix applies to families.updateParent's taken-email check (S41) and scheduling.addLocation's same-name check.",
+        "Reopened (Rigg's holdout, 2026-12-13, plan/holdouts/S44.test.ts): an address is compared exactly, in any case. An underscore or a percent sign is just a character, so a child's 'a_b@…' is refused even when a parent has 'axb@…', and a parent's 'a_b@…' gets in even when a child has 'axb@…'. When two accounts differ only in case and one is a child's, the address is refused. Prisma's case-insensitive equals is ILIKE on Postgres, so every case-insensitive match in src goes through sameText (src/lib/same-text.ts, server-only), which fetches the candidates and compares exactly. A source test fails if mode 'insensitive' appears anywhere else in src. The same fix applies to families.updateParent's taken-email check (S41) and scheduling.addLocation's same-name check.",
         "Tests: tests/integration/s44-child-google.test.ts covers each case in check 1 against Postgres (the child's email set directly on the user row, a linked Account row for the child and for a parent). npm run typecheck and npm test are green. tests/integration/lookalike-text.test.ts covers the reopen: underscore and percent look-alikes in both directions, two accounts differing only in case, updateParent and addLocation."
       ],
       "hints": [
