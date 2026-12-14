@@ -181,6 +181,7 @@ export function submissionDTO(s: SubmissionRow, files: Map<string, Prisma.FileAs
       id: a.id,
       title: a.title,
       kind: a.kind,
+      needsHandIn: a.needsHandIn,
       dueAt: a.dueAt,
       bookId: a.bookId,
       bookTest: a.bookTest,
