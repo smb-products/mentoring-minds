@@ -98,7 +98,7 @@ export default function FamilyPage({ params }) {
         </div>
       )}
 
-      <div className="grid items-start gap-5 @4xl/page:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 @4xl/page:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Section title="Recent session notes">
           {notes.length === 0 ? (
             <Empty icon={NotebookText} title="No notes yet">Notes appear here after you complete a session.</Empty>
