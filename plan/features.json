@@ -2135,6 +2135,7 @@
         "src/server/families.ts",
         "src/lib/auth-rules.ts",
         "tests/integration/s41-parent-email.test.ts",
+        "tests/integration/lookalike-text.test.ts",
         "plan/reports/S41.md"
       ],
       "checks": [
@@ -2143,6 +2144,7 @@
         "When the email really changes, one transaction sets it, sets emailVerified to null (Vienne typed it; nobody proved it) and removes the parent's Google sign-ins (their Account rows), so the old address's Google account can't sign in to this family again. The password and open sessions stay (sessionVersion unchanged): the new email with the same password signs in, and the old email gets the usual wrong-email-or-password refusal. Afterwards, a first Google sign-in on the new address (secureLinkedAccount, src/lib/auth-rules.ts) marks it verified, removes the password and signs out older sessions, as for any unverified address. The test calls secureLinkedAccount to show it.",
         "refreshToken (src/lib/auth-rules.ts) also selects email and puts it on the token, so an open session's account menu (AccountMenu.jsx reads user.email) shows the new address on its next request. The test calls refreshToken to show it.",
         "Guards as today: requireAdmin first. A parent (on their own id too) is FORBIDDEN, signed out is UNAUTHENTICATED, Vienne's own id or a missing id is NOT_FOUND. The answer never holds passwordHash, emailVerified or Account data. p-sec, permissions, leaks and the contract test stay green, with no schema change.",
+        "Reopened (Rigg's holdout, 2026-12-13, plan/holdouts/S41.test.ts): the taken-email check compares exactly, in any case. An underscore or a percent sign in the new address is just a character, so 'a_b@…' is free when only 'axb@…' exists, and 'AXB@…' is still CONFLICT. It's fixed in Zero's lead fix f/S44-r1, with S44's reopen (same root cause).",
         "Tests: tests/integration/s41-parent-email.test.ts, with as() against Postgres, covers each check above, including refreshToken, secureLinkedAccount, the race (Promise.all of two updateParent calls) and signing in with the new and old email (the credentials authorize path). Lanes can't write docs/: the report gives the docs/CONTRACT.md families line with updateParent({ parentId, name?, email?, phone? }), and a lead adds it to this PR before it queues."
       ],
       "hints": [
@@ -2150,8 +2152,10 @@
         "Held for Zero. Zero's review of #220 (2026-12-06) set check 3's follow-on and the refreshToken check.",
         "Vienne should double-check the address before saving: whoever owns it can sign in to the family with Google.",
         "A parent who only used Google and whose email Vienne changes keeps their open session. After that they sign in with Google on the new address (linked by email, as for Vienne), or Vienne resets their password.",
-        "Demo addresses only in tests (example.com). No real email anywhere."
-      ]
+        "Demo addresses only in tests (example.com). No real email anywhere.",
+        "Reopen r1 (2026-12-13): fixed by Zero's lead fix on f/S44-r1 (src/server/families.ts), so no lane claims it. Its test is tests/integration/lookalike-text.test.ts."
+      ],
+      "status": "review"
     },
     {
       "id": "S42",
@@ -2427,20 +2431,26 @@
       "held": "axis",
       "status": "review",
       "touches": [
+        "src/lib/same-text.ts",
         "src/lib/auth.ts",
         "src/lib/auth-rules.ts",
         "tests/integration/s44-child-google.test.ts",
+        "src/server/families.ts",
+        "src/server/scheduling.ts",
+        "tests/integration/lookalike-text.test.ts",
         "plan/reports/S44.md"
       ],
       "checks": [
         "googleMaySignIn(email, providerAccountId) in src/lib/auth-rules.ts returns false when a Google login with that providerAccountId is already linked to a STUDENT account, whatever email Google sends now, and true when it is linked to a parent or Vienne. With no linked login, it returns false when the email (trimmed, any case) belongs to a STUDENT account, and true for a parent's, Vienne's, an unknown address or none.",
         "The signIn callback in src/lib/auth.ts keeps refusing a Google address Google hasn't verified (false, so ?error=AccessDenied as today). For a child's account it returns '/sign-in?error=OAuthAccountNotLinked', whose existing message says to use the password. Password sign-in (by username, or by the child's email when it has one) is unchanged, and so is every other provider path.",
         "The header comment in src/lib/auth.ts no longer says a child's sign-in has no email: it says the email is only for video-call invites (accounts.setStudentEmail) and that Google never signs in to it.",
-        "Tests: tests/integration/s44-child-google.test.ts covers each case in check 1 against Postgres (the child's email set directly on the user row, a linked Account row for the child and for a parent). npm run typecheck and npm test are green."
+        "Reopened (Rigg's holdout, 2026-12-13, plan/holdouts/S44.test.ts): an address is compared exactly, in any case. An underscore or a percent sign is just a character, so a child's 'a_b@…' is refused even when a parent has 'axb@…', and a parent's 'a_b@…' gets in even when a child has 'axb@…'. When two accounts differ only in case and one is a child's, the address is refused. Prisma's case-insensitive equals is ILIKE on Postgres, so every case-insensitive match in src goes through sameText (src/lib/same-text.ts, server-only), which fetches the candidates and compares exactly. A source test fails if mode 'insensitive' appears anywhere else in src. The same fix applies to families.updateParent's taken-email check (S41) and scheduling.addLocation's same-name check.",
+        "Tests: tests/integration/s44-child-google.test.ts covers each case in check 1 against Postgres (the child's email set directly on the user row, a linked Account row for the child and for a parent). npm run typecheck and npm test are green. tests/integration/lookalike-text.test.ts covers the reopen: underscore and percent look-alikes in both directions, two accounts differing only in case, updateParent and addLocation."
       ],
       "hints": [
         "Javaris approved via OSA (2026-12-12), from Zero's review of #235: #235 lets Mrs. Elliott add an email to a child's sign-in, and Google links accounts by email (allowDangerousEmailAccountLinking), which would also remove the child's password (secureLinkedAccount).",
-        "No screen or wording change: the refusal reuses OAuthAccountNotLinked's message in src/app/(auth)/sign-in/errors.ts."
+        "No screen or wording change: the refusal reuses OAuthAccountNotLinked's message in src/app/(auth)/sign-in/errors.ts.",
+        "Reopen r1 (2026-12-13): a lead fix again, on f/S44-r1, which also carries S41's reopen (same root cause in families.ts). No lane claims either."
       ]
     },
     {

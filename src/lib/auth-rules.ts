@@ -1,5 +1,6 @@
 import type { JWT } from '@auth/core/jwt';
 import { db } from './db';
+import { sameText } from './same-text';
 
 /** The account someone signs in to with what they typed: their email, or the username Vienne gave them. */
 export function findLogin(typed: string) {
@@ -21,8 +22,10 @@ export async function googleMaySignIn(email: string | null | undefined, provider
   });
   if (linked) return linked.user.role !== 'STUDENT';
   if (!email) return true;
-  const owner = await db.user.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } }, select: { role: true } });
-  return owner?.role !== 'STUDENT';
+  // Exactly this address in any case (an underscore is just a character), and two accounts can differ only in case:
+  // refuse if any of them is a child's (S44 reopen, 2026-12-13).
+  const owners = await sameText(email.trim(), (match) => db.user.findMany({ where: { email: match }, select: { role: true, email: true } }), (u) => u.email);
+  return !owners.some((u) => u.role === 'STUDENT');
 }
 
 /** The longest password anyone can set or sign in with: sign-up, sign-in and changePassword all use it. */
