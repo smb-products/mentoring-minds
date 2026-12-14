@@ -3,6 +3,13 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: Look-alike email addresses and place names are told apart (S44 and S41 reopens)
+- **What changes:** checks added to S44 and S41. Google's child check (S44), the taken-email check when Mrs. Elliott
+  changes a parent's email (S41) and the same-name check for a meeting place compare exactly, in any case. An
+  underscore or a percent sign is just a character, and two accounts that differ only in case, one a child's, are
+  refused for Google.
+- **Why, and who approved:** Rigg's holdouts (2026-12-13) found the underscore cases. Prisma's case-insensitive
+  match is ILIKE on Postgres, where `_` and `%` are wildcards. Zero (lead), a bug fix within the approved S44 and S41.
 ## 2026-12-13: A compact sidebar on tablets (R9, DESIGN.md)
 - **What changes:** from 768 to 1023px wide (an iPad in portrait, or a narrow window) the 232px sidebar becomes a
   compact rail of about 88px: each link's coloured icon tile with its label under it, counts on the tile, Alerts and
