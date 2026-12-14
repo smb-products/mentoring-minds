@@ -34,9 +34,9 @@ test('on a 320px phone: nothing sideways, hero, header and rates all fit, and Si
     expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
 
-  // Open sign-up (J3, lead edit): the hero's call to action is 'Get started', and it goes to sign-up.
+  // Open sign-up (J3, lead edit): the hero's call to action is 'Get started', and it goes to the message form (2026-12-09).
   await page.locator('main').getByRole('link', { name: 'Get started' }).first().click();
-  await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+  await expect(page).toHaveURL(/#request-invite$/);
   await page.goto('/');
   await signIn.click();
   await expect(page).toHaveURL(/\/sign-in$/);
