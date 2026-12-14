@@ -76,26 +76,29 @@
 .kid-page > :nth-child(4) { animation-delay: 180ms; }
 .kid-page > :nth-child(n + 5) { animation-delay: 230ms; }
 
+/* Every hover rule sits inside @media (hover: hover), in place so the cascade with :active is unchanged: on a phone or
+   tablet a tapped button, card or chip doesn't stay raised or wiggle. The press (:active) still works by touch (R7). */
+
 /* ── Buttons: a chunky bottom edge, up on hover, down on press ── */
 .kid-btn { --edge: transparent; box-shadow: 0 3px 0 var(--edge); transition: transform .35s var(--spring), box-shadow .18s, background-color .15s; }
 .kid-btn:where([data-variant='primary'], [data-variant='reward']) { --edge: #143a9c; }
 .kid-btn[data-variant='destructive'] { --edge: var(--mm-critical-800); }
 .kid-btn:where([data-variant='secondary'], [data-variant='glass']) { --edge: var(--chunk); }
 .kid-btn[data-variant='ink'] { --edge: #040814; }
-.kid-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--edge); }
+@media (hover: hover) { .kid-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--edge); } }
 .kid-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); transition-duration: .07s; }
 .kid-btn[data-variant='ghost'] { box-shadow: none; }
-.kid-btn:hover svg, .kid-iconbtn:hover svg { animation: kid-wiggle .5s; }
+@media (hover: hover) { .kid-btn:hover svg, .kid-iconbtn:hover svg { animation: kid-wiggle .5s; } }
 .kid-iconbtn { transition: transform .35s var(--spring), background-color .15s, color .15s; }
-.kid-iconbtn:hover { transform: scale(1.08); }
+@media (hover: hover) { .kid-iconbtn:hover { transform: scale(1.08); } }
 .kid-iconbtn:active { transform: scale(.92); }
 
 /* ── Things you can press: cards, chips, answers ── */
 .kid-lift { transition: transform .4s var(--spring), box-shadow .2s, border-color .2s, background-color .15s; }
-button.kid-lift:hover, a.kid-lift:hover { transform: translateY(-4px); box-shadow: 0 8px 0 var(--chunk); }
+@media (hover: hover) { button.kid-lift:hover, a.kid-lift:hover { transform: translateY(-4px); box-shadow: 0 8px 0 var(--chunk); } }
 button.kid-lift:active, a.kid-lift:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--chunk); transition-duration: .07s; }
 .kid-chip { box-shadow: 0 3px 0 var(--chunk); transition: transform .35s var(--spring), box-shadow .18s, background-color .15s; }
-.kid-chip:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--chunk); }
+@media (hover: hover) { .kid-chip:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--chunk); } }
 .kid-chip:active { transform: translateY(3px); box-shadow: none; }
 .kid-chip[aria-selected='true'], .kid-chip[aria-checked='true'] { box-shadow: 0 3px 0 var(--mm-brand-400); }
 [data-hue='1'] { background: var(--tile-amber); color: var(--tile-amber-foreground); }
@@ -103,15 +106,17 @@ button.kid-lift:active, a.kid-lift:active { transform: translateY(3px); box-shad
 [data-hue='3'] { background: var(--tile-violet); color: var(--tile-violet-foreground); }
 [data-hue='4'] { background: #ffe9f1; color: #b01f55; }
 .dark [data-hue='4'] { background: #4d1a30; color: #ffc2d7; }
-.kid-row:hover svg { animation: kid-wiggle .5s; }
+@media (hover: hover) { .kid-row:hover svg { animation: kid-wiggle .5s; } }
 
 /* Stat cards: each one's bottom edge is the colour of its icon. */
 .kid-figure { --edge: var(--tile-blue-foreground); box-shadow: 0 4px 0 color-mix(in srgb, var(--edge) 34%, var(--card)); }
 .kid-figure:nth-child(4n + 2) { --edge: var(--tile-amber-foreground); }
 .kid-figure:nth-child(4n + 3) { --edge: var(--tile-green-foreground); }
 .kid-figure:nth-child(4n) { --edge: var(--tile-violet-foreground); }
-button.kid-figure:hover { box-shadow: 0 8px 0 color-mix(in srgb, var(--edge) 34%, var(--card)); }
-.kid-figure:hover [data-figure-icon] { animation: kid-wiggle .55s; }
+@media (hover: hover) {
+  button.kid-figure:hover { box-shadow: 0 8px 0 color-mix(in srgb, var(--edge) 34%, var(--card)); }
+  .kid-figure:hover [data-figure-icon] { animation: kid-wiggle .55s; }
+}
 
 /* ── Pop-outs ── */
 .kid-scrim { animation: kid-fade .25s both; }
@@ -153,20 +158,22 @@ button.kid-figure:hover { box-shadow: 0 8px 0 color-mix(in srgb, var(--edge) 34%
 .kid-rail :focus-visible { outline-color: #fff; }
 .kid-home { --w: 116px; transition: transform .5s var(--spring); }
 .kid-home .kid-badge { margin-inline: auto; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 4px 0 rgb(6 18 56 / .4)); }
-.kid-home:hover { transform: scale(1.05) rotate(-2deg); }
-.kid-home:hover .kid-gear-1 { animation: kid-turn 1.6s linear infinite; }
-.kid-home:hover :is(.kid-gear-2, .kid-gear-3) { animation: kid-turn 1.3s linear infinite reverse; }
+@media (hover: hover) {
+  .kid-home:hover { transform: scale(1.05) rotate(-2deg); }
+  .kid-home:hover .kid-gear-1 { animation: kid-turn 1.6s linear infinite; }
+  .kid-home:hover :is(.kid-gear-2, .kid-gear-3) { animation: kid-turn 1.3s linear infinite reverse; }
+}
 .kid-link { position: relative; min-height: 44px; border-radius: 14px; color: var(--rail-foreground); transition: transform .35s var(--spring), background-color .2s, color .2s; }
-.kid-link:hover { transform: translateX(3px); background-color: rgb(255 255 255 / .13); }
+@media (hover: hover) { .kid-link:hover { transform: translateX(3px); background-color: rgb(255 255 255 / .13); } }
 .kid-link:is([aria-current='page'], [aria-expanded='true']) { background-color: var(--rail-pill); color: var(--rail-pill-foreground); transform: none; }
 .kid-link[aria-current='page'] { box-shadow: 0 4px 0 rgb(6 18 56 / .45); }
 .kid-pill { position: absolute; border-radius: 14px; background: var(--rail-pill); opacity: 0; pointer-events: none; }
 .kid-tile { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 11px; color: #fff; background: var(--tile, #1f5eff); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28), 0 3px 0 rgb(6 18 56 / .35); transition: transform .4s var(--spring); }
-.kid-link:hover .kid-tile { animation: kid-wiggle .55s; }
+@media (hover: hover) { .kid-link:hover .kid-tile { animation: kid-wiggle .55s; } }
 .kid-link[aria-current='page'] .kid-tile { transform: scale(1.08) rotate(-6deg); }
 .kid-count { background: #ffcf3f; color: #0b1f5c; animation: kid-tick 3.4s infinite; }
 .kid-account { position: relative; border-radius: 18px; color: var(--foreground); background-color: var(--card); box-shadow: 0 4px 0 rgb(6 18 56 / .45); transition: transform .35s var(--spring), box-shadow .18s; }
-.kid-account:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(6 18 56 / .45); }
+@media (hover: hover) { .kid-account:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(6 18 56 / .45); } }
 .kid-account:active { transform: translateY(3px); box-shadow: none; }
 .kid-account-peek { position: absolute; right: 14px; bottom: calc(100% - 10px); width: 40px; z-index: -1; }
 /* A short screen (or the Largest text size) has no room to spare: a smaller logo, no Brainy, and the links scroll. */
@@ -187,14 +194,18 @@ button.kid-figure:hover { box-shadow: 0 8px 0 color-mix(in srgb, var(--edge) 34%
 /* ── The landing page and sign-in ── */
 .kid-land-btn { box-shadow: 0 5px 0 #143a9c; transition: transform .35s var(--spring), box-shadow .18s, background-color .15s; }
 .kid-land-btn-quiet { box-shadow: 0 5px 0 #d0ddfb; }
-.kid-land-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #143a9c; }
-.kid-land-btn-quiet:hover { box-shadow: 0 8px 0 #d0ddfb; }
+@media (hover: hover) {
+  .kid-land-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #143a9c; }
+  .kid-land-btn-quiet:hover { box-shadow: 0 8px 0 #d0ddfb; }
+}
 .kid-land-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #143a9c; }
 .kid-land-card { box-shadow: 0 5px 0 var(--edge, #dfe7fb); transition: transform .4s var(--spring), box-shadow .2s; }
-.kid-land-card:hover { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 12px 0 var(--edge, #dfe7fb); }
-.kid-land-card:hover [data-icon] { animation: kid-wiggle .55s; }
+@media (hover: hover) {
+  .kid-land-card:hover { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 12px 0 var(--edge, #dfe7fb); }
+  .kid-land-card:hover [data-icon] { animation: kid-wiggle .55s; }
+}
 .kid-zoom img { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
-.kid-zoom:hover img { transform: scale(1.06); }
+@media (hover: hover) { .kid-zoom:hover img { transform: scale(1.06); } }
 .kid-first > * { animation: kid-in .7s calc(var(--i, 0) * 80ms) var(--spring) backwards; }
 .kid-first > :nth-child(2) { --i: 1; } .kid-first > :nth-child(3) { --i: 2; } .kid-first > :nth-child(4) { --i: 3; } .kid-first > :nth-child(5) { --i: 4; } .kid-first > :nth-child(6) { --i: 5; }
 /* Sections rise into view as you scroll. Browsers without scroll timelines simply show them. */
@@ -217,9 +228,11 @@ html:is([data-opening='full'], [data-opening='short'])::before { content: ""; po
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-delay: 0s !important; }
-  .kid-btn:hover, .kid-lift:hover, .kid-chip:hover, .kid-link:hover, .kid-home:hover, .kid-account:hover, .kid-land-btn:hover, .kid-land-card:hover { transform: none !important; }
   .kid-reveal > * { animation: none; }
   .kid-confetti { display: none; }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .kid-btn:hover, .kid-lift:hover, .kid-chip:hover, .kid-link:hover, .kid-home:hover, .kid-account:hover, .kid-land-btn:hover, .kid-land-card:hover { transform: none !important; }
 }
 
 /* ── Sign-in cards, printed (src/ui/components/families/LoginCards.jsx) ── */

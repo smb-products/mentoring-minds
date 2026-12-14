@@ -108,7 +108,7 @@ export function AnswerSheet({ submission, onClose }) {
         <Results result={result} slots={slots} onClose={onClose} />
       ) : review ? (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto w-full max-w-2xl px-5 pb-6 pt-6 @3xl/app:pt-10">
               <h2 ref={headingRef} tabIndex={-1} className="text-page outline-none">{left.length ? `${left.length} still empty` : 'All done! Check your answers'}</h2>
               <p className="mt-1 text-body text-muted-foreground">Tap any number to change it.</p>
@@ -140,7 +140,7 @@ export function AnswerSheet({ submission, onClose }) {
         </>
       ) : (
         <>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto flex w-full max-w-xl flex-col px-5 pb-6 pt-5 @3xl/app:pt-10">
               <p className="text-body font-medium text-muted-foreground">{testName} in your book</p>
               <h2 ref={headingRef} tabIndex={-1} className="mt-1 text-page text-foreground outline-none">Question {slot.number}</h2>
@@ -268,7 +268,7 @@ function Results({ result, slots, onClose }) {
   return (
     <>
       <Confetti />
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-2xl px-5 pb-8 pt-8 text-center @3xl/app:pt-10">
           <div className="mx-auto mb-8 w-28"><Brainy /></div>
           <div className="flex justify-center gap-3" role="img" aria-label={`${stars} of 3 stars`}>

@@ -92,7 +92,7 @@ export function NotificationsPanel({ onDone }) {
           <BellOff size={18} strokeWidth={1.75} aria-hidden /> Nothing new.
         </div>
       ) : (
-        <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+        <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain">
           {data.map((n) => {
             const Icon = ICONS[n.type] ?? Inbox;
             return (
