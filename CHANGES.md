@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: A Zoom Start link is saved and sent as its Join link (S50)
+- **What changes:** a Zoom Start link (…/s/<id>, or the web client's …/wc/<id>/start) pasted into Settings or a
+  session's own link is saved as its Join link (…/j/<id>), and Zoom's zak parameter is dropped. Links saved before this
+  reach families, /call/<id> and the session email only as their Join link (lib/validate.ts, joinLink and meetingFor).
+  Every other link is still saved as she pastes it (#238).
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from Zero's review of #239: a Start link carries her own
+  Zoom sign-in, so a family who opened it would start the meeting as her.
+
 ## 2026-12-12: Paste a link on a new practice assignment
 - **What changes:** New assignment → "A link or resource" has a **Link (optional)** box. A pasted https link is saved
   as a published link in her library, shared with exactly the chosen students, and opens from their homework. The
