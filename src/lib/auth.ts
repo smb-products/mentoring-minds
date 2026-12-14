@@ -5,12 +5,13 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from './db';
-import { findLogin, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
+import { findLogin, googleMaySignIn, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
 
 /**
  * One sign-in screen: Google, or an email or username + password. Nobody signs up here (Javaris, 2026-12-09): Vienne
  * makes the accounts (src/server/accounts.ts), or sends an invite link (/join).
- * A child's own login (role STUDENT) is made by Vienne, with a username and no email (src/server/accounts.ts).
+ * A child's own login (role STUDENT) is made by Vienne, with a username (src/server/accounts.ts). It holds an email
+ * only when she adds one for their video-call invites (accounts.setStudentEmail), and Google never signs in to it (S44).
  */
 // Any length is checked (and counted toward the lockout); the 8-character minimum applies when a password is set.
 /** What someone types to sign in: an email or a username (findLogin). */
@@ -73,8 +74,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ account, profile }) {
       if (account?.provider !== 'google') return true;
-      // Only Google addresses Google has verified, and only for someone with an account or an invite link.
+      // Only Google addresses Google has verified.
       if (profile?.email_verified !== true) return false;
+      // Never a child's own sign-in (S44): they use their username and password. Back to sign-in with
+      // OAuthAccountNotLinked, whose message says to use the password instead.
+      if (!(await googleMaySignIn(profile.email, account.providerAccountId))) return '/sign-in?error=OAuthAccountNotLinked';
+      // And only for someone with an account or an invite link (K3).
       const { mayUseGoogle } = await import('./google-gate');
       return (await mayUseGoogle(account, profile.email)) || '/sign-in?error=NoAccount';
     },
