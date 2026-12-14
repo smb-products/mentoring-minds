@@ -1,5 +1,6 @@
 import type { JWT } from '@auth/core/jwt';
 import { db } from './db';
+import { sameText } from './same-text';
 
 /** The account someone signs in to with what they typed: their email, or the username Vienne gave them. */
 export function findLogin(typed: string) {
@@ -21,11 +22,10 @@ export async function googleMaySignIn(email: string | null | undefined, provider
   });
   if (linked) return linked.user.role !== 'STUDENT';
   if (!email) return true;
-  // Prisma's case-insensitive equals is ILIKE on Postgres, where _ and % match any character, and two accounts can
-  // differ only in case: fetch every candidate and compare exactly here (S44 reopen, 2026-12-13).
-  const wanted = email.trim().toLowerCase();
-  const owners = await db.user.findMany({ where: { email: { equals: wanted, mode: 'insensitive' } }, select: { role: true, email: true } });
-  return !owners.some((u) => u.email?.toLowerCase() === wanted && u.role === 'STUDENT');
+  // Exactly this address in any case (an underscore is just a character), and two accounts can differ only in case:
+  // refuse if any of them is a child's (S44 reopen, 2026-12-13).
+  const owners = await sameText(email.trim(), (match) => db.user.findMany({ where: { email: match }, select: { role: true, email: true } }), (u) => u.email);
+  return !owners.some((u) => u.role === 'STUDENT');
 }
 
 /** The longest password anyone can set or sign in with: sign-up, sign-in and changePassword all use it. */

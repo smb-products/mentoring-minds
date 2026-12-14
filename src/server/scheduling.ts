@@ -9,6 +9,7 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { db } from '@/lib/db';
+import { sameText } from '@/lib/same-text';
 import { requireActive, requireAdmin, requireLearner, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
 import { meetingUrl as meetingLink, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
@@ -144,9 +145,8 @@ export const addLocation = action(async (input: { name: string; kind: 'TUTOR' | 
   await requireAdmin();
   const v = parse(z.object({ name: text(80).min(1, 'Add the place’s name'), kind: z.enum(['TUTOR', 'HOME', 'LIBRARY'], 'Choose the kind of place'), address: optText(200) }), input);
   const data = { ...v, address: v.kind === 'HOME' ? null : v.address }; // each family gives its own address
-  // ILIKE treats _ and % as wildcards: compare the candidates exactly, any case (2026-12-13).
-  const named = await db.location.findMany({ where: { name: { equals: v.name, mode: 'insensitive' } }, orderBy: { active: 'desc' } });
-  const same = named.find((l) => l.name.toLowerCase() === v.name.toLowerCase());
+  // Exactly this name in any case: an underscore is just a character (2026-12-13).
+  const [same] = await sameText(v.name, (match) => db.location.findMany({ where: { name: match }, orderBy: { active: 'desc' } }), (l) => l.name);
   need(!same?.active, `${v.name} is already on your list`);
   return same ? db.location.update({ where: { id: same.id }, data: { ...data, active: true } }) : db.location.create({ data });
 });

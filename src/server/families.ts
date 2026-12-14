@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { signIn } from '@/lib/auth';
 import { MAX_EMAIL, MAX_PASSWORD } from '@/lib/auth-rules';
 import { db, type Tx } from '@/lib/db';
+import { sameText } from '@/lib/same-text';
 import { dropUnusedFiles, fileIdsOf } from '@/lib/files';
 import { removeObject } from '@/lib/storage';
 import { refuseWhileActing, requireAdmin, requireAnyone, requireSignedIn, requireStudentAccess, requireUser } from '@/lib/guards';
@@ -143,9 +144,8 @@ export const updateParent = action(async (input: { parentId: string; name?: stri
   const data = { ...(v.name && { name: v.name }), ...(v.phone !== undefined && { phone: v.phone }) };
   const email = v.email !== undefined && v.email !== parent.email?.toLowerCase() ? v.email : undefined;
   if (!email) return userSummary(await db.user.update({ where: { id: v.parentId }, data }));
-  // ILIKE treats _ and % as wildcards: compare the candidates exactly (S41 reopen, 2026-12-13). email is lowercased.
-  const lookAlikes = await db.user.findMany({ where: { email: { equals: email, mode: 'insensitive' }, id: { not: v.parentId } }, select: { email: true } });
-  if (lookAlikes.some((u) => u.email?.toLowerCase() === email)) {
+  // Exactly this address in any case: an underscore is just a character (S41 reopen, 2026-12-13).
+  if ((await sameText(email, (match) => db.user.findMany({ where: { email: match, id: { not: v.parentId } }, select: { email: true } }), (u) => u.email)).length) {
     throw new ApiError('CONFLICT', EMAIL_TAKEN);
   }
   try {

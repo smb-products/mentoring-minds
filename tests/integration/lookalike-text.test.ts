@@ -4,6 +4,8 @@
  * googleMaySignIn (S44), updateParent's taken-email check (S41) and addLocation's same-name check.
  * Demo addresses only (example.com).
  */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { as, db, fails, freshDemo, ok } from './helpers';
 import { googleMaySignIn } from '@/lib/auth-rules';
@@ -44,7 +46,7 @@ describe('look-alike text is told apart', () => {
   it('updateParent: an address no account has is free, though another looks like it', async () => {
     as('u_admin');
     ok(await families.updateParent({ parentId: 'u_marcus', email: 'lk4xmom@example.com' }));
-    expect(ok(await families.updateParent({ parentId: 'u_hannah', email: 'lk4_mom@example.com' })).email).toBe('lk4_mom@example.com');
+    expect(ok(await families.updateParent({ parentId: 'u_hannah', email: 'lk4_mom@example.com' }))?.email).toBe('lk4_mom@example.com');
     fails(await families.updateParent({ parentId: 'u_hannah', email: 'LK4XMOM@example.com' }), 'CONFLICT', /already uses that email/);
   });
 
@@ -54,5 +56,12 @@ describe('look-alike text is told apart', () => {
     ok(await scheduling.addLocation({ name: 'Lk Hall _1', kind: 'LIBRARY' }));
     ok(await scheduling.addLocation({ name: 'Lk Hall %', kind: 'LIBRARY' }));
     fails(await scheduling.addLocation({ name: 'lk hall x1', kind: 'LIBRARY' }), 'INVALID', /already on your list/);
+  });
+
+  it('every case-insensitive match in src goes through sameText (src/lib/same-text.ts)', () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.(ts|tsx|js|jsx)$/.test(e.name) ? [join(dir, e.name)] : []));
+    const offenders = files('src').filter((f) => !f.endsWith(join('lib', 'same-text.ts')) && /mode:\s*['"]insensitive['"]/.test(readFileSync(f, 'utf8')));
+    expect(offenders).toEqual([]);
   });
 });
