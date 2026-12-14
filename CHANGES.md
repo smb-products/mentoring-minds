@@ -3,6 +3,15 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: R7's amends: 44px is h-[44px], and the layout measures on-screen width
+- **What changes:** R7 check 2 (and R6 check 1 for Chip and Segmented) say `pointer-coarse:h-[44px]` (IconButton
+  `size-[44px]`), not `h-11`. R7 check 4 says useLayoutMode measures the border box times the CSS zoom. P-ui's report
+  (T3, T7) is corrected to match.
+- **Tests edited:** none merged.
+- **Why, and who approved:** the root font is 15px, so `h-11` is 41.25px, under the 44px target. T7's 768px phone
+  layout came from the Large text size's zoom (1.125), not a scrollbar. Both are from the R7 builder's amend lines
+  (#256); Axis (lead), 2026-12-13.
+
 ## 2026-12-13: A compact sidebar on tablets (R9, DESIGN.md)
 - **What changes:** from 768 to 1023px wide (an iPad in portrait, or a narrow window) the 232px sidebar becomes a
   compact rail of about 88px: each link's coloured icon tile with its label under it, counts on the tile, Alerts and
