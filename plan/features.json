@@ -2581,6 +2581,35 @@
         "Javaris approved via OSA (2026-12-13), offered in Zero's review of #239: since #238 took out #237's check, a Start link pasted into Settings or a session's link would be emailed to families. A Start link carries zak, her own Zoom sign-in, so whoever opens it starts the meeting as her.",
         "No screen change: Settings shows the saved (Join) link. A Start link usually has no passcode, so a meeting that needs one may ask the family for it. The cure is the invitation's Join link, which keeps its pwd; a wording change to Settings' hint would be a screen ticket."
       ]
+    },
+    {
+      "id": "R9",
+      "title": "Polish: a compact sidebar on tablets (768–1023px): icon tiles with labels under them, about 88px wide",
+      "spec": "tests/e2e/r9-tablet-rail.spec.ts (new)",
+      "deps": [
+        "R7"
+      ],
+      "touches": [
+        "src/ui/components/shell/Rail.jsx",
+        "src/ui/components/shell/AppShell.jsx",
+        "src/app/kids.css",
+        "tests/e2e/r9-tablet-rail.spec.ts",
+        "plan/reports/R9.md"
+      ],
+      "checks": [
+        "In tablet mode (useShell().mode === 'tablet', 768–1023px), the Rail is about 88px wide (w-[5.5rem], so it grows with the text size the way the 232px sidebar does). Desktop (1024px and up) is exactly today's sidebar, and phones keep the bottom nav (docs/DESIGN.md → Kids look → Compact rail).",
+        "Compact links: the coloured kid-tile centred, with the link's own label (the same words as today, from src/ui/config/nav.js) under it at text-caption, on one line and inside the rail. The gold count sits on the tile's top-right corner and stays inside the link. The selected link is the same white pill, and each link is at least 44px tall and as wide as the rail's inside.",
+        "Compact top and footer: the logo is the 56px disc with the name hidden (the link keeps aria-label 'Mentoring Minds home'). Settings (Vienne) is a compact link like the others. Alerts is its tile alone with the count on the corner, and its name 'Alerts' kept as sr-only text. Account is its avatar alone, and 'Account: <name>' and the role kept as sr-only text. Brainy's peek is hidden. The Alerts and Account popovers still open to the right of the rail.",
+        "kids.css: the compact rules hang off one class or data attribute on the rail (for example .kid-rail[data-compact]); the full sidebar's rules don't change. The link's sideways hover nudge (translateX) doesn't apply in the compact rail.",
+        "Look only (AGENTS.md rule 10): every link, button and label keeps its accessible name, so the tests that find them by name still do. tests/e2e/p1-app-shell, kids-look, p2a-screens, s37-name, r4-spacing, r7-touch and tests/holdout/P1 pass unchanged.",
+        "Tests: tests/e2e/r9-tablet-rail.spec.ts, on a production build, with the test fixture. At 820×1180 and 768×1024 as vienne (Today), ana (Home) and a child's own sign-in (made with db, Home): the 'Main navigation' panel is 80–100px wide; every link in it is found by its name (as today) and its label is visible inside the panel; the page's main column is at least the viewport width minus 120px; Alerts opens Notifications and Account opens the account panel. At 1180×820 and 1280×800 the panel is 232px (±2) with the name under the logo. With textSize XLARGE (set with db) at 820×1180 no link label overflows the panel. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 768×1024, 820×1180, 1024×768 and 1180×820 as Vienne, a parent and a child, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved it on 2026-12-13 (via OSA), from plan/reports/P-ui.md (Decision for Javaris). Screenshots of today's tablet layout: ~/.avel/assets/ui-audit-2026-12-13/768-*.png.",
+        "AppShell already passes the mode down (LayoutProvider), and useShell() returns it as mode: the Rail reads it, with no new breakpoint. After R7, 768px is always tablet for every role.",
+        "Keep the labels visible, not only as tooltips: tablets have no hover, and the label under each tile is what makes the rail easy to read."
+      ]
     }
   ]
 }

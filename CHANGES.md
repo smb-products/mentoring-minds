@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: A compact sidebar on tablets (R9, DESIGN.md)
+- **What changes:** from 768 to 1023px wide (an iPad in portrait, or a narrow window) the 232px sidebar becomes a
+  compact rail of about 88px: each link's coloured icon tile with its label under it, counts on the tile, Alerts and
+  Account as icons. From 1024px nothing changes. docs/DESIGN.md → Kids look gains the "Compact rail" line, and R9
+  builds it after R7.
+- **Tests edited:** none. Every sidebar test runs at 1024px or wider, and R7's check that 768px shows the sidebar
+  still holds (the rail is the same "Main navigation" panel).
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from P-ui's tablet finding: at 768–834px the full
+  sidebar leaves the page about 500–560px, less than a large phone.
+
 ## 2026-12-13: A Zoom Start link is saved and sent as its Join link (S50)
 - **What changes:** a Zoom Start link (…/s/<id>, or the web client's …/wc/<id>/start) pasted into Settings or a
   session's own link is saved as its Join link (…/j/<id>), and Zoom's zak parameter is dropped. Links saved before this
