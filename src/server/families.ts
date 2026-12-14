@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { signIn } from '@/lib/auth';
-import { MAX_PASSWORD } from '@/lib/auth-rules';
+import { MAX_EMAIL, MAX_PASSWORD } from '@/lib/auth-rules';
 import { db, type Tx } from '@/lib/db';
 import { dropUnusedFiles, fileIdsOf } from '@/lib/files';
 import { removeObject } from '@/lib/storage';
@@ -123,12 +123,41 @@ export const getFamily = query(async (input: { parentId: string }) => {
 
 const parentRow = async (parentId: string) => found(await db.user.findFirst({ where: { id: parentId, role: 'PARENT' } }), 'Parent');
 
-export const updateParent = action(async (input: { parentId: string; name?: string; phone?: string | null }) => {
+const EMAIL_TAKEN = 'Another account already uses that email.';
+const parentEmail = z
+  .string('Check the email address')
+  .trim()
+  .toLowerCase() // sign-in looks emails up lowercased (findLogin)
+  .max(MAX_EMAIL, `Keep the email address under ${MAX_EMAIL} characters`)
+  .pipe(z.email('Check the email address'));
+
+/**
+ * Vienne edits a parent's name, phone or email (S41). A new email is unproven, so it isn't verified, and the
+ * parent's Google sign-ins go with the old address: whoever owns the new one can link Google to it later
+ * (secureLinkedAccount). The password and open sessions stay.
+ */
+export const updateParent = action(async (input: { parentId: string; name?: string; email?: string; phone?: string | null }) => {
   await requireAdmin();
-  const v = parse(z.object({ parentId: id, name: text(80).min(1, 'Enter a name').optional(), phone: optText(30).optional() }), input);
-  await parentRow(v.parentId);
-  const p = await db.user.update({ where: { id: v.parentId }, data: { ...(v.name && { name: v.name }), ...(v.phone !== undefined && { phone: v.phone }) } });
-  return userSummary(p);
+  const v = parse(z.object({ parentId: id, name: text(80).min(1, 'Enter a name').optional(), email: parentEmail.optional(), phone: optText(30).optional() }), input);
+  const parent = await parentRow(v.parentId);
+  const data = { ...(v.name && { name: v.name }), ...(v.phone !== undefined && { phone: v.phone }) };
+  const email = v.email !== undefined && v.email !== parent.email?.toLowerCase() ? v.email : undefined;
+  if (!email) return userSummary(await db.user.update({ where: { id: v.parentId }, data }));
+  if (await db.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, id: { not: v.parentId } }, select: { id: true } })) {
+    throw new ApiError('CONFLICT', EMAIL_TAKEN);
+  }
+  try {
+    const p = await db.$transaction(async (tx) => {
+      const updated = await tx.user.update({ where: { id: v.parentId }, data: { ...data, email, emailVerified: null } });
+      await tx.account.deleteMany({ where: { userId: v.parentId } });
+      return updated;
+    });
+    return userSummary(p);
+  } catch (e) {
+    // Two saves at once giving the same new email: the unique index keeps one, the other is told why.
+    if ((e as { code?: string } | null)?.code === 'P2002') throw new ApiError('CONFLICT', EMAIL_TAKEN);
+    throw e;
+  }
 });
 
 export const setParentStatus = action(async (input: { parentId: string; status: 'ACTIVE' | 'PAUSED' | 'PREVIEW' }) => {
