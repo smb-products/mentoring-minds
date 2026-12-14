@@ -3,12 +3,13 @@
 import { useActionState, useId, useState, useTransition } from 'react';
 import { signOutNow } from '@/app/(auth)/sign-in/actions';
 import { AuthHeading } from '@/components/auth/AuthScreen';
+import { authField } from '@/components/auth/field';
 import { joinWithLink } from '@/server/invites';
 import { createAccountFromLink, googleFromLink, signInFromLink } from './actions';
 
-const input = 'h-12 w-full rounded-[12px] border border-input/70 bg-card px-3.5 text-field text-foreground';
+const input = authField;
 const label = 'block text-body font-medium text-foreground';
-const button = 'flex h-12 w-full items-center justify-center rounded-[12px] text-body font-semibold';
+const button = 'flex h-12 w-full items-center justify-center rounded-md text-body font-semibold';
 const link = 'font-semibold text-brand underline-offset-4 hover:underline';
 
 /**

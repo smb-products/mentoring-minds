@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { fieldBox } from '@/components/auth/field';
 import { changePassword } from '@/server/families';
 
 /**
@@ -14,7 +15,8 @@ export function ChangePasswordForm({ forced = false }: { forced?: boolean }) {
   const [newPassword, setNew] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const input = 'h-11 w-full rounded-md border border-input/70 bg-card px-3 text-field';
+  // The family field recipe (R6), at its own 44px height (it sits in Settings as well as the first sign-in).
+  const input = 'h-11 text-field ' + fieldBox;
   return (
     <form
       className={forced ? undefined : 'space-y-2'}

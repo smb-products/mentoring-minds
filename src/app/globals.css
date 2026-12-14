@@ -36,6 +36,8 @@
   --muted: var(--mm-neutral-200);
   --muted-foreground: var(--mm-neutral-700);
   --subtle-foreground: var(--mm-neutral-600);
+  /* A field's placeholder (R6, P-ui D1): 4.8:1 on white, lighter than typed text so it doesn't read as filled in. */
+  --placeholder: var(--mm-neutral-500);
   --border: var(--mm-neutral-200);
   --input: var(--mm-neutral-500);
   --primary: var(--mm-brand-600);
@@ -126,6 +128,7 @@
   --muted: var(--mm-neutral-700);
   --muted-foreground: var(--mm-neutral-200);
   --subtle-foreground: var(--mm-neutral-300);
+  --placeholder: var(--mm-neutral-400);
   --border: var(--mm-neutral-700);
   --input: var(--mm-neutral-400);
   --primary: var(--mm-brand-600);
@@ -280,6 +283,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-subtle-foreground: var(--subtle-foreground);
+  --color-placeholder: var(--placeholder);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-primary: var(--primary);
@@ -430,8 +434,29 @@
   .text-page, .text-figure, .text-display, .text-headline, .text-price { font-family: var(--font-serif); }
   .font-serif, .text-page, .text-figure, .text-display, .text-headline, .text-price { font-synthesis: none; text-transform: uppercase; }
   :focus { outline: none; }
-  /* Focus ring: 2px ring + 2px offset in the surface colour, visible on every surface */
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 10px; }
+  /* Focus ring: 2px ring + 2px offset in the surface colour, visible on every surface. The outline follows the
+     element's own corners, so a focused card or avatar keeps its shape (R6, P-ui D3); fields draw their own ring. */
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  /* One press on touch: no grey tap flash on top of the control's own (P-ui T2). */
+  a, button, [role='button'], label, summary { -webkit-tap-highlight-color: transparent; }
+  /* Autofill keeps the field's own fill and text, light and dark (P-ui D5). */
+  input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+  }
+  /* Number fields: no spinner arrows (P-ui T5). */
+  input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+  /* Date and time fields keep the native picker; its icon is quieter and shows it can be clicked (P-ui D6). */
+  ::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
+  ::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+  /* The app's scroll areas (the page body, drawers, the alerts list, the answer sheet): a thin scrollbar in the
+     text colour, dark in dark mode (P-ui D10). The sidebar's scrollbar-none utility still wins. */
+  .app-root :where(.overflow-y-auto, .overflow-auto), .kid-drawer-body {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 22%, transparent) transparent;
+  }
   ::selection { background: var(--brand-soft); color: var(--brand-soft-foreground); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 }

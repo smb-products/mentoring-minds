@@ -83,7 +83,7 @@ export default function ResourcePage({ params }) {
                 <Segmented label="Type" value={form.kind} onChange={(kind) => set({ kind })} className="w-full" options={Object.entries(KIND_META).map(([value, m]) => ({ value, label: m.label.replace('Lesson note', 'Note') }))} />
               </Field>
               <Field label="Title">{(id) => <Input id={id} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Fraction strips worksheet" />}</Field>
-              <Field label="Short description">{(id) => <Input id={id} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="What it’s for, in a sentence" />}</Field>
+              <Field label="Short description">{(id) => <Textarea id={id} rows={2} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="What it’s for, in a sentence" />}</Field>
 
               {needsFile && (
                 <Field label="File" hint="PDF, PNG, JPG or WebP, up to 25 MB.">
