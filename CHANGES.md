@@ -3,10 +3,12 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
-## 2026-12-13: R7's amends: 44px is h-[44px], and the layout measures on-screen width
+## 2026-12-13: R7's and R4's amends: 44px is h-[44px], the layout measures on-screen width, R4's 664 case
 - **What changes:** R7 check 2 (and R6 check 1 for Chip and Segmented) say `pointer-coarse:h-[44px]` (IconButton
   `size-[44px]`), not `h-11`. R7 check 4 says useLayoutMode measures the border box times the CSS zoom. P-ui's report
   (T3, T7) is corrected to match.
+- **R4 (amend on #252):** check 6's 390×664 case is covered by Rigg's holdout (plan/holdouts/R4.spec.ts), not by
+  the merged, locked r4-spacing spec, which stays at 390×844.
 - **Tests edited:** none merged.
 - **Why, and who approved:** the root font is 15px, so `h-11` is 41.25px, under the 44px target. T7's 768px phone
   layout came from the Large text size's zoom (1.125), not a scrollbar. Both are from the R7 builder's amend lines
