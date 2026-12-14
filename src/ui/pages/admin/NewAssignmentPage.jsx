@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookX } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
+import { PhotoPicker } from '../../components/learning/PhotoPicker';
 import { Button } from '../../components/ui/Button';
 import { Empty, PageHeader, Section } from '../../components/ui/Display';
 import { CheckRow, Field, Input, Segmented, Select, Textarea } from '../../components/ui/Form';
@@ -10,9 +11,15 @@ import { useResultToast } from '../../components/ui/Toast';
 import { fullName, gradeLabel } from '../../lib/format';
 import { useRouter } from '../../lib/router';
 
+/** Pages in one photo assignment (MAX_ASSIGNMENT_PAGES in src/lib/photo-work.ts, which is server-only). */
+const MAX_PAGES = 10;
+/** Library resources a family can print and hand in: a worksheet or an image with a file. */
+const handInable = (r) => !!r?.file && (r.kind === 'WORKSHEET' || r.kind === 'IMAGE');
+
 /**
- * /admin/assignments/new — book homework ("Test 2, #1–20") or a practice link.
- * Writes: assignments.createBookAssignment / assignments.createPracticeAssignment.
+ * /admin/assignments/new — book homework ("Test 2, #1–20"), a practice link or library resource
+ * (which can need a hand-in), or pages photographed on the spot (S46).
+ * Writes: assignments.createBookAssignment / createPracticeAssignment / createPhotoAssignment.
  */
 export default function NewAssignmentPage() {
   const { navigate } = useRouter();
@@ -20,7 +27,8 @@ export default function NewAssignmentPage() {
   const { data: books = [] } = useQuery(() => api.books.listBooks(), []);
   const { data: families = [] } = useQuery(() => api.families.listFamilies({ status: 'ACTIVE' }), []);
   const { data: resources = [] } = useQuery(() => api.content.listResources({ status: 'PUBLISHED' }), []);
-  const [form, setForm] = useState({ kind: 'BOOK', grade: 5, test: 'T1', from: 1, to: 20, dueAt: '', title: '', instructions: '', resourceId: '', url: '', studentIds: [] });
+  const [form, setForm] = useState({ kind: 'BOOK', grade: 5, test: 'T1', from: 1, to: 20, dueAt: '', title: '', instructions: '', resourceId: '', url: '', needsHandIn: false, studentIds: [] });
+  const [pages, setPages] = useState({ ids: [], uploading: 0, failed: 0 });
   const set = (p) => setForm((f) => ({ ...f, ...p }));
   const book = books.find((b) => b.grade === Number(form.grade));
   const test = book?.tests.find((t) => t.key === form.test);
@@ -38,12 +46,20 @@ export default function NewAssignmentPage() {
   const toggle = (id, on) => set({ studentIds: on ? [...form.studentIds, id] : form.studentIds.filter((x) => x !== id) });
   const due = form.dueAt ? new Date(`${form.dueAt}T20:00`).toISOString() : null;
 
-  const [create, saving] = useAction(form.kind === 'BOOK' ? api.assignments.createBookAssignment : api.assignments.createPracticeAssignment);
+  const resource = resources.find((r) => r.id === form.resourceId);
+  const canHandIn = !form.url.trim() && handInable(resource);
+  const photoReady = form.title.trim() && pages.ids.length > 0 && !pages.uploading && !pages.failed;
+
+  const [create, saving] = useAction(
+    form.kind === 'BOOK' ? api.assignments.createBookAssignment : form.kind === 'PHOTO' ? api.assignments.createPhotoAssignment : api.assignments.createPracticeAssignment,
+  );
   const submit = async () => {
     const input =
       form.kind === 'BOOK'
         ? { bookId: book.id, test: form.test, from: Number(form.from), to: Number(form.to), dueAt: due, instructions: form.instructions, studentIds: form.studentIds }
-        : { title: form.title, instructions: form.instructions, ...(form.url.trim() ? { url: form.url.trim() } : { resourceId: form.resourceId }), dueAt: due, studentIds: form.studentIds };
+        : form.kind === 'PHOTO'
+          ? { title: form.title, instructions: form.instructions, pages: pages.ids, dueAt: due, studentIds: form.studentIds }
+          : { title: form.title, instructions: form.instructions, ...(form.url.trim() ? { url: form.url.trim() } : { resourceId: form.resourceId }), ...(canHandIn && form.needsHandIn && { needsHandIn: true }), dueAt: due, studentIds: form.studentIds };
     const data = show(await create(input), 'Assignment sent', `${form.studentIds.length} student${form.studentIds.length > 1 ? 's' : ''} can start now.`);
     if (data) navigate(`/admin/assignments/${data.id}`);
   };
@@ -55,17 +71,17 @@ export default function NewAssignmentPage() {
         title="New assignment"
         subtitle="Each student you choose gets it on their to-do list."
         actions={
-          <Button variant="primary" disabled={saving || !form.studentIds.length || (form.kind === 'BOOK' && !ready)} onClick={submit}>
+          <Button variant="primary" disabled={saving || !form.studentIds.length || (form.kind === 'BOOK' && !ready) || (form.kind === 'PHOTO' && !photoReady)} onClick={submit}>
             Assign to {form.studentIds.length || ''} student{form.studentIds.length === 1 ? '' : 's'}
           </Button>
         }
       />
 
-      <div className="grid items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Section title="What to do">
           <div className="space-y-5 p-4 @3xl/page:p-5">
             <Field label="From">
-              <Segmented label="Assignment type" value={form.kind} onChange={(kind) => set({ kind, studentIds: [] })} className="w-full" options={[{ value: 'BOOK', label: 'The book' }, { value: 'PRACTICE', label: 'A link or resource' }]} />
+              <Segmented label="Assignment type" value={form.kind} onChange={(kind) => set({ kind, studentIds: [] })} className="w-full @max-md/page:[&>button]:px-2! @max-md/page:[&>button]:text-small!" options={[{ value: 'BOOK', label: 'The book' }, { value: 'PRACTICE', label: 'A link or resource' }, { value: 'PHOTO', label: 'From a photo' }]} />
             </Field>
 
             {form.kind === 'BOOK' ? (
@@ -102,23 +118,38 @@ export default function NewAssignmentPage() {
                   </div>
                 )}
               </>
+            ) : form.kind === 'PHOTO' ? (
+              <>
+                <Field label="Title">{(id) => <Input id={id} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Fractions worksheet, pages 1–2" />}</Field>
+                <Field label="Pages">
+                  <PhotoPicker label="Page" max={MAX_PAGES} disabled={saving} onChange={(ids, state) => setPages({ ids, ...state })} />
+                </Field>
+              </>
             ) : (
               <>
                 <Field label="Title">{(id) => <Input id={id} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Try the official FAST sample questions" />}</Field>
                 <Field label="Link (optional)" hint="Paste a website or video link. The students open it from their homework.">
-                  {(id) => <Input id={id} type="url" inputMode="url" value={form.url} onChange={(e) => set({ url: e.target.value, ...(e.target.value && { resourceId: '' }) })} placeholder="https://" />}
+                  {(id) => <Input id={id} type="url" inputMode="url" value={form.url} onChange={(e) => set({ url: e.target.value, needsHandIn: false, ...(e.target.value && { resourceId: '' }) })} placeholder="https://" />}
                 </Field>
                 <Field label="Or from your library">
                   {(id) => (
-                    <Select id={id} value={form.resourceId} disabled={!!form.url.trim()} onChange={(e) => set({ resourceId: e.target.value })}>
+                    <Select id={id} value={form.resourceId} disabled={!!form.url.trim()} onChange={(e) => set({ resourceId: e.target.value, needsHandIn: false })}>
                       <option value="">None</option>
                       {resources.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
                     </Select>
                   )}
                 </Field>
+                {canHandIn && (
+                  <div className="-mx-4 -my-2.5">
+                    <CheckRow checked={form.needsHandIn} onChange={(on) => set({ needsHandIn: on })}>
+                      Needs hand-in
+                      <span className="block text-small text-muted-foreground">The family hands in photos or a file of the finished pages, and you check them.</span>
+                    </CheckRow>
+                  </div>
+                )}
               </>
             )}
-            <Field label="Note for the family (optional)">{(id) => <Textarea id={id} rows={2} value={form.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder={form.kind === 'BOOK' ? 'Do these in your book, then fill in your answers here.' : 'Open the link, do the work, then tap Mark done.'} />}</Field>
+            <Field label="Note for the family (optional)">{(id) => <Textarea id={id} rows={2} value={form.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder={form.kind === 'BOOK' ? 'Do these in your book, then fill in your answers here.' : form.kind === 'PHOTO' ? 'Do these pages on paper, then hand in a photo of your work.' : 'Open the link, do the work, then tap Mark done.'} />}</Field>
             <Field label="Due">{(id) => <Input id={id} type="date" value={form.dueAt} onChange={(e) => set({ dueAt: e.target.value })} />}</Field>
           </div>
         </Section>
