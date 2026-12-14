@@ -3,6 +3,16 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-14: OSA's cases from R6's screenshots: Settings' dates fit a phone (R8), Messages on a tablet (R10); R6's checkbox amend
+- **What changes:** R8 round 2 also keeps Settings' FAST testing dates whole on a 390 phone at every text size (the
+  window's name goes above its two dates). New R10, after R9: on a tablet, Messages' list column is narrower below
+  @4xl/page, so the open thread is at least 22rem wide. R6 check 4: Add session's checkbox keeps its native input
+  transparent over the custom box, not sr-only.
+- **Tests edited:** none merged.
+- **Why, and who approved:** OSA's R6 review: dates cropped to '08/13/2' at Large text, and an open thread about 170px
+  wide at 820. R6's amend: an sr-only input can't be hit, and the locked places.spec unchecks it by role. Axis (lead),
+  2026-12-14.
+
 ## 2026-12-14: R8's amend, and its round 2 (Settings' time selects never cut a time)
 - **What changes:** R8 check 2: Schedule's day strip goes seven across from @md/page, not @3xl/page, and the tests
   check measures it at 820×1180, not 1280. R8 check 4 (reopened): on a 390 phone the hours row has no max-width cap,
