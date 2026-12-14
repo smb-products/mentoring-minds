@@ -12,6 +12,9 @@ FEATURES = {"features": [
 ]}
 FAKE_CLAUDE = """#!/usr/bin/env bash
 [ -n "$CLAUDE_ENV_LOG" ] && env > "$CLAUDE_ENV_LOG"
+if [ -n "$STRAY" ]; then  # a server left running in the worktree, outside this run's tree and group
+  setsid sleep 300 </dev/null >/dev/null 2>&1 & echo $! > "$STRAY"
+fi
 if [ -n "$HANG_ONCE" ] && [[ " $* " != *" --resume "* ]]; then
   echo '{"type":"system","subtype":"init","session_id":"s-hung"}'
   sleep 300 & echo $! > "$HANG_ONCE"; wait; exit 1
@@ -845,6 +848,16 @@ class Kit(unittest.TestCase):
         st = json.loads(run(["cat", ".git/avel/state.json"], self.repo).stdout)["features"]["A"]
         self.assertEqual(st["status"], "review")
         self.assertFalse(Path(f"/proc/{pidfile.read_text().strip()}").exists())  # the child died too
+
+    def test_finished_run_leaves_nothing_running_in_its_worktree(self):
+        pidfile = self.tmp / "stray.pid"
+        r = self.kit("lane.py", "--agent", "soap", "--once", env={"STRAY": str(pidfile)})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        pid = pidfile.read_text().strip()
+        self.assertIn("left running in", r.stdout)
+        self.assertFalse(Path(f"/proc/{pid}").exists())  # the detached server is gone
+        st = json.loads(run(["cat", ".git/avel/state.json"], self.repo).stdout)["features"]["A"]
+        self.assertEqual(st["status"], "review")  # and the run still counts as done
 
 
 if __name__ == "__main__":

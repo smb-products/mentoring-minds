@@ -208,6 +208,41 @@ def kill_tree(p):
         time.sleep(1)
 
 
+def strays(wt):
+    """Processes still running inside worktree wt (their cwd is wt or below it), other than this one.
+    A background server a run started (npx next start for the e2e specs) can outlive the run: its
+    shell exits and it is reparented to init, outside the run's tree and process group, still holding
+    the lane's port (S48, 2026-12-14: R6's next-server kept E2E_PORT and S48's specs couldn't start)."""
+    wt, me, out = Path(wt).resolve(), os.getpid(), []
+    for d in Path("/proc").glob("[0-9]*"):
+        try:
+            where = Path(os.readlink(d / "cwd"))
+        except OSError:
+            continue
+        if int(d.name) != me and (where == wt or wt in where.parents):
+            out.append(int(d.name))
+    return out
+
+
+def sweep(agent, wt):
+    """Stop whatever a finished run left running in its worktree. Lanes only work in .wt/, so this
+    never reaches a seat in the main checkout."""
+    pids = strays(wt)
+    if not pids:
+        return
+    log(agent, f"stopping {len(pids)} process(es) left running in {Path(wt).name}")
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for pid in pids:
+            try:
+                os.kill(pid, sig)
+            except (ProcessLookupError, PermissionError):
+                pass
+        time.sleep(2)
+        pids = strays(wt)
+        if not pids:
+            return
+
+
 def run_claude(agent, role, prompt, cwd, extra_env, session, silent):
     cmd = ["claude", "-p", prompt, "--agent", "builder" if role == "build" else "checker",
            "--append-system-prompt", f"Your name is {agent.capitalize()}.",
@@ -252,6 +287,8 @@ def run_claude(agent, role, prompt, cwd, extra_env, session, silent):
             kill_tree(p)
             break
     reader.join(timeout=5)
+    if ".wt" in Path(cwd).resolve().parts:
+        sweep(agent, cwd)
     res = seen["result"] or {"is_error": True, "subtype": "watchdog" if hung else f"exit {p.returncode}",
                              "result": seen["tail"]}
     res.setdefault("session_id", seen["sid"])
