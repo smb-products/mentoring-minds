@@ -10,6 +10,15 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   Every other link is still saved as she pastes it (#238).
 - **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from Zero's review of #239: a Start link carries her own
   Zoom sign-in, so a family who opened it would start the meeting as her.
+## 2026-12-13: Upload design for S46 and S47; R4 fits a real iPhone's height
+- **What changes:** S46's PhotoPicker and S47's hand-in get their design in their checks: two large camera and library
+  buttons (library only on a desktop, which also takes dropped files), page-shaped tiles in order with Remove and
+  "Move earlier/later", a running "Uploading 2 of 3…" count, a failed tile with "Try again", and a calm "Handed in"
+  state with no motion. R4 (reopened) adds a check that Vienne's phone thread fits 390×664 at every text size, and
+  its spec also checks 390×664.
+- **Tests edited:** none merged. R4's holdout (plan/holdouts/R4.spec.ts, #246) is the new case.
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA): the upload screens "should look and feel great on a phone
+  and tablet". R4: Rigg's holdout found the reply box behind the nav at XLARGE on a 390×664 screen.
 
 ## 2026-12-12: Homework from a photo, and worksheet hand-in (S45–S49, new feature)
 - **What changes:** a third kind of assignment, PHOTO. On New assignment, "From a photo": Vienne takes or chooses
