@@ -5,13 +5,14 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from './db';
-import { findLogin, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
+import { findLogin, googleMaySignIn, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
 
 /**
  * One sign-in screen: Google, or email + password. New accounts start as PREVIEW (locked) until
  * they add their children (families.addMyChildren, S36) or enter Vienne's invite code. J2 makes
  * new accounts ACTIVE at sign-up.
- * A child's own login (role STUDENT) is made by Vienne, with a username and no email (src/server/accounts.ts).
+ * A child's own login (role STUDENT) is made by Vienne, with a username (src/server/accounts.ts). It holds an email
+ * only when she adds one for their video-call invites (accounts.setStudentEmail), and Google never signs in to it (S44).
  */
 // Any length is checked (and counted toward the lockout); the 8-character minimum applies when a password is set.
 /** What someone types to sign in: an email or a username (findLogin). */
@@ -73,9 +74,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async signIn({ account, profile }) {
+      if (account?.provider !== 'google') return true;
       // Only Google addresses Google has verified.
-      if (account?.provider === 'google') return profile?.email_verified === true;
-      return true;
+      if (profile?.email_verified !== true) return false;
+      // Never a child's own sign-in (S44): they use their username and password. Back to sign-in with
+      // OAuthAccountNotLinked, whose message says to use the password instead.
+      return (await googleMaySignIn(profile.email, account.providerAccountId)) || '/sign-in?error=OAuthAccountNotLinked';
     },
     // Read fresh on every request: pausing an account or redeeming a code takes effect right away,
     // and a password change or reset signs out every session issued before it (auth-rules.ts).

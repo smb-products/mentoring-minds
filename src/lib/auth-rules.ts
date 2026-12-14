@@ -7,6 +7,24 @@ export function findLogin(typed: string) {
   return db.user.findUnique({ where: v.includes('@') ? { email: v } : { username: v } });
 }
 
+/**
+ * Google never signs in to a child's own sign-in (S44). Google links to an existing account by email, and a child's
+ * account can hold an email for their video-call invites (accounts.setStudentEmail). A mistyped or shared address
+ * would let that Google account into the child's sign-in and remove the password Mrs. Elliott made. A child signs
+ * in with their username (or that email) and password. Checks both a Google login already linked to the account
+ * and the account this email would link to.
+ */
+export async function googleMaySignIn(email: string | null | undefined, providerAccountId: string) {
+  const linked = await db.account.findUnique({
+    where: { provider_providerAccountId: { provider: 'google', providerAccountId } },
+    select: { user: { select: { role: true } } },
+  });
+  if (linked) return linked.user.role !== 'STUDENT';
+  if (!email) return true;
+  const owner = await db.user.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } }, select: { role: true } });
+  return owner?.role !== 'STUDENT';
+}
+
 /** The longest password anyone can set or sign in with: sign-up, sign-in and changePassword all use it. */
 export const MAX_PASSWORD = 200;
 
