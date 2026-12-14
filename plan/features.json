@@ -2129,7 +2129,9 @@
       "id": "S41",
       "title": "Vienne can change a parent's email (families.updateParent takes email)",
       "spec": "tests/integration/s41-parent-email.test.ts (new)",
-      "deps": [],
+      "deps": [
+        "S44"
+      ],
       "held": "zero",
       "touches": [
         "src/server/families.ts",
@@ -2143,14 +2145,16 @@
         "When the email really changes, one transaction sets it, sets emailVerified to null (Vienne typed it; nobody proved it) and removes the parent's Google sign-ins (their Account rows), so the old address's Google account can't sign in to this family again. The password and open sessions stay (sessionVersion unchanged): the new email with the same password signs in, and the old email gets the usual wrong-email-or-password refusal. Afterwards, a first Google sign-in on the new address (secureLinkedAccount, src/lib/auth-rules.ts) marks it verified, removes the password and signs out older sessions, as for any unverified address. The test calls secureLinkedAccount to show it.",
         "refreshToken (src/lib/auth-rules.ts) also selects email and puts it on the token, so an open session's account menu (AccountMenu.jsx reads user.email) shows the new address on its next request. The test calls refreshToken to show it.",
         "Guards as today: requireAdmin first. A parent (on their own id too) is FORBIDDEN, signed out is UNAUTHENTICATED, Vienne's own id or a missing id is NOT_FOUND. The answer never holds passwordHash, emailVerified or Account data. p-sec, permissions, leaks and the contract test stay green, with no schema change.",
-        "Tests: tests/integration/s41-parent-email.test.ts, with as() against Postgres, covers each check above, including refreshToken, secureLinkedAccount, the race (Promise.all of two updateParent calls) and signing in with the new and old email (the credentials authorize path). Lanes can't write docs/: the report gives the docs/CONTRACT.md families line with updateParent({ parentId, name?, email?, phone? }), and a lead adds it to this PR before it queues."
+        "Reopened (Rigg's holdout plan/holdouts/S41.test.ts, 2026-12-13): an underscore in the new address is just a character. With another parent at s41xmom@example.com, changing a parent to s41_mom@example.com succeeds. The taken-email check matches only the same address in any case, through S44's sameText (src/lib/same-text.ts), which S44's reopen adds and wires into families.ts.",
+        "Tests: tests/integration/s41-parent-email.test.ts, with as() against Postgres, covers each check above, including refreshToken, secureLinkedAccount, the race (Promise.all of two updateParent calls) and signing in with the new and old email (the credentials authorize path). Lanes can't write docs/: the report gives the docs/CONTRACT.md families line with updateParent({ parentId, name?, email?, phone? }), and a lead adds it to this PR before it queues. It adds the underscore case (and a `%` one) against Postgres. plan/holdouts/S41.test.ts passes."
       ],
       "hints": [
         "Javaris approved (2026-12-06, via OSA): Vienne can override any family or student info. Today updateParent takes only name and phone (src/server/families.ts). Everything a child has that she needs is already in updateStudent and books.setHasBook. S42 builds the screen on this.",
         "Held for Zero. Zero's review of #220 (2026-12-06) set check 3's follow-on and the refreshToken check.",
         "Vienne should double-check the address before saving: whoever owns it can sign in to the family with Google.",
         "A parent who only used Google and whose email Vienne changes keeps their open session. After that they sign in with Google on the new address (linked by email, as for Vienne), or Vienne resets their password.",
-        "Demo addresses only in tests (example.com). No real email anywhere."
+        "Demo addresses only in tests (example.com). No real email anywhere.",
+        "S44's reopen (a dependency) makes the code change in families.ts. This round checks it end to end and adds the test cases; if S44's change already passes everything, the report says so."
       ]
     },
     {
@@ -2427,20 +2431,26 @@
       "held": "axis",
       "status": "review",
       "touches": [
-        "src/lib/auth.ts",
+        "plan/reports/S44.md",
         "src/lib/auth-rules.ts",
+        "src/lib/auth.ts",
+        "src/lib/same-text.ts",
+        "src/server/families.ts",
+        "src/server/scheduling.ts",
         "tests/integration/s44-child-google.test.ts",
-        "plan/reports/S44.md"
+        "tests/integration/same-text.test.ts"
       ],
       "checks": [
         "googleMaySignIn(email, providerAccountId) in src/lib/auth-rules.ts returns false when a Google login with that providerAccountId is already linked to a STUDENT account, whatever email Google sends now, and true when it is linked to a parent or Vienne. With no linked login, it returns false when the email (trimmed, any case) belongs to a STUDENT account, and true for a parent's, Vienne's, an unknown address or none.",
         "The signIn callback in src/lib/auth.ts keeps refusing a Google address Google hasn't verified (false, so ?error=AccessDenied as today). For a child's account it returns '/sign-in?error=OAuthAccountNotLinked', whose existing message says to use the password. Password sign-in (by username, or by the child's email when it has one) is unchanged, and so is every other provider path.",
         "The header comment in src/lib/auth.ts no longer says a child's sign-in has no email: it says the email is only for video-call invites (accounts.setStudentEmail) and that Google never signs in to it.",
-        "Tests: tests/integration/s44-child-google.test.ts covers each case in check 1 against Postgres (the child's email set directly on the user row, a linked Account row for the child and for a parent). npm run typecheck and npm test are green."
+        "Reopened (Rigg's holdout plan/holdouts/S44.test.ts, 2026-12-13, urgent): an address is matched exactly, ignoring only case. `_` and `%` are ordinary characters, so a child's address with `_` is refused even when a parent's address differs from it only there, and a parent's address with `_` gets in even when a child's address differs from it only there. One helper does every case-insensitive text match: src/lib/same-text.ts (import 'server-only') exports sameText(value), a where-filter that matches the value exactly apart from case. googleMaySignIn (auth-rules.ts), updateParent's taken-email check (families.ts) and addLocation's same-name check (scheduling.ts) use it, and no `mode: 'insensitive'` with `equals` is left in src.",
+        "Tests: tests/integration/s44-child-google.test.ts covers each case in check 1 against Postgres (the child's email set directly on the user row, a linked Account row for the child and for a parent). npm run typecheck and npm test are green. tests/integration/same-text.test.ts: sameText matches 'A_B@Example.com' to 'a_b@example.com' and not to 'axb@example.com', and 'a%b' to 'a%b' and not to 'aXYZb'. It also checks the source: no file under src has `mode: 'insensitive'` beside `equals` (same-text.ts aside). s44-child-google.test.ts adds both underscore cases. plan/holdouts/S44.test.ts and S41.test.ts pass."
       ],
       "hints": [
         "Javaris approved via OSA (2026-12-12), from Zero's review of #235: #235 lets Mrs. Elliott add an email to a child's sign-in, and Google links accounts by email (allowDangerousEmailAccountLinking), which would also remove the child's password (secureLinkedAccount).",
-        "No screen or wording change: the refusal reuses OAuthAccountNotLinked's message in src/app/(auth)/sign-in/errors.ts."
+        "No screen or wording change: the refusal reuses OAuthAccountNotLinked's message in src/app/(auth)/sign-in/errors.ts.",
+        "Prisma's `equals` with `mode: 'insensitive'` becomes ILIKE on Postgres, so `_` matches any one character and `%` any run. Either escape `\\`, `%` and `_` before passing the value (ILIKE's escape character is a backslash), or compare `lower(email) = lower($1)` in a tagged $queryRaw. Rigg's holdout and the new test decide; run both."
       ]
     },
     {

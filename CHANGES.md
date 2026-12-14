@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: S44 and S41 reopened: an underscore in an email is just a character
+- **What changes:** S44 and S41 get the case from Rigg's holdouts (plan/holdouts/S44.test.ts, S41.test.ts):
+  addresses match exactly apart from case, and `_` and `%` are ordinary characters. S44's round adds one helper,
+  `sameText` (src/lib/same-text.ts), and uses it for every case-insensitive match (Google sign-in's child check, the
+  taken-email check, a location's same name). S41's round depends on it and adds its own cases.
+- **Tests edited:** none merged. The holdouts are the new cases.
+- **Why, and who approved:** Axis (lead), 2026-12-13, from Rigg's holdouts. The details are in the holdout files.
+
 ## 2026-12-09: K3, sign-up is closed
 - **What changes:** Mrs. Elliott makes every account (K2), so /sign-in only signs in. This replaces J2's open sign-up. Google
   signs in someone who has an account, and makes one only from her invite link (src/lib/google-gate.ts). Invite links and
