@@ -12,6 +12,8 @@ import { NotificationsPanel, useUnreadNotifications } from './NotificationsPanel
 import { useNavBadges, useShell } from './ShellContext';
 
 const ROW = 'kid-link flex w-full shrink-0 items-center gap-2.5 px-2 text-left text-body';
+/** Tablet (768–1023px): the tile centred, the label under it (docs/DESIGN.md → Kids look → Compact rail). */
+const COMPACT_ROW = 'kid-link flex w-full shrink-0 flex-col items-center justify-center gap-1 px-0.5 py-1.5 text-center text-caption';
 
 function Count({ n }) {
   if (!n) return null;
@@ -22,23 +24,23 @@ function Count({ n }) {
   );
 }
 
-function RailLink({ item, active, count }) {
+function RailLink({ item, active, count, compact }) {
   const Icon = item.icon;
   return (
     <Link
       href={item.href}
       aria-current={active ? 'page' : undefined}
       title={item.title}
-      className={cn(ROW, active ? 'font-semibold' : 'font-medium')}
+      className={cn(compact ? COMPACT_ROW : ROW, active ? 'font-semibold' : 'font-medium')}
     >
       <span className="kid-tile" style={{ '--tile': item.color }}><Icon size={18} strokeWidth={1.75} aria-hidden /></span>
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      <span className={compact ? 'max-w-full truncate leading-tight' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
       <Count n={count} />
     </Link>
   );
 }
 
-function RailButton({ icon: Icon, label, count, onClick, expanded, buttonRef }) {
+function RailButton({ icon: Icon, label, count, onClick, expanded, buttonRef, compact }) {
   return (
     <button
       ref={buttonRef}
@@ -46,10 +48,10 @@ function RailButton({ icon: Icon, label, count, onClick, expanded, buttonRef }) 
       onClick={onClick}
       aria-expanded={expanded}
       aria-haspopup="dialog"
-      className={cn(ROW, expanded ? 'font-semibold' : 'font-medium')}
+      className={cn(compact ? COMPACT_ROW : ROW, expanded ? 'font-semibold' : 'font-medium')}
     >
       <span className="kid-tile" style={{ '--tile': '#c2410c' }}><Icon size={18} strokeWidth={1.75} aria-hidden /></span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className={compact ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{label}</span>
       <Count n={count} />
     </button>
   );
@@ -84,9 +86,14 @@ function usePill(pathname) {
   return { navRef, pillRef };
 }
 
-/** The blue sidebar for tablet and desktop: the logo, the nav, then Settings, Alerts and the Account control. */
+/**
+ * The blue sidebar for tablet and desktop: the logo, the nav, then Settings, Alerts and the Account control.
+ * On a tablet it is the compact rail (about 88px): each tile with its label under it, and the names of Alerts and
+ * Account kept for screen readers (kids.css, .kid-rail[data-compact]).
+ */
 export function Rail() {
-  const { role, user } = useShell();
+  const { role, user, mode } = useShell();
+  const compact = mode === 'tablet';
   const pathname = usePathname();
   const badges = useNavBadges();
   const unreadAlerts = useUnreadNotifications();
@@ -98,7 +105,7 @@ export function Rail() {
   const { navRef, pillRef } = usePill(pathname);
 
   return (
-    <aside aria-label="Main navigation" className="kid-rail relative z-20 flex w-[232px] shrink-0 flex-col px-3 pb-3 pt-3">
+    <aside aria-label="Main navigation" className="kid-rail relative z-20 flex w-[232px] shrink-0 flex-col px-3 pb-3 pt-3" data-compact={compact ? '' : undefined}>
       <Link href={nav.home} aria-label="Mentoring Minds home" className="kid-home mb-3 shrink-0 self-center rounded-md px-2 text-center">
         <Badge land className="kid-disc" />
         <span className="block font-serif text-heading">
@@ -109,17 +116,17 @@ export function Rail() {
       <nav ref={navRef} className="scrollbar-none relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden pb-1">
         <span ref={pillRef} aria-hidden className="kid-pill" />
         {nav.items.map((item) => (
-          <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} count={item.badge ? badges[item.badge] : 0} />
+          <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} count={item.badge ? badges[item.badge] : 0} compact={compact} />
         ))}
       </nav>
 
       <div className="flex shrink-0 flex-col gap-1">
         {nav.footer.map((item) => (
-          <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} />
+          <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} compact={compact} />
         ))}
         {(
           <div className="relative">
-            <RailButton icon={Bell} label="Alerts" count={unreadAlerts} expanded={panel === 'alerts'} buttonRef={alertsRef} onClick={() => setPanel((p) => (p === 'alerts' ? null : 'alerts'))} />
+            <RailButton icon={Bell} label="Alerts" count={unreadAlerts} expanded={panel === 'alerts'} buttonRef={alertsRef} compact={compact} onClick={() => setPanel((p) => (p === 'alerts' ? null : 'alerts'))} />
             <Popover open={panel === 'alerts'} onClose={close} ignoreRef={alertsRef} className="bottom-0 left-full ml-3 w-[23rem]" label="Notifications">
               <NotificationsPanel onDone={close} />
             </Popover>
@@ -133,11 +140,11 @@ export function Rail() {
             onClick={() => setPanel((p) => (p === 'account' ? null : 'account'))}
             aria-expanded={panel === 'account'}
             aria-haspopup="dialog"
-            className="kid-account flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-body"
+            className={cn('kid-account text-left text-body', compact ? 'mx-auto grid place-items-center p-1' : 'flex w-full items-center gap-2.5 px-2.5 py-2')}
           >
             <span className="sr-only">Account: </span>
-            <Avatar name={user.name} tone="brand" size="sm" />
-            <span className="flex min-w-0 flex-col leading-tight">
+            <Avatar name={user.name} tone="brand" size={compact ? 'md' : 'sm'} />
+            <span className={compact ? 'sr-only' : 'flex min-w-0 flex-col leading-tight'}>
               <span className="truncate font-semibold text-foreground">{user.name}</span>
               <span className="text-caption text-subtle-foreground">{{ admin: 'Admin', student: 'Student' }[role] ?? 'Parent'}</span>
             </span>
