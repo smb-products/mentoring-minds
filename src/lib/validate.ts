@@ -81,8 +81,11 @@ export function joinLink(link: string): string {
   return url.toString();
 }
 
-/** A video link she saves: https, and a meeting (not a Zoom chat or account page), saved as its Join link. */
-export const meetingUrl = httpsUrl.refine((v) => !notAMeeting(v), NOT_A_MEETING).transform(joinLink);
+/**
+ * A video link she saves: https, and a meeting (not a Zoom chat or account page). The caller saves joinLink() of it.
+ * (No .transform here: inside a z.union, zod would hide this message behind its generic union error.)
+ */
+export const meetingUrl = httpsUrl.refine((v) => !notAMeeting(v), NOT_A_MEETING);
 
 /**
  * The link a call opens: the session's own, or her Settings link when the session's opens no meeting (a Zoom chat link

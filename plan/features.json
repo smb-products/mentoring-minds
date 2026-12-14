@@ -2425,13 +2425,14 @@
       "status": "review",
       "touches": [
         "src/lib/validate.ts",
+        "src/server/scheduling.ts",
         "tests/integration/s50-start-link.test.ts",
         "CHANGES.md",
         "plan/reports/S50.md"
       ],
       "checks": [
         "joinLink(link) in src/lib/validate.ts: on a Zoom host (zoom.us, zoom.com and their subdomains) a Start link /s/<id> or /wc/<id>/start becomes /j/<id>, and a zak query parameter (any case) is dropped from any Zoom link; pwd and every other parameter stay. A Join link, a personal link (/my/<name>), a non-Zoom link and a value that isn't a URL come back exactly as given.",
-        "The meetingUrl schema (Settings' defaultMeetingUrl, scheduling.setMeetingUrl and createSessionAsAdmin's meetingUrl) saves joinLink of what she pastes, after the Zoom chat-link check (#242), so a zak is never stored again.",
+        "Settings' defaultMeetingUrl, scheduling.setMeetingUrl and createSessionAsAdmin's meetingUrl save joinLink of what she pastes (src/server/scheduling.ts), after the Zoom chat-link check (#242), so a zak is never stored again. The meetingUrl schema itself stays a check with no transform, so its refusals keep their plain messages inside z.union ('The link should start with https://', the Zoom chat message).",
         "meetingFor returns the Join form of the session's link or of her Settings fallback, so a Start link saved before this fix reaches a family's sessions (sessionForParent), joinCall and /call/<id> (startCall) and the session email's Join on Zoom button (lib/notify.ts) only as its Join link.",
         "Tests: tests/integration/s50-start-link.test.ts covers check 1's cases, Settings and setMeetingUrl saving the Join link, and a Start link saved directly in the database reaching the parent's listSessions and joinCall as the Join link. video-call-started, scheduling, accounts and leaks stay green; npm run typecheck and npm test are green."
       ],
