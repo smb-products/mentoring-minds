@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { signIn } from '@/lib/auth';
 import { MAX_PASSWORD } from '@/lib/auth-rules';
 import { db } from '@/lib/db';
+import { rememberJoin } from '@/lib/google-gate';
 import { claimLinkForUser, findJoinInvite, LINK_GONE } from '@/lib/join';
 import { ApiError } from '@/lib/result';
 
@@ -68,5 +69,6 @@ export async function signInFromLink(_: JoinState, form: FormData): Promise<Join
 /** Continue with Google, then back to the link (a new Google account starts PREVIEW until it joins). */
 export async function googleFromLink(form: FormData) {
   const parsed = token.safeParse(form.get('token'));
+  if (parsed.success) await rememberJoin(parsed.data);
   await signIn('google', { redirectTo: parsed.success ? `/join/${parsed.data}` : '/' });
 }

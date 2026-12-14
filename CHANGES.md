@@ -13,6 +13,23 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from P-ui's tablet finding: at 768–834px the full
   sidebar leaves the page about 500–560px, less than a large phone.
 
+## 2026-12-13: A Zoom Start link is saved and sent as its Join link (S50)
+- **What changes:** a Zoom Start link (…/s/<id>, or the web client's …/wc/<id>/start) pasted into Settings or a
+  session's own link is saved as its Join link (…/j/<id>), and Zoom's zak parameter is dropped. Links saved before this
+  reach families, /call/<id> and the session email only as their Join link (lib/validate.ts, joinLink and meetingFor).
+  Every other link is still saved as she pastes it (#238).
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from Zero's review of #239: a Start link carries her own
+  Zoom sign-in, so a family who opened it would start the meeting as her.
+
+## 2026-12-09: K3, sign-up is closed
+- **What changes:** Mrs. Elliott makes every account (K2), so /sign-in only signs in. This replaces J2's open sign-up. Google
+  signs in someone who has an account, and makes one only from her invite link (src/lib/google-gate.ts). Invite links and
+  parents already waiting for approval work as before. On the landing page, Get started goes to the form that messages
+  her, and the three steps say so. docs/DESIGN.md → Open sign-up.
+- **Locked tests edited:** auth, a1-auth-screens, auth-hydration, j2, j3, l1, l3, l4, s37 and invite-links (browser); s14,
+  s36 and p-sec (integration); the A1, J2, J3, L3, S14, S29, S36 and W2 holdouts. Where a test only needed a new parent,
+  it now makes the account in the database; the sign-up limits' tests are gone with the limits.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: "we don't want parents signing up".
 ## 2026-12-13: Upload design for S46 and S47; R4 fits a real iPhone's height
 - **What changes:** S46's PhotoPicker and S47's hand-in get their design in their checks: two large camera and library
   buttons (library only on a desktop, which also takes dropped files), page-shaped tiles in order with Remove and

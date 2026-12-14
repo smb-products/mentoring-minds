@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { codeHint, hashCode, makeCode } from '../../src/lib/codes-core';
-import { expect, openAs, requires, test } from './support/fixtures';
+import { expect, openAs, requires, signInNewParent, test } from './support/fixtures';
 import { expectToast, main, openAlerts } from './support/ui';
 import type { e2eDb } from './support/db';
 
@@ -9,26 +9,20 @@ type TestDb = ReturnType<typeof e2eDb>;
 /**
  * J2, open sign-up (plan/specs/S36.md): no invite code is needed. A new parent adds their children on the
  * "Add your child" step, then waits for Vienne's approval (2026-12-01; was ACTIVE at once). A code is optional:
- * typed at sign-up, or on the step, it joins the family Vienne made at once. Vienne hears about a family that
+ * typed on the step, it joins the family Vienne made at once. Vienne hears about a family that
  * signed up without a link, by count, never by a child's name.
  */
 requires('families', 'invites', 'scheduling', 'dashboard', 'notifications');
 
-const PASSWORD = 'family-password-1';
 const NOT_VALID = 'That code isn’t valid. Check it with Mrs. Elliott.';
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-/** Create account mode, opened straight from /sign-in?mode=new (the landing page's Get started). */
+/** A parent with no children yet, as sign-up made them until it closed (2026-12-09). A code goes in on the step. */
 async function signUp(page: Page, name: string, email: string, code?: string) {
-  await page.goto('/sign-in?mode=new');
-  await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
-  await expect(page.getByText('Have a code from Mrs. Elliott? Enter it to join your family.')).toBeVisible();
-  await page.getByLabel('Your name').fill(name);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  if (code) await page.getByLabel('Invite code (optional)').fill(code);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await page.waitForURL('**/parent/home');
+  await signInNewParent(page, name, email);
+  if (!code) return;
+  await page.getByLabel('Invite code').fill(code);
+  await page.getByRole('button', { name: 'Unlock' }).click();
 }
 
 const step = (page: Page) => page.getByRole('heading', { name: 'Add your child' });
@@ -129,7 +123,7 @@ test('no code: a new parent adds two children, waits for approval, and Vienne he
 
 });
 
-test('a valid code at sign-up joins the family Vienne made', async ({ page, db }) => {
+test('a valid code on the step joins the family Vienne made', async ({ page, db }) => {
   const code = await inviteFamily(db, 'Paula Ortiz', 'Camila', 3);
 
   await signUp(page, 'Paula Ortiz', 'paula.ortiz@example.com', code);
@@ -142,7 +136,7 @@ test('a valid code at sign-up joins the family Vienne made', async ({ page, db }
   expect((await db.invite.findFirstOrThrow({ where: { parentName: 'Paula Ortiz' } })).usedAt).not.toBeNull();
 });
 
-test('an invalid code at sign-up says so on the Add your child step', async ({ page, db }) => {
+test('an invalid code says so on the Add your child step', async ({ page, db }) => {
   await signUp(page, 'Iris Baker', 'iris.baker@example.com', 'MM-0000');
   await expect(step(page)).toBeVisible();
   await expect(page.getByText(NOT_VALID)).toBeVisible();
@@ -151,11 +145,6 @@ test('an invalid code at sign-up says so on the Add your child step', async ({ p
   await expect(page.getByLabel('Child’s first name')).toBeVisible();
   const user = await db.user.findUniqueOrThrow({ where: { email: 'iris.baker@example.com' }, include: { students: true } });
   expect([user.status, user.students.length]).toEqual(['PREVIEW', 0]);
-
-  // A reload doesn't try the code again: it was kept only until the step read it.
-  await page.reload();
-  await expect(step(page)).toBeVisible();
-  await expect(page.getByText(NOT_VALID)).toHaveCount(0);
 
   // No account menu yet, so the step has its own way out.
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();

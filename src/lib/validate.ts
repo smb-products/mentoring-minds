@@ -42,12 +42,16 @@ export const httpsUrl = z.string().trim().regex(/^https:\/\/\S+$/, 'The link sho
  * sign-in page. A family who taps one is asked to add her as a contact and lands in chat. Every other link is hers to
  * pick, saved as she pastes it.
  */
+const isZoom = (url: URL) => {
+  const host = url.hostname.toLowerCase();
+  return host === 'zoom.us' || host.endsWith('.zoom.us') || host === 'zoom.com' || host.endsWith('.zoom.com');
+};
+
 export function notAMeeting(link: string | null | undefined) {
   if (!link) return false;
   try {
     const url = new URL(link);
-    const host = url.hostname.toLowerCase();
-    if (!(host === 'zoom.us' || host.endsWith('.zoom.us') || host === 'zoom.com' || host.endsWith('.zoom.com'))) return false;
+    if (!isZoom(url)) return false;
     return /^\/(chat|launch\/chat|profile|signin|signup|account)(\/|$)/i.test(url.pathname);
   } catch {
     return false;
@@ -56,17 +60,42 @@ export function notAMeeting(link: string | null | undefined) {
 
 export const NOT_A_MEETING = 'That’s a Zoom chat or account link, not a meeting. In Zoom: Meetings → Personal Room → Copy Invitation, and paste the link from it.';
 
-/** A video link she saves: https, and a meeting (not a Zoom chat or account page). */
+/**
+ * Her Zoom Start link as the Join link families get (Javaris, 2026-12-13). A Start link (/s/<id>, or the web client's
+ * /wc/<id>/start) carries zak, her own Zoom sign-in: anyone who opens it starts the meeting as her. It becomes
+ * /j/<id>, and zak is dropped from any Zoom link. The passcode (pwd) stays. Every other link comes back as it is.
+ */
+export function joinLink(link: string): string {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return link;
+  }
+  if (!isZoom(url)) return link;
+  const start = /^\/(?:s\/(\d+)|wc\/(\d+)\/start)\/?$/i.exec(url.pathname);
+  const zak = [...url.searchParams.keys()].filter((k) => k.toLowerCase() === 'zak');
+  if (!start && !zak.length) return link;
+  if (start) url.pathname = `/j/${start[1] ?? start[2]}`;
+  for (const k of zak) url.searchParams.delete(k);
+  return url.toString();
+}
+
+/**
+ * A video link she saves: https, and a meeting (not a Zoom chat or account page). The caller saves joinLink() of it.
+ * (No .transform here: inside a z.union, zod would hide this message behind its generic union error.)
+ */
 export const meetingUrl = httpsUrl.refine((v) => !notAMeeting(v), NOT_A_MEETING);
 
 /**
  * The link a call opens: the session's own, or her Settings link when the session's opens no meeting (a Zoom chat link
  * saved before the check above). A session with no link stays without one (W6: no link a session doesn't carry).
+ * Always the Join form (joinLink), so a Start link saved before 2026-12-13 never reaches a family or their email.
  */
 export function meetingFor(link: string | null | undefined, settings: { defaultMeetingUrl: string | null }) {
   if (!link) return null;
-  if (!notAMeeting(link)) return link;
-  return settings.defaultMeetingUrl && !notAMeeting(settings.defaultMeetingUrl) ? settings.defaultMeetingUrl : null;
+  if (!notAMeeting(link)) return joinLink(link);
+  return settings.defaultMeetingUrl && !notAMeeting(settings.defaultMeetingUrl) ? joinLink(settings.defaultMeetingUrl) : null;
 }
 export const testKey = z.string().regex(/^(M[1-9]|T[1-9])$/, 'Choose a test');
 export const mode = z.enum(['IN_PERSON', 'VIDEO'], 'Choose in person or video call');

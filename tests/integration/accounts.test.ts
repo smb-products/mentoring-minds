@@ -139,7 +139,7 @@ describe('a child’s own sign-in', () => {
   /** Everything a child may call. A new export is refused until it's added here, with a reason to be. */
   const MAY = new Set([
     'accounts.me',
-    'assignments.listForStudent', 'assignments.saveAnswerDraft', 'assignments.submitAnswerSheet', 'assignments.markPracticeDone', // homework
+    'assignments.listForStudent', 'assignments.saveAnswerDraft', 'assignments.submitAnswerSheet', 'assignments.markPracticeDone', 'assignments.submitPhotoWork', // homework (photo hand-ins: S45)
     'books.bookForGrade', 'books.listRedo', // their book
     'content.createUpload', 'content.finishUpload', 'content.getFileForUser', 'content.listResourcesForStudent', // photos of their work, and what's shared with them
     'families.setTextSize', 'families.changePassword',
@@ -190,6 +190,7 @@ describe('a child’s own sign-in', () => {
       fails(await assignments.saveAnswerDraft({ submissionId, answers: [] }), 'FORBIDDEN');
       fails(await assignments.submitAnswerSheet({ submissionId }), 'FORBIDDEN');
       fails(await assignments.markPracticeDone({ submissionId }), 'FORBIDDEN');
+      fails(await assignments.submitPhotoWork({ submissionId, photos: ['f_none'] }), 'FORBIDDEN');
     }
   });
 

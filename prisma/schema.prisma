@@ -97,7 +97,8 @@ enum PublishStatus {
 
 enum AssignmentKind {
   BOOK // questions from the test-prep book, answered on the digital answer sheet
-  PRACTICE // a link or resource, marked done
+  PRACTICE // a link or resource, marked done (handed in with photos when needsHandIn)
+  PHOTO // pages Vienne photographed: the child works on paper and hands in photos
 }
 
 enum SubmissionStatus {
@@ -536,6 +537,10 @@ model Assignment {
   bookFrom     Int?
   bookTo       Int?
   dueAt        DateTime?
+  /// PHOTO: [{ fileId }] in page order. BOOK and PRACTICE keep [].
+  pages        Json           @default("[]")
+  /// PRACTICE: a worksheet the family hands in with photos or a file, instead of tapping Done.
+  needsHandIn  Boolean        @default(false)
   createdAt    DateTime       @default(now())
   subject      Subject?       @relation(fields: [subjectId], references: [id])
   resource     Resource?      @relation(fields: [resourceId], references: [id])

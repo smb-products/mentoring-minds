@@ -6,10 +6,9 @@ import { returnTo } from '@/proxy';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-/** The single sign-in screen: Google (once its keys are set), or email and password (sign in or create an account). */
+/** The single sign-in screen: Google (once its keys are set), or an email or username and a password. */
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
-  const { error, mode, next } = await searchParams;
+  const { error, next } = await searchParams;
   const problem = signInProblem(error);
-  // /sign-in?mode=new (the landing page's Get started) opens Create account mode.
-  return <SignInScreen google={googleEnabled} problem={problem} initialMode={mode === 'new' ? 'new' : 'in'} next={returnTo(next) ?? undefined} />;
+  return <SignInScreen google={googleEnabled} problem={problem} next={returnTo(next) ?? undefined} />;
 }
