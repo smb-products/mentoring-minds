@@ -3,6 +3,15 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-14: R8's amend, and its round 2 (Settings' time selects never cut a time)
+- **What changes:** R8 check 2: Schedule's day strip goes seven across from @md/page, not @3xl/page, and the tests
+  check measures it at 820×1180, not 1280. R8 check 4 (reopened): on a 390 phone the hours row has no max-width cap,
+  so at Normal and Large text no time select cuts its time, and at Extra large the remove button wraps instead.
+- **Tests edited:** none merged.
+- **Why, and who approved:** the strip only shows below 1024px, where the page column never reaches @3xl/page (from
+  the R8 builder's amend on #267). Round 1 cut '3:00 PM' to '3:00 PI' at Vienne's Large text (OSA's screenshot).
+  Axis (lead), 2026-12-14.
+
 ## 2026-12-13: R7's and R4's amends: 44px is h-[44px], the layout measures on-screen width, R4's 664 case
 - **What changes:** R7 check 2 (and R6 check 1 for Chip and Segmented) say `pointer-coarse:h-[44px]` (IconButton
   `size-[44px]`), not `h-11`. R7 check 4 says useLayoutMode measures the border box times the CSS zoom. P-ui's report
