@@ -3,6 +3,70 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-12: Homework from a photo, and worksheet hand-in (S45–S49, new feature)
+- **What changes:** a third kind of assignment, PHOTO. On New assignment, "From a photo": Vienne takes or chooses
+  photos of the pages, adds a title, a note, a due date and the students, and assigns it from one screen. The pages
+  are private to the assigned families. The child works on paper, and the parent (or the child's own sign-in) hands
+  in photos of the finished work. The hand-in lands in her "To grade" list, and she gives 1–3 stars, an optional
+  score and a note, or sends it back. New server functions: `assignments.createPhotoAssignment`, `submitPhotoWork`,
+  `gradePhotoWork`; `Assignment.pages` and `AssignmentKind.PHOTO` (one additive migration, Zero's to shape).
+- **Worksheet hand-in (2026-12-13):** a library worksheet assigned as Practice can be marked "Needs hand-in"
+  (`Assignment.needsHandIn`, in the same migration). The family opens and prints it, then hands in photos or a PDF
+  of the finished pages through the same `submitPhotoWork`, and Vienne checks it in the same drawer. Off by default:
+  a plain practice keeps its Done button. Hand-ins take PDFs as well as photos. S49 (phase 2) adds "Write on it":
+  the worksheet opens in the app (pdf.js, a new dependency) with pen, eraser, 3 colours and text, a draft kept on
+  the device, and each page handed in as a photo.
+- **Tests edited:** none. Book and practice assignments behave as before.
+- **Why, and who approved:** Javaris, 2026-12-12 (via OSA): "an upload feature where she can take a picture of a
+  paper with assignments or content and have students assigned to do the work." The worksheet hand-in and
+  "Write on it": Javaris, 2026-12-13 (via OSA).
+## 2026-12-12: Paste a link on a new practice assignment
+- **What changes:** New assignment → "A link or resource" has a **Link (optional)** box. A pasted https link is saved
+  as a published link in her library, shared with exactly the chosen students, and opens from their homework. The
+  library list is now labelled "Or from your library" (one or the other). The note's placeholder fits a link.
+- **Why, and who approved:** Javaris, 2026-12-12, from Mrs. Elliott: "I'm trying to add a link here, but cannot."
+
+## 2026-12-12: A Zoom chat link is refused; a call always opens her meeting
+- **What changes:** Settings, a session's own link and booking refuse a Zoom chat, profile or sign-in link ("That's a
+  Zoom chat or account link, not a meeting…"). Every other link is saved as she pastes it. A session that already has
+  one opens her Settings meeting link instead, everywhere: the family's Join, the child's Join, /call/<id> and the
+  email's Join on Zoom button (lib/validate.ts, meetingFor).
+- **Why, and who approved:** Javaris, 2026-12-12: the chat invite link asked families for a contact request and put
+  them in Zoom chat; "that guard and instantly redirect user to her zoom video".
+
+## 2026-12-12: A child's own sign-in gets the bell
+- **What changes:** a child with their own sign-in gets their own copy of the family's session and homework alerts
+  (confirmed, moved, declined, reminder, "video call is ready", new homework, checked, returned). Tapping one opens
+  their page: /student/home (where Join is) or /student/learning. Their screens show the bell.
+  `notifications.listForUser`, `markRead` and `markAllRead` take a child's sign-in (each reads only its own feed).
+- **Tests edited:** tests/e2e/k2-accounts.spec.ts (locked): the child's screens had "no bell"; now they show it.
+- **Why, and who approved:** Javaris, 2026-12-12, after Mrs. Elliott's video-call test: "make sure notifications are
+  received in app and redirected to the proper place".
+
+## 2026-12-12: Join any time, and the Zoom link in the email
+- **What changes:** Settings → "Join button appears" has **Any time after booking** (joinOpensMin = ANY_TIME_MIN,
+  src/lib/call-window.ts). With it, a family has the link and a live Join button from booking until the end; the 5–30
+  minute choices still work as before. A video session's email button is the meeting link itself ("Join on Zoom"),
+  with the app's /call/<id> link underneath. Her link is saved as she pastes it (#237's Zoom check is taken out).
+- **A new link in Settings** moves every upcoming video call that used the old one (or none) to it, and the family
+  gets an email with the new Join button. A link she set on one session stays.
+- **Tests edited:** accounts.test.ts (the email's button), scheduling.test.ts and video-call-started.test.ts (Any time).
+  No locked test changes: the join-window holdouts still hold for the 15-minute setting they use.
+- **Why, and who approved:** Javaris, 2026-12-12, from Mrs. Elliott's test: "no link in the email for the student to
+  join the Zoom … allow users to join even if they're before the scheduled time. No greyed-out button."
+
+## 2026-12-12: Video calls end to end (Zoom), for a child's own sign-in too
+- **What changes:** a child's sign-in (K2) now has its own video calls: a Join card on their Home (accounts.myVideoCalls)
+  and scheduling.joinCall. Mrs. Elliott can add an optional email to a child's sign-in (accounts.setStudentEmail), and a
+  family's session news is emailed to it as well as to the parent. A video session's email button is /call/<sessionId>:
+  signed out, it signs in and comes back (src/proxy.ts → returnTo), then opens the meeting by a redirect. When Mrs.
+  Elliott opens the call first, the parent gets SESSION_CALL_STARTED. Join call opens the call in the same tab when the
+  phone blocks the new window (iPhone). The privacy page says a child's email is optional and added only on request.
+- **Tests edited:** accounts.test.ts (the child's MAY list: myVideoCalls and joinCall) and p-sec (the new read). No
+  locked spec changes.
+- **Why, and who approved:** Javaris, 2026-12-12: a student invited to a video call got no email and no alert, and
+  Zoom didn't open. He chose: invites to the child and the parent; the email's button goes through the app to Zoom.
+
 ## 2026-12-09: K2, sign-ins Mrs. Elliott makes
 - **What changes:** she adds a family and the app makes each person's username and password (src/server/accounts.ts). A
   child can have their own sign-in (role STUDENT): homework, their book and their stars, nothing else. She can open any

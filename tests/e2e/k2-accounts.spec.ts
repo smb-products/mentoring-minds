@@ -38,7 +38,8 @@ test('she adds a family, and the child signs in with the username and password s
     await kid.goto(path);
     await kid.waitForURL('**/student/home');
   }
-  await expect(kid.getByRole('button', { name: /Alerts|Notifications/ })).toHaveCount(0);
+  // Their own bell (Javaris, 2026-12-12: CHANGES.md): session and homework news.
+  await expect(kid.getByRole('button', { name: /^(Alerts|Notifications)/ }).first()).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
 });

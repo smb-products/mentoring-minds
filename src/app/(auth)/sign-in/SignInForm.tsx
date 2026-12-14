@@ -18,6 +18,7 @@ export function SignInForm({
   initialMode = 'in',
   mode: shown,
   onModeChange,
+  next,
 }: {
   google: boolean;
   problem?: string;
@@ -25,6 +26,8 @@ export function SignInForm({
   /** Set by SignInScreen, so the panel's 'Welcome back.' follows the mode (S37). */
   mode?: 'in' | 'new';
   onModeChange?: (mode: 'in' | 'new') => void;
+  /** A video call's link to come back to after signing in (src/proxy.ts → returnTo). */
+  next?: string;
 }) {
   const [own, setOwn] = useState<'in' | 'new'>(initialMode);
   const mode = shown ?? own;
@@ -67,6 +70,7 @@ export function SignInForm({
       </>)}
 
       <form action={mode === 'in' ? inAction : newAction} onSubmit={() => keepCode(mode === 'new' ? code.trim() : '')} className="space-y-4">
+        {mode === 'in' && next && <input type="hidden" name="next" value={next} />}
         {mode === 'new' && (
           <div className="space-y-1.5">
             <label htmlFor={`${id}-name`} className={label}>Your name</label>

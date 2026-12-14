@@ -1,4 +1,5 @@
 'use client';
+import { ANY_TIME_MIN } from '../../../lib/call-window';
 
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
@@ -151,13 +152,14 @@ function VideoCalls() {
       action={dirty && <Button size="sm" variant="primary" disabled={saving} onClick={async () => show(await save({ defaultMeetingUrl: form.defaultMeetingUrl, joinOpensMin: Number(form.joinOpensMin) }), 'Video settings saved')}>Save</Button>}
     >
       <div className="space-y-4 p-4 @3xl/page:p-5">
-        <Field label="Your video link" hint="Your Google Meet or Zoom room. Families only see it when the call is about to start.">
+        <Field label="Your video link" hint="Paste your Zoom or Google Meet link. Families only see it when the call is about to start.">
           {(id) => <Input id={id} value={form.defaultMeetingUrl} onChange={(e) => setForm({ ...form, defaultMeetingUrl: e.target.value })} placeholder="https://meet.google.com/…" />}
         </Field>
         <Field label="Join button appears">
           {(id) => (
             <Select id={id} value={form.joinOpensMin} onChange={(e) => setForm({ ...form, joinOpensMin: e.target.value })}>
               {[5, 10, 15, 30].map((m) => <option key={m} value={m}>{m} minutes before</option>)}
+              <option value={ANY_TIME_MIN}>Any time after booking</option>
             </Select>
           )}
         </Field>

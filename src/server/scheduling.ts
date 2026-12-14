@@ -9,15 +9,17 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireActive, requireAdmin, requireStudentAccess, requireUser } from '@/lib/guards';
+import { requireActive, requireAdmin, requireLearner, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
-import { httpsUrl, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
+import { meetingUrl as meetingLink, id, ids, instant, int, mode as modeSchema, optText, parse, text } from '@/lib/validate';
 import { conflicts, openSlots, type AvailabilityRow, type Booked, type Mode, type Place } from '@/lib/slots';
 import { findPlace, listPlaces, savePlace } from '@/lib/places';
 import { zonedDay } from '@/lib/time';
 import { loadSettings, type AppSettings } from '@/lib/settings';
 import { sessionDTO, sessionForParent, sessionInclude, type SessionRow } from '@/lib/dto';
 import { notify, notifyAdmins } from '@/lib/notify';
+import { callLink, startCall } from '@/lib/calls';
+import { ANY_TIME_MIN, joinsAnyTime } from '@/lib/call-window';
 
 const MIN = 60000;
 const HOLDS_SLOT = ['REQUESTED', 'CONFIRMED'] as const;
@@ -54,17 +56,33 @@ export const updateSettings = action(async (input: Partial<Omit<AppSettings, 'id
         cancelCutoffHours: whole('Cancel cutoff', 24 * 14),
         horizonWeeks: whole('How far ahead', 26),
         slotStepMin: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30), z.literal(60)], 'Start times can be every 5, 10, 15, 30 or 60 minutes'),
-        joinOpensMin: whole('Join opens', 120),
+        joinOpensMin: z.union([whole('Join opens', 120), z.literal(ANY_TIME_MIN)], 'Join opens must be a whole number'),
         sessionLengths: z.array(z.number().int().min(15).max(180)).min(1, 'Keep at least one session length').max(6),
-        defaultMeetingUrl: z.union([httpsUrl, z.literal(''), z.null()]).transform((v) => v || null),
+        defaultMeetingUrl: z.union([meetingLink, z.literal(''), z.null()]).transform((v) => v || null),
         fastWindows: z.array(windowSchema).max(12),
       })
       .partial()
       .strict(),
     input,
   );
-  await loadSettings(); // make sure the row exists
+  const before = await loadSettings(); // make sure the row exists
   await db.settings.update({ where: { id: 1 }, data: patch });
+  // A new video link (Javaris, 2026-12-12): upcoming calls that used the old one switch to it, and each family
+  // gets an email with the new Join button. A link she set on one session herself stays.
+  const next = patch.defaultMeetingUrl;
+  if (next && next !== before.defaultMeetingUrl) {
+    const upcoming = await db.session.findMany({
+      where: { mode: 'VIDEO', status: { in: ['REQUESTED', 'CONFIRMED'] }, endsAt: { gt: new Date() }, OR: [{ meetingUrl: null }, ...(before.defaultMeetingUrl ? [{ meetingUrl: before.defaultMeetingUrl }] : [])] },
+      select: { id: true },
+    });
+    for (const { id: sessionId } of upcoming) {
+      const s = await db.session.update({ where: { id: sessionId }, data: { meetingUrl: next }, include: sessionInclude });
+      if (s.status !== 'CONFIRMED') continue;
+      const family = await db.user.findUnique({ where: { id: s.student.parentId }, select: { status: true } });
+      if (family?.status !== 'ACTIVE' || s.student.status !== 'ACTIVE') continue;
+      await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `New video link for ${s.student.firstName}’s session`, body: `${fmtLabel(s)}. Join from the app or the email.`, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
+    }
+  }
   return loadSettings();
 });
 
@@ -298,8 +316,8 @@ export const confirmSession = action(async (input: { sessionId: string }) => {
     });
   });
   // The video link is part of the confirmation, not a separate notification.
-  const body = s.mode === 'VIDEO' ? `${fmtLabel(s)}. The Join call button appears ${settings.joinOpensMin} minutes before.` : fmtLabel(s);
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
+  const body = s.mode === 'VIDEO' ? (joinsAnyTime(settings.joinOpensMin) ? `${fmtLabel(s)}. Join any time from the app or the email.` : `${fmtLabel(s)}. The Join call button appears ${settings.joinOpensMin} minutes before.`) : fmtLabel(s);
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `Mrs. Elliott confirmed ${s.student.firstName}’s session`, body, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
   return sessionDTO(s);
 });
 
@@ -344,14 +362,14 @@ export const rescheduleSession = action(async (input: { sessionId: string; start
     if (conflicts(v.startsAt, end, cur as Place, { ...cal, ignoreId: cur.id })) throw new ApiError('SLOT_TAKEN', 'That overlaps another session.');
     return tx.session.update({ where: { id: cur.id }, data: { startsAt: v.startsAt, endsAt: end, durationMin: dur, reminderSentAt: null }, include: sessionInclude });
   });
-  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
+  await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CHANGED', title: `Mrs. Elliott moved ${s.student.firstName}’s session`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
   return sessionDTO(s);
 });
 
 export const createSessionAsAdmin = action(
   async (input: { studentId: string; mode?: Mode; locationId?: string | null; address?: string | null; meetingUrl?: string | null; startsAt: string; durationMin: number }) => {
     const admin = await requireAdmin();
-    const v = parse(bookingInput.omit({ parentNote: true }).extend({ meetingUrl: z.union([httpsUrl, z.literal(''), z.null()]).optional(), durationMin: int.min(15).max(180) }), input);
+    const v = parse(bookingInput.omit({ parentNote: true }).extend({ meetingUrl: z.union([meetingLink, z.literal(''), z.null()]).optional(), durationMin: int.min(15).max(180) }), input);
     const settings = await loadSettings();
     found(await db.student.findFirst({ where: { id: v.studentId, status: { not: 'ARCHIVED' } } }), 'Student');
     const end = new Date(v.startsAt.getTime() + v.durationMin * MIN);
@@ -366,7 +384,7 @@ export const createSessionAsAdmin = action(
         include: sessionInclude,
       });
     });
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `New session booked for ${s.student.firstName}`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s } });
+    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CONFIRMED', title: `New session booked for ${s.student.firstName}`, body: fmtLabel(s), href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
     return sessionDTO(s);
   },
 );
@@ -440,30 +458,20 @@ export const markNoShow = action(async (input: { sessionId: string }) => {
   return sessionDTO(await db.session.update({ where: { id: sessionId }, data: { status: 'NO_SHOW' }, include: sessionInclude }));
 });
 
-/** Records that the call was opened (Vienne or the family pressed Join) and returns the link. */
+/**
+ * Records that the call was opened (Vienne, the parent, or the child on their own sign-in pressed Join) and
+ * returns the link. The rules live in lib/calls.ts, shared with /call/<id>, the invite email's link.
+ */
 export const joinCall = action(async (input: { sessionId: string }) => {
-  const user = await requireActive();
+  const user = await requireLearner();
   const { sessionId } = parse(z.object({ sessionId: id }), input);
-  let s: SessionRow;
-  if (user.role === 'ADMIN') s = await loadSession(sessionId);
-  else s = await ownSession(sessionId, user.id);
-  need(s.mode === 'VIDEO' && s.status === 'CONFIRMED', 'This isn’t a video session');
-  const settings = await loadSettings();
-  const opens = s.startsAt.getTime() - settings.joinOpensMin * MIN;
-  need(Date.now() >= opens && Date.now() <= s.endsAt.getTime(), `The call opens ${settings.joinOpensMin} minutes before the start`);
-  need(s.meetingUrl, 'Mrs. Elliott hasn’t added a video link yet. Message her.');
-  const first = !s.callStartedAt && (await db.session.updateMany({ where: { id: s.id, callStartedAt: null }, data: { callStartedAt: new Date() } })).count > 0;
-  // Mrs. Elliott opened the call first: tell the family it's time to join (app, phone and email).
-  if (first && user.role === 'ADMIN') {
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_CALL_STARTED', title: `${s.student.firstName}’s video call is ready`, body: 'Mrs. Elliott is on the call. Open the app and tap Join call.', href: '/parent/home', about: s.id, studentId: s.studentId, email: { session: s } });
-  }
-  return { meetingUrl: s.meetingUrl };
+  return startCall(user, sessionId);
 });
 
 /** Vienne can paste a different link for one session. */
 export const setMeetingUrl = action(async (input: { sessionId: string; meetingUrl: string }) => {
   await requireAdmin();
-  const v = parse(z.object({ sessionId: id, meetingUrl: httpsUrl }), input);
+  const v = parse(z.object({ sessionId: id, meetingUrl: meetingLink }), input);
   const cur = await loadSession(v.sessionId);
   need(cur.mode === 'VIDEO', 'This isn’t a video session');
   return sessionDTO(await db.session.update({ where: { id: v.sessionId }, data: { meetingUrl: v.meetingUrl }, include: sessionInclude }));

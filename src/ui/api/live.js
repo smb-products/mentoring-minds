@@ -31,7 +31,7 @@ import { changed } from './live-hooks';
 
 /** The mock's reads (plain functions that return data or throw). Everything else is a write. */
 export const READS = {
-  accounts: ['listLogins', 'me'],
+  accounts: ['listLogins', 'me', 'myVideoCalls'],
   assignments: ['listAssignments', 'getAssignment', 'listForStudent', 'gradingQueue'],
   books: ['listBooks', 'getAnswerKey', 'bookForGrade', 'listRedo'],
   content: ['getFileForUser', 'listResources', 'listResourcesForStudent'],
