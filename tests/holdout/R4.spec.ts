@@ -3,8 +3,8 @@
  * height (Safari leaves 390×664 of the screen), not only the tall 390×844 the ticket's spec uses.
  */
 import type { Locator, Page } from '@playwright/test';
-import { expect, freshData, test } from '../../tests/e2e/support/fixtures';
-import { main } from '../../tests/e2e/support/ui';
+import { expect, freshData, test } from '../e2e/support/fixtures';
+import { main } from '../e2e/support/ui';
 
 freshData();
 
@@ -49,6 +49,21 @@ test('every Resource page and Assignment page fits Vienne’s phone at Large tex
       const name = main(page).getByText(`${s.student.firstName} ${s.student.lastName}`, { exact: true });
       if (await name.count()) expect(await lines(name.first()), `${s.student.firstName} wraps on "${a.title}"`).toBe(1);
     }
+  }
+});
+
+test('a long reply typed on a shorter phone (390×750, XLARGE) stays above the navigation, Send too', async ({ page, as, db }) => {
+  await db.user.update({ where: { id: 'u_admin' }, data: { textSize: 'XLARGE' } });
+  const conversation = await db.conversation.findFirstOrThrow({ where: { parentId: 'u_ana' } });
+  await page.setViewportSize({ width: 390, height: 750 });
+  await as('vienne');
+  await settle(page, `/admin/messages/${conversation.id}`);
+  await page.getByRole('textbox', { name: 'Message' }).fill('Please bring the book on Monday.\n'.repeat(12));
+
+  const nav = (await page.getByRole('navigation', { name: 'Main navigation' }).boundingBox())!;
+  for (const el of [page.getByRole('textbox', { name: 'Message' }), page.getByRole('button', { name: 'Send' })]) {
+    const b = (await el.boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(nav.y + 1);
   }
 });
 
