@@ -21,8 +21,11 @@ export async function googleMaySignIn(email: string | null | undefined, provider
   });
   if (linked) return linked.user.role !== 'STUDENT';
   if (!email) return true;
-  const owner = await db.user.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } }, select: { role: true } });
-  return owner?.role !== 'STUDENT';
+  // Prisma's case-insensitive equals is ILIKE on Postgres, where _ and % match any character, and two accounts can
+  // differ only in case: fetch every candidate and compare exactly here (S44 reopen, 2026-12-13).
+  const wanted = email.trim().toLowerCase();
+  const owners = await db.user.findMany({ where: { email: { equals: wanted, mode: 'insensitive' } }, select: { role: true, email: true } });
+  return !owners.some((u) => u.email?.toLowerCase() === wanted && u.role === 'STUDENT');
 }
 
 /** The longest password anyone can set or sign in with: sign-up, sign-in and changePassword all use it. */

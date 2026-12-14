@@ -143,7 +143,9 @@ export const updateParent = action(async (input: { parentId: string; name?: stri
   const data = { ...(v.name && { name: v.name }), ...(v.phone !== undefined && { phone: v.phone }) };
   const email = v.email !== undefined && v.email !== parent.email?.toLowerCase() ? v.email : undefined;
   if (!email) return userSummary(await db.user.update({ where: { id: v.parentId }, data }));
-  if (await db.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, id: { not: v.parentId } }, select: { id: true } })) {
+  // ILIKE treats _ and % as wildcards: compare the candidates exactly (S41 reopen, 2026-12-13). email is lowercased.
+  const lookAlikes = await db.user.findMany({ where: { email: { equals: email, mode: 'insensitive' }, id: { not: v.parentId } }, select: { email: true } });
+  if (lookAlikes.some((u) => u.email?.toLowerCase() === email)) {
     throw new ApiError('CONFLICT', EMAIL_TAKEN);
   }
   try {

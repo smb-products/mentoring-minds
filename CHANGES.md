@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: Look-alike email addresses and place names are told apart (S44 and S41 reopens)
+- **What changes:** checks added to S44 and S41. Google's child check (S44), the taken-email check when Mrs. Elliott
+  changes a parent's email (S41) and the same-name check for a meeting place compare exactly, in any case. An
+  underscore or a percent sign is just a character, and two accounts that differ only in case, one a child's, are
+  refused for Google.
+- **Why, and who approved:** Rigg's holdouts (2026-12-13) found the underscore cases. Prisma's case-insensitive
+  match is ILIKE on Postgres, where `_` and `%` are wildcards. Zero (lead), a bug fix within the approved S44 and S41.
+
 ## 2026-12-09: K3, sign-up is closed
 - **What changes:** Mrs. Elliott makes every account (K2), so /sign-in only signs in. This replaces J2's open sign-up. Google
   signs in someone who has an account, and makes one only from her invite link (src/lib/google-gate.ts). Invite links and
