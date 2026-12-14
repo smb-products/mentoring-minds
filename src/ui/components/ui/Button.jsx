@@ -35,12 +35,13 @@ export const Button = forwardRef(function Button(
 ) {
   const iconSize = size === 'lg' ? 18 : size === 'md' ? 17 : 15;
   // as="span": looks like a button inside a row that is itself the click target (no nested buttons).
+  // as="a": a link that looks like a button (an href to a page that isn't in the app, like /call/<id>).
   const Comp = as ?? 'button';
   return (
     <Comp
       ref={ref}
       data-variant={variant}
-      {...(Comp === 'button' ? { type } : { 'aria-hidden': true })}
+      {...(Comp === 'button' ? { type } : Comp === 'span' ? { 'aria-hidden': true } : {})}
       className={cn(
         'kid-btn inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium',
         'disabled:pointer-events-none disabled:opacity-45',

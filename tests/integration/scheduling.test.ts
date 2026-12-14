@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { as, db, fails, freshDemo, ok, upcomingSession } from './helpers';
 import * as scheduling from '@/server/scheduling';
 import { zonedDay } from '@/lib/time';
+import { ANY_TIME_MIN } from '@/lib/call-window';
 
 freshDemo();
 
@@ -132,6 +133,10 @@ describe('Vienne decides', () => {
   it('settings validation uses plain words', async () => {
     as('u_admin');
     fails(await scheduling.updateSettings({ defaultMeetingUrl: 'meet.google.com/abc' }), 'INVALID', /https:\/\//);
+    // "Any time after booking" (2026-12-12): the one value past 120 minutes; anything else that large is refused.
+    expect(ok(await scheduling.updateSettings({ joinOpensMin: ANY_TIME_MIN })).joinOpensMin).toBe(ANY_TIME_MIN);
+    fails(await scheduling.updateSettings({ joinOpensMin: 500 }), 'INVALID');
+    ok(await scheduling.updateSettings({ joinOpensMin: 15 }));
     fails(await scheduling.updateSettings({ minNoticeHours: -1 }), 'INVALID', /whole number/);
     fails(await scheduling.updateSettings({ timezone: 'UTC' } as never), 'INVALID', /can’t change/);
   });

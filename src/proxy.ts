@@ -8,6 +8,13 @@ import { ACT_AS } from '@/lib/act-as';
 const OPEN_TO_ALL = new Set(['/privacy', '/opengraph-image']);
 /** An invite link (2026-12-01): opens for everyone. The page itself decides what each visitor sees. One segment only. */
 const JOIN_LINK = /^\/join\/[A-Za-z0-9_-]+$/;
+/**
+ * A video call's link from the invite email (2026-12-12): /call/<sessionId>. Signed out, sign-in comes back here
+ * (?next=), so one tap in the email ends in the meeting. Only these paths come back: never an address from outside.
+ */
+export const CALL_LINK = /^\/call\/[A-Za-z0-9_-]+$/;
+/** Where sign-in goes after `next`: a call link, or nowhere special. */
+export const returnTo = (next: unknown) => (typeof next === 'string' && CALL_LINK.test(next) ? next : null);
 
 /**
  * Where a page request goes: null lets it through, a path redirects there.
@@ -16,7 +23,7 @@ const JOIN_LINK = /^\/join\/[A-Za-z0-9_-]+$/;
 export function redirectFor(pathname: string, user: { role?: string } | null | undefined, acting = false): string | null {
   if (OPEN_TO_ALL.has(pathname) || JOIN_LINK.test(pathname)) return null;
   const isAuthPage = pathname.startsWith('/sign-in');
-  if (!user) return isAuthPage || pathname === '/' ? null : '/sign-in';
+  if (!user) return isAuthPage || pathname === '/' ? null : CALL_LINK.test(pathname) ? `/sign-in?next=${encodeURIComponent(pathname)}` : '/sign-in';
   const home = homeFor(user.role);
   if (isAuthPage || pathname === '/') return home;
   if (pathname.startsWith('/admin') && user.role !== 'ADMIN') return home;

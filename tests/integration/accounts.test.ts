@@ -9,7 +9,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { as, db, fails, freshDemo, ok, valuesOf } from './helpers';
 import { findLogin } from '@/lib/auth-rules';
 import { usernameFrom } from '@/lib/logins';
-import { redirectFor } from '@/proxy';
+import { redirectFor, returnTo } from '@/proxy';
+import { sessionEmail } from '@/lib/email';
+import { notify } from '@/lib/notify';
+import * as scheduling from '@/server/scheduling';
 import * as accounts from '@/server/accounts';
 import * as assignments from '@/server/assignments';
 import * as books from '@/server/books';
@@ -141,6 +144,8 @@ describe('a child’s own sign-in', () => {
     'content.createUpload', 'content.finishUpload', 'content.getFileForUser', 'content.listResourcesForStudent', // photos of their work, and what's shared with them
     'families.setTextSize', 'families.changePassword',
     'requests.requestInvite', // public (p-sec)
+    'accounts.myVideoCalls', 'scheduling.joinCall', // their own video calls with Mrs. Elliott (2026-12-12)
+    'notifications.listForUser', 'notifications.markRead', 'notifications.markAllRead', // their own alerts, in their own feed (2026-12-12)
   ]);
   const PARSED_FIRST: Record<string, unknown> = {
     'books.setHasBook': { studentId: 's_mateo', hasBook: true },
@@ -237,6 +242,87 @@ describe('a child’s own sign-in', () => {
   });
 });
 
+const ZOOM = 'https://us02web.zoom.us/j/12345678901';
+
+/** A confirmed video call for Mateo starting `minutes` from now. */
+async function mateosCall(minutes: number) {
+  const startsAt = new Date(Date.now() + minutes * 60000);
+  return db.session.create({
+    data: { studentId: 's_mateo', subjectId: 'sub_math', mode: 'VIDEO', meetingUrl: ZOOM, requestedById: 'u_admin', startsAt, endsAt: new Date(startsAt.getTime() + 45 * 60000), durationMin: 45, status: 'CONFIRMED', confirmedAt: new Date() },
+  });
+}
+
+describe('a child’s video calls (Zoom end to end, 2026-12-12)', () => {
+  it('a child sees their own calls on Home, with the link only once the call opens', async () => {
+    const child = await mateo();
+    const later = await mateosCall(120);
+    const soon = await mateosCall(5);
+    as(child);
+    const calls = ok(await accounts.myVideoCalls());
+    expect(calls.map((c) => c.id)).toEqual([soon.id, later.id]);
+    expect(calls[0].meetingUrl).toBe(ZOOM);
+    expect(calls[1].meetingUrl).toBeNull();
+    expect(valuesOf(calls, 'adminNotes')).toEqual([]);
+    as('u_ana');
+    fails(await accounts.myVideoCalls(), 'FORBIDDEN');
+  });
+
+  it('a child joins their own call inside the window, and no one else’s', async () => {
+    const child = await mateo();
+    const soon = await mateosCall(5);
+    const later = await mateosCall(180);
+    as(child);
+    expect(ok(await scheduling.joinCall({ sessionId: soon.id })).meetingUrl).toBe(ZOOM);
+    expect((await db.session.findUniqueOrThrow({ where: { id: soon.id } })).callStartedAt).not.toBeNull();
+    fails(await scheduling.joinCall({ sessionId: later.id }), 'INVALID', /opens 15 minutes before/);
+    fails(await scheduling.joinCall({ sessionId: 'ses_live' }), 'FORBIDDEN');
+    await db.user.update({ where: { id: 'u_ana' }, data: { status: 'PAUSED' } });
+    fails(await scheduling.joinCall({ sessionId: soon.id }), 'NOT_ACTIVE');
+    await db.user.update({ where: { id: 'u_ana' }, data: { status: 'ACTIVE' } });
+  });
+
+  it('only Mrs. Elliott adds an email to a child’s sign-in, and it must be free', async () => {
+    const child = await mateo();
+    as('u_ana');
+    fails(await accounts.setStudentEmail({ studentId: 's_mateo', email: 'mateo@example.com' }), 'FORBIDDEN');
+    as(child);
+    fails(await accounts.setStudentEmail({ studentId: 's_mateo', email: 'mateo@example.com' }), 'FORBIDDEN');
+    as('u_admin');
+    expect(ok(await accounts.setStudentEmail({ studentId: 's_mateo', email: 'Mateo@Example.com' })).email).toBe('mateo@example.com');
+    expect((await db.user.findUniqueOrThrow({ where: { id: child } })).email).toBe('mateo@example.com');
+    expect(ok(await accounts.listLogins({ parentId: 'u_ana' })).students.find((x) => x.id === 's_mateo')?.email).toBe('mateo@example.com');
+    const taken = (await db.user.findUniqueOrThrow({ where: { id: 'u_grace' } })).email!;
+    fails(await accounts.setStudentEmail({ studentId: 's_mateo', email: taken }), 'INVALID', /already an account/);
+    ok(await accounts.setStudentEmail({ studentId: 's_mateo', email: '' }));
+    expect((await db.user.findUniqueOrThrow({ where: { id: child } })).email).toBeNull();
+    const noLogin = await db.student.findFirstOrThrow({ where: { loginId: null } });
+    fails(await accounts.setStudentEmail({ studentId: noLogin.id, email: 'x@example.com' }), 'INVALID', /sign-in first/);
+  });
+
+  it('the invite’s link signs them in and comes back, and never leaves the site', () => {
+    expect(redirectFor('/call/ses_1', null)).toBe('/sign-in?next=%2Fcall%2Fses_1');
+    expect(redirectFor('/call/ses_1', { role: 'STUDENT' })).toBeNull();
+    expect(redirectFor('/call/ses_1', { role: 'PARENT' })).toBeNull();
+    expect(returnTo('/call/ses_1')).toBe('/call/ses_1');
+    for (const bad of ['https://evil.example/call/x', '//evil.example', '/admin/today', '/call/x/../../admin', null, 7]) expect(returnTo(bad), String(bad)).toBeNull();
+  });
+
+  it('the invite email’s button is the Zoom link itself, with the app’s /call/<id> underneath (2026-12-12)', () => {
+    const base = { startsAt: new Date(), durationMin: 45, mode: 'VIDEO', location: null, address: null, student: { firstName: 'Mateo' } };
+    const link = 'https://mentoringmindsacademy.org/call/ses_1';
+    const m = sessionEmail({ title: 'New session booked for Mateo', session: { ...base, meetingUrl: ZOOM }, link, timeZone: 'America/New_York', join: true });
+    expect(m.text).toContain(`Join on Zoom: ${ZOOM}`);
+    expect(m.text).toContain(`Or open it in the app: ${link}`);
+    expect(m.html).toContain(`href="${ZOOM}"`);
+    expect(m.html).toContain('Join on Zoom');
+    // No link saved yet: the app's link, as before.
+    const none = sessionEmail({ title: 'New session booked for Mateo', session: base, link, timeZone: 'America/New_York', join: true });
+    expect(none.text).toContain(`Join the video call: ${link}`);
+    // Not a video invite: no meeting link even if the row has one.
+    expect(sessionEmail({ title: 'x', session: { ...base, meetingUrl: ZOOM }, link: 'https://mentoringmindsacademy.org/parent/sessions', timeZone: 'America/New_York' }).html).not.toContain(ZOOM);
+  });
+});
+
 describe('Mrs. Elliott in a family’s account', () => {
   it('acts as the parent: their family, not hers, and nothing she could only do as herself', async () => {
     request.actAs = 'u_ana';
@@ -308,3 +394,41 @@ describe('reading in a family’s account', () => {
     for (const at of await state()) expect(at).not.toBeNull();
   });
 });
+
+describe('a child’s own alerts (2026-12-12)', () => {
+  it('session and homework news reaches the child’s bell too, opening the child’s page; the rest stays the parent’s', async () => {
+    const child = await mateo();
+    const before = await db.notification.count({ where: { userId: child } });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'SESSION_CONFIRMED', title: 'Mrs. Elliott confirmed Mateo’s session', href: '/parent/sessions', studentId: 's_mateo' });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'SESSION_CALL_STARTED', title: 'Mateo’s video call is ready', href: '/parent/home', studentId: 's_mateo' });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'ASSIGNMENT_GIVEN', title: 'New homework for Mateo', href: '/parent/learning', studentId: 's_mateo' });
+    await notify({ userId: 'u_ana', audience: 'PARENT', type: 'REPORT_PUBLISHED', title: 'A report for Mateo', href: '/parent/progress', studentId: 's_mateo' });
+    as(child);
+    const mine = ok(await notifications.listForUser()).slice(0, (await db.notification.count({ where: { userId: child } })) - before);
+    expect(mine.map((n) => [n.type, n.href])).toEqual([
+      ['ASSIGNMENT_GIVEN', '/student/learning'],
+      ['SESSION_CALL_STARTED', '/student/home'],
+      ['SESSION_CONFIRMED', '/student/home'],
+    ]);
+    for (const n of mine) expect(n.userId).toBe(child);
+    // The parent's own copies keep the parent's pages.
+    expect((await db.notification.findFirstOrThrow({ where: { userId: 'u_ana', type: 'SESSION_CALL_STARTED' }, orderBy: { createdAt: 'desc' } })).href).toBe('/parent/home');
+    // Reading is the child's own: it doesn't mark the parent's copy.
+    ok(await notifications.markRead({ notificationId: mine[0].id }));
+    ok(await notifications.markAllRead());
+    expect(await db.notification.count({ where: { userId: child, readAt: null } })).toBe(0);
+    expect(await db.notification.count({ where: { userId: 'u_ana', type: 'ASSIGNMENT_GIVEN', readAt: null } })).toBeGreaterThan(0);
+    // A child can't mark anyone else's alert.
+    const anas = await db.notification.findFirstOrThrow({ where: { userId: 'u_ana', readAt: null } });
+    ok(await notifications.markRead({ notificationId: anas.id }));
+    expect((await db.notification.findUniqueOrThrow({ where: { id: anas.id } })).readAt).toBeNull();
+  });
+
+  it('a child with no sign-in of their own: only the parent is told', async () => {
+    await db.student.update({ where: { id: 's_noah' }, data: { loginId: null } });
+    const count = await db.notification.count();
+    await notify({ userId: 'u_grace', audience: 'PARENT', type: 'SESSION_CONFIRMED', title: 'Confirmed', href: '/parent/sessions', studentId: 's_noah' });
+    expect(await db.notification.count()).toBe(count + 1);
+  });
+});
+

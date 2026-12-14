@@ -39,7 +39,7 @@ export function PhoneTop() {
         <Badge land className="kid-spin [--w:56px]" />
         <span className="font-serif text-heading text-foreground">Mentoring Minds</span>
         <div className="ml-auto flex items-center gap-1">
-          {role !== 'student' && (
+          {(
             <button type="button" onClick={() => setPanel('alerts')} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} className="relative grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
               <Bell size={18} strokeWidth={1.75} aria-hidden />
               {unread > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-primary ring-2 ring-background" />}

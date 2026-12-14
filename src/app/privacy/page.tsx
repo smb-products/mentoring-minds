@@ -15,7 +15,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     body: (
       <ul className="list-disc space-y-1.5 pl-5">
         <li>Your account, which Mrs. Elliott makes: your name, a username, and your email and phone number if you give them. If you sign in with Google, Google shares only your name and email.</li>
-        <li>A child’s own sign-in, only if Mrs. Elliott makes one: their name, a username and a password. We never ask a child for an email.</li>
+        <li>A child’s own sign-in, only if Mrs. Elliott makes one: their name, a username and a password. We don’t ask a child for an email. If the family wants a child’s video-call invites to reach the child too, Mrs. Elliott can add one, and removes it when you ask.</li>
         <li>Your children’s first names and grades.</li>
         <li>Sessions, and Mrs. Elliott’s notes about them.</li>
         <li>Homework, and the photos of it you send.</li>

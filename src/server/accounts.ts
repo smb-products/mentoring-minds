@@ -5,7 +5,7 @@
  *
  * A password is made here, returned ONCE for her to pass on, and only its hash is kept: a forgotten one gets a new
  * one. A parent picks their own the first time they sign in; a child keeps theirs. A child's sign-in holds a username
- * and their name, never an email.
+ * and their name, and an email only when Mrs. Elliott adds one for their video-call invites (setStudentEmail).
  */
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
@@ -17,6 +17,7 @@ import { requireAdmin, requireLearner, requireRealAdmin } from '@/lib/guards';
 import { makePassword, usernameFrom } from '@/lib/logins';
 import { action, ApiError, found, need, query } from '@/lib/result';
 import { loadSettings, schoolYearOf } from '@/lib/settings';
+import { sessionForParent, sessionInclude } from '@/lib/dto';
 import { grade, id, optText, parse, text } from '@/lib/validate';
 
 const MATH = 'sub_math';
@@ -91,12 +92,12 @@ export const listLogins = query(async (input: { parentId: string }) => {
   const parent = found(
     await db.user.findFirst({
       where: { id: parentId, role: 'PARENT' },
-      select: { id: true, name: true, email: true, username: true, students: { where: { status: { not: 'ARCHIVED' } }, orderBy: { createdAt: 'asc' }, select: { id: true, firstName: true, lastName: true, avatarColor: true, login: { select: { id: true, username: true } } } } },
+      select: { id: true, name: true, email: true, username: true, students: { where: { status: { not: 'ARCHIVED' } }, orderBy: { createdAt: 'asc' }, select: { id: true, firstName: true, lastName: true, avatarColor: true, login: { select: { id: true, username: true, email: true } } } } },
     }),
     'Family',
   );
   const { students, ...rest } = parent;
-  return { parent: rest, students: students.map(({ login: l, ...s }) => ({ ...s, userId: l?.id ?? null, username: l?.username ?? null })) };
+  return { parent: rest, students: students.map(({ login: l, ...s }) => ({ ...s, userId: l?.id ?? null, username: l?.username ?? null, email: l?.email ?? null })) };
 });
 
 /** A sign-in for a child who doesn't have one. The password is returned once. */
@@ -114,6 +115,21 @@ export const createStudentLogin = action(async (input: { studentId: string; user
     need(linked.count, `${student.firstName} already has a sign-in`);
     return { kind: 'STUDENT' as const, name: student.firstName, username: user.username!, password };
   });
+});
+
+/**
+ * An email on a child's own sign-in, so their video-call invites and session news reach them too (Javaris,
+ * 2026-12-12; the parent still gets theirs). Only Mrs. Elliott adds it, and only if the family wants it. Blank removes it.
+ */
+export const setStudentEmail = action(async (input: { studentId: string; email: string | null }) => {
+  await requireAdmin();
+  const v = parse(z.object({ studentId: id, email: z.union([z.email('Check the email address'), z.literal('')]).nullish() }), input);
+  const student = found(await db.student.findUnique({ where: { id: v.studentId }, select: { firstName: true, loginId: true } }), 'Student');
+  need(student.loginId, `Make ${student.firstName} a sign-in first`);
+  const email = v.email ? v.email.toLowerCase() : null;
+  if (email && (await db.user.findFirst({ where: { email, id: { not: student.loginId } }, select: { id: true } }))) throw new ApiError('INVALID', 'There’s already an account with that email.');
+  await db.user.update({ where: { id: student.loginId }, data: { email } });
+  return { studentId: v.studentId, email };
 });
 
 /** The account of a parent or a child. Never Vienne's own. */
@@ -167,4 +183,21 @@ export const me = query(async () => {
   need(user.role === 'STUDENT', 'That page is for students.', 'FORBIDDEN');
   const s = found(await db.student.findUnique({ where: { loginId: user.id } }), 'Student');
   return { id: s.id, firstName: s.firstName, lastName: s.lastName, grade: s.grade, avatarColor: s.avatarColor, hasBook: !!s.hasBookAt };
+});
+
+/**
+ * A child's own sign-in: their confirmed video calls that haven't ended, soonest first, for the Join card on their
+ * Home. As for parents, the link only inside the join window.
+ */
+export const myVideoCalls = query(async () => {
+  const user = await requireLearner();
+  need(user.role === 'STUDENT', 'That page is for students.', 'FORBIDDEN');
+  const settings = await loadSettings();
+  const rows = await db.session.findMany({
+    where: { student: { loginId: user.id }, mode: 'VIDEO', status: 'CONFIRMED', endsAt: { gt: new Date() } },
+    include: sessionInclude,
+    orderBy: { startsAt: 'asc' },
+    take: 5,
+  });
+  return rows.map((s) => sessionForParent(s, settings));
 });

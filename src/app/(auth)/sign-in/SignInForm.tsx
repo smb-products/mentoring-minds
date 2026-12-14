@@ -11,7 +11,16 @@ const label = 'block text-body font-medium text-foreground';
 const button = 'kid-btn flex h-12 w-full items-center justify-center rounded-[12px] text-body font-semibold';
 const link = 'font-semibold text-brand underline-offset-4 hover:underline';
 
-export function SignInForm({ google, problem }: { google: boolean; problem?: string }) {
+export function SignInForm({
+  google,
+  problem,
+  next,
+}: {
+  google: boolean;
+  problem?: string;
+  /** A video call's link to come back to after signing in (src/proxy.ts → returnTo). */
+  next?: string;
+}) {
   const [state, action, pending] = useActionState(signInWithPassword, undefined);
   // Kept in state: React resets a form after each submit, and retyping an email after a typo'd password is a pain.
   const [email, setEmail] = useState('');
@@ -37,6 +46,7 @@ export function SignInForm({ google, problem }: { google: boolean; problem?: str
       </>)}
 
       <form action={action} className="space-y-4">
+        {next && <input type="hidden" name="next" value={next} />}
         <div className="space-y-1.5">
           <label htmlFor={`${id}-email`} className={label}>Email or username</label>
           <input id={`${id}-email`} name="email" type="text" autoCapitalize="none" spellCheck={false} autoComplete="username" className={input} required value={email} onChange={(e) => setEmail(e.target.value)} />
