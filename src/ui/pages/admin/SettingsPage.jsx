@@ -88,16 +88,17 @@ function WeeklyHours() {
             <div className="flex flex-1 flex-col gap-2">
               {windows.length === 0 && <p className="pt-2 text-body text-subtle-foreground">Not available</p>}
               {windows.map((w) => (
-                <div key={w.i} className="flex flex-wrap items-center gap-2">
-                  <Select aria-label="Start" value={w.startMin} onChange={(e) => update(w.i, { startMin: Number(e.target.value) })} className="w-32">
+                // One row for the two times, "to" and the X, even at 390 (R8, P-ui P2); the chips go on the row below.
+                <div key={w.i} className="grid max-w-[22rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2">
+                  <Select aria-label="Start" value={w.startMin} onChange={(e) => update(w.i, { startMin: Number(e.target.value) })} className="w-full">
                     {TIME_OPTIONS.map((m) => <option key={m} value={m}>{minutesToLabel(m)}</option>)}
                   </Select>
                   <span className="text-body text-muted-foreground">to</span>
-                  <Select aria-label="End" value={w.endMin} onChange={(e) => update(w.i, { endMin: Number(e.target.value) })} className="w-32">
+                  <Select aria-label="End" value={w.endMin} onChange={(e) => update(w.i, { endMin: Number(e.target.value) })} className="w-full">
                     {TIME_OPTIONS.map((m) => <option key={m} value={m}>{minutesToLabel(m)}</option>)}
                   </Select>
                   <IconButton size="sm" icon={X} label="Remove window" onClick={() => setRows((r) => r.filter((_, j) => j !== w.i))} />
-                  <span className="flex basis-full gap-1.5" role="group" aria-label="Offer">
+                  <span className="col-span-full flex gap-1.5" role="group" aria-label="Offer">
                     <Chip selected={w.modes.includes('IN_PERSON')} onClick={() => toggleMode(w.i, 'IN_PERSON')}>In person</Chip>
                     <Chip selected={w.modes.includes('VIDEO')} onClick={() => toggleMode(w.i, 'VIDEO')}>Video call</Chip>
                   </span>

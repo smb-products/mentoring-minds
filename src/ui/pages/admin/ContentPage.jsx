@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Archive, BookOpen, Camera, ChevronRight, Eye, FileImage, FileText, Link2, NotebookPen, PlaySquare, Plus } from 'lucide-react';
+import { Archive, BookCheck, BookOpen, Camera, ChevronRight, Eye, FileImage, FileText, KeyRound, Library as LibraryIcon, Link2, ListChecks, NotebookPen, PlaySquare, Plus } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { STRANDS, categoriesFor, AREA_LABEL } from '../../api/best';
 import { Button } from '../../components/ui/Button';
@@ -49,10 +49,10 @@ export default function ContentPage() {
       <Figures
         className="mb-5"
         items={[
-          { label: 'Answer keys ready', value: `${keyed} of ${tests}`, note: 'Tests you can assign', onClick: () => setTab('book') },
-          { label: 'Have the book', value: books.reduce((n, b) => n + b.studentsWithBook, 0), note: `of ${books.reduce((n, b) => n + b.studentsInGrade, 0)} students in grades 3–7` },
-          { label: 'Library', value: resources.length, note: (() => { const n = resources.filter((r) => r.status === 'DRAFT').length; return `${n} draft${n === 1 ? '' : 's'}`; })(), onClick: () => setTab('library') },
-          { label: 'Skills', value: skills.length, note: 'Linked to Florida standards', onClick: () => setTab('skills') },
+          { label: 'Answer keys ready', icon: KeyRound, value: `${keyed} of ${tests}`, note: 'Tests you can assign', onClick: () => setTab('book') },
+          { label: 'Have the book', icon: BookCheck, value: books.reduce((n, b) => n + b.studentsWithBook, 0), note: `of ${books.reduce((n, b) => n + b.studentsInGrade, 0)} students in grades 3–7` },
+          { label: 'Library', icon: LibraryIcon, value: resources.length, note: (() => { const n = resources.filter((r) => r.status === 'DRAFT').length; return `${n} draft${n === 1 ? '' : 's'}`; })(), onClick: () => setTab('library') },
+          { label: 'Skills', icon: ListChecks, value: skills.length, note: 'Linked to Florida standards', onClick: () => setTab('skills') },
         ]}
       />
 

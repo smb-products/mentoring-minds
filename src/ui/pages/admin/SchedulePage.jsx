@@ -209,12 +209,13 @@ function DayAgenda({ days, sessions, timeOff, availability, onSelect }) {
   const windows = availability.filter((a) => a.weekday === weekdayOf(day));
   return (
     <>
-      <div className="scrollbar-none -mx-4 mb-4 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="Day">
+      {/* Seven across the page once they fit (R8, P-ui D9); narrower, a strip that scrolls sideways. */}
+      <div className="scrollbar-none -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 @md/page:mx-0 @md/page:grid @md/page:grid-cols-7 @md/page:overflow-visible @md/page:px-0" role="tablist" aria-label="Day">
         {days.map((d) => {
           const sel = sameDay(d, day);
           const n = sessions.filter((s) => sameDay(s.startsAt, d) && !['CANCELLED', 'DECLINED'].includes(s.status)).length;
           return (
-            <button key={d.toISOString()} type="button" role="tab" aria-selected={sel} onClick={() => setDay(d)} className={cn('flex w-14 shrink-0 flex-col items-center rounded-md py-2', sel ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-foreground')}>
+            <button key={d.toISOString()} type="button" role="tab" aria-selected={sel} onClick={() => setDay(d)} className={cn('flex w-14 shrink-0 flex-col items-center rounded-md py-2 @md/page:w-auto @md/page:min-w-0', sel ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-foreground')}>
               <span className={cn('text-caption', sel ? 'text-primary-foreground' : 'text-muted-foreground')}>{fmtWeekday(d)}</span>
               <span className="tabular text-title">{dayOfMonth(d)}</span>
               <span className={cn('mt-0.5 h-1.5 w-1.5 rounded-full', n ? (sel ? 'bg-primary-foreground' : 'bg-primary') : 'bg-transparent')} />
