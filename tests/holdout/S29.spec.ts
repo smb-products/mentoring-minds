@@ -19,12 +19,11 @@ function watchHydration(page: Page) {
   return seen;
 }
 
-/** The screen is hydrated and usable: switching to "Create account" and back works. */
+/** The screen is hydrated and usable: Show and Hide work. */
 async function usable(page: Page) {
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await expect(page.getByRole('textbox', { name: 'Your name' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByRole('button', { name: 'Hide', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show', exact: true })).toHaveCount(1);
 }
 
 test('a signed-out visitor sent away from a family or admin page lands on a sign-in screen with no mismatch', async ({ page }) => {

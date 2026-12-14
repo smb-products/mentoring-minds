@@ -41,7 +41,7 @@ test.describe('signed out', () => {
     const heading = await box(h1);
     expect(heading.x + heading.width).toBeGreaterThan(vw / 2 + 150);
 
-    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '#request-invite');
     await expect(hero.getByRole('link', { name: 'See rates' })).toHaveAttribute('href', '#rates');
     // The page title keeps K-7: only the hero's text changed.
     await expect(page).toHaveTitle('Mentoring Minds Academy: math tutoring K-7');

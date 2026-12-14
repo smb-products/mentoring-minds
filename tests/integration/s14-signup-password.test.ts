@@ -10,7 +10,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { as, db, fails, freshDemo, ok } from './helpers';
 import { DEMO_PASSWORD } from '../../prisma/data';
 import { MAX_PASSWORD } from '@/lib/auth-rules';
-import { createAccount } from '@/app/(auth)/sign-in/actions';
+import { createAccountFromLink } from '@/app/(auth)/join/[token]/actions';
+import { codeHint, hashCode, hashLink, makeCode, makeLinkToken } from '@/lib/codes';
 import * as families from '@/server/families';
 
 /** The Auth.js config lib/auth.ts builds, so the real password check can run (setup.ts mocks lib/auth). */
@@ -32,6 +33,13 @@ const form = (fields: Record<string, string>) => {
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
   return f;
 };
+/** An account made from a new invite link: the only way to sign up since 2026-12-09. */
+const signUp = async (fields: Record<string, string>) => {
+  const token = makeLinkToken();
+  const code = makeCode();
+  await db.invite.create({ data: { codeHash: hashCode(code), codeHint: codeHint(code), linkHash: hashLink(token), parentName: fields.name, plannedStudents: [], expiresAt: new Date(Date.now() + 86400000) } });
+  return createAccountFromLink(undefined, form({ token, ...fields }));
+};
 const authorize = async () => {
   await vi.importActual<typeof import('@/lib/auth')>('@/lib/auth');
   const fn = authConfig.current?.providers.find((p) => p.id === 'credentials')?.options?.authorize;
@@ -43,7 +51,7 @@ describe('S14: one MAX_PASSWORD for sign-up, sign-in and changePassword', () => 
   it('is 200, and the three schemas use it with no bare 200 left', () => {
     expect(MAX_PASSWORD).toBe(200);
     const files = {
-      'src/app/(auth)/sign-in/actions.ts': /createSchema[\s\S]*?password: z\.string\(\)[^\n]*\.max\(MAX_PASSWORD, 'That password is too long'\)/,
+      'src/app/(auth)/join/[token]/actions.ts': /createSchema[\s\S]*?password: z\.string\(\)[^\n]*\.max\(MAX_PASSWORD, 'That password is too long'\)/,
       'src/lib/auth.ts': /credentialsSchema = [^\n]*password: z\.string\(\)\.min\(1\)\.max\(MAX_PASSWORD\)/,
       'src/server/families.ts': /currentPassword: z\.string\(\)\.max\(MAX_PASSWORD\)[^\n]*newPassword: z\.string\(\)[^\n]*\.max\(MAX_PASSWORD, 'That password is too long'\)/,
     };
@@ -57,7 +65,7 @@ describe('S14: one MAX_PASSWORD for sign-up, sign-in and changePassword', () => 
 
   it('sign-up refuses MAX_PASSWORD + 1 characters and creates no account', async () => {
     const email = 's14.long@example.com';
-    const res = await createAccount(undefined, form({ name: 'Too Long', email, password: 'x'.repeat(MAX_PASSWORD + 1) }));
+    const res = await signUp({ name: 'Too Long', email, password: 'x'.repeat(MAX_PASSWORD + 1) });
     expect(res).toEqual({ error: 'That password is too long' });
     expect(await db.user.findUnique({ where: { email } })).toBeNull();
   });
@@ -65,18 +73,18 @@ describe('S14: one MAX_PASSWORD for sign-up, sign-in and changePassword', () => 
   it('exactly MAX_PASSWORD characters still signs up, and then signs in', async () => {
     const email = 's14.max@example.com';
     const password = 'y'.repeat(MAX_PASSWORD);
-    expect(await createAccount(undefined, form({ name: 'Max Length', email, password }))).toBeUndefined();
+    expect(await signUp({ name: 'Max Length', email, password })).toBeUndefined();
     const user = await db.user.findUniqueOrThrow({ where: { email } });
-    expect(user).toMatchObject({ role: 'PARENT', status: 'PREVIEW' }); // waits for Vienne's approval (2026-12-01)
+    expect(user).toMatchObject({ role: 'PARENT', status: 'ACTIVE' }); // the invite link lets them in
     expect(await bcrypt.compare(password, user.passwordHash!)).toBe(true);
     const signIn = await authorize();
     expect(await signIn({ email, password })).toMatchObject({ email });
   });
 
   it('sign-up is otherwise unchanged: the short-password and taken-email messages', async () => {
-    expect(await createAccount(undefined, form({ name: 'Short', email: 's14.short@example.com', password: 'short' }))).toEqual({ error: 'Use at least 8 characters' });
+    expect(await signUp({ name: 'Short', email: 's14.short@example.com', password: 'short' })).toEqual({ error: 'Use at least 8 characters' });
     expect(await db.user.findUnique({ where: { email: 's14.short@example.com' } })).toBeNull();
-    expect(await createAccount(undefined, form({ name: 'Again', email: 's14.max@example.com', password: 'another-password' }))).toEqual({
+    expect(await signUp({ name: 'Again', email: 's14.max@example.com', password: 'another-password' })).toEqual({
       error: 'There’s already an account with that email. Sign in instead.',
     });
   });

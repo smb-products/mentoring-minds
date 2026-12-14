@@ -28,8 +28,8 @@ const APP_LINES = [
   'Message Mrs. Elliott directly, plus video sessions when needed',
 ];
 const STEPS: [string, string][] = [
-  ['Create your account', 'Sign up with your email or Google.'],
-  ['Add your child', 'Their first name and grade.'],
+  ['Message Mrs. Elliott', 'Tell her your child’s grade and what they need.'],
+  ['Get your sign-in', 'She sets up your family and sends it to you.'],
   ['Book your first session', 'Pick a time, and Mrs. Elliott confirms it.'],
 ];
 const THANKS = 'Thanks. Mrs. Elliott will email you soon.';
@@ -56,10 +56,10 @@ test.describe('signed out', () => {
     await expect(nav.getByRole('link', { name: 'Services' })).toHaveAttribute('href', '#services');
     await expect(nav.getByRole('link', { name: 'Rates' })).toHaveAttribute('href', '#rates');
     await expect(nav.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/sign-in');
-    await expect(nav.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(nav.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '#request-invite');
 
     await nav.getByRole('link', { name: 'Get started' }).click();
-    await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+    await expect(page).toHaveURL(/#request-invite$/);
     await page.goto('/');
     await nav.getByRole('link', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
@@ -101,13 +101,13 @@ test.describe('signed out', () => {
 
     const invite = hero.getByRole('link', { name: 'Get started' });
     const rates = hero.getByRole('link', { name: 'See rates' });
-    await expect(invite).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(invite).toHaveAttribute('href', '#request-invite');
     await expect(rates).toHaveAttribute('href', '#rates');
     await rates.click();
     await expect(page).toHaveURL(/#rates$/);
     await expect(region(page, 'Simple pricing')).toBeInViewport();
     await invite.click();
-    await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+    await expect(page).toHaveURL(/#request-invite$/);
   });
 
   test('the only gradients are the graph-paper hero and the highlight', async ({ page }) => {
@@ -207,13 +207,13 @@ test.describe('signed out', () => {
     expect(readFileSync(path.join(process.cwd(), 'src/components/landing/Landing.tsx'), 'utf8')).toMatch(/\{\/\* About Vienne[^*]*\*\/\}/);
   });
 
-  test('the dark panel holds L2’s form: it sends, shows L2’s message, and Ready to start links to sign-up', async ({ page, db }) => {
+  test('the dark panel holds L2’s form: it sends, shows L2’s message, and Sign in is there for families who have one', async ({ page, db }) => {
     await page.goto('/');
     const panel = page.locator('section#request-invite');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Questions? Message Mrs. Elliott');
     await expect(panel).toContainText('Send a request and we’ll reply within 48 hours.');
-    await expect(panel).toContainText('Ready to start? Create your account');
-    await expect(panel.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(panel).toContainText('Have a sign-in already? Sign in');
+    await expect(panel.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
     expect(await css(panel.locator('div').first(), 'background-color')).toBe('rgb(16, 24, 40)');
 
     const form = panel.getByRole('form', { name: 'Questions? Message Mrs. Elliott' });
@@ -227,8 +227,8 @@ test.describe('signed out', () => {
     await expect(form).toHaveCount(0);
     await expect.poll(() => db.inviteRequest.count({ where: { email: 'lena.park@example.com' } })).toBe(1);
 
-    await panel.getByRole('link', { name: 'Create your account' }).click();
-    await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+    await panel.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
   });
 
   test('the footer: Privacy and Sign in work, and the copyright line', async ({ page }) => {
