@@ -34,9 +34,9 @@ test('on a 320px phone: nothing sideways, hero, header and rates all fit, and Si
     expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
 
-  // Open sign-up (J3, lead edit): the hero's call to action is 'Get started', and it goes to sign-up.
+  // Open sign-up (J3, lead edit): the hero's call to action is 'Get started', and it goes to the message form (2026-12-09).
   await page.locator('main').getByRole('link', { name: 'Get started' }).first().click();
-  await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+  await expect(page).toHaveURL(/#request-invite$/);
   await page.goto('/');
   await signIn.click();
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -47,5 +47,8 @@ test('with made-up query and cookie values the polished page carries no family o
   expect(res.status()).toBe(200);
   const body = await res.text();
   expect(body).toContain('Mrs. Elliott');
-  expect(body).not.toMatch(/Mateo|Lucia|Noah|Sofia|Mendoza|Grace Kim|@example\.com|adminNotes|meetingUrl|mailto:|tel:/);
+  expect(body).not.toMatch(/Mateo|Lucia|Noah|Sofia|Mendoza|Grace Kim|@example\.com|adminNotes|meetingUrl|tel:/);
+  // mailto: only to Mrs. Elliott's public email (CHANGES.md 2026-12-01).
+  // The page's inline data escapes quotes (\"), so a link ends at a backslash too.
+  for (const [href] of body.matchAll(/mailto:[^"'\\\s>]*/g)) expect(href).toMatch(/^mailto:mentoringminds3@gmail\.com(\?|$)/);
 });

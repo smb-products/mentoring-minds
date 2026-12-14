@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BellOff, BellRing, CalendarCheck, CalendarClock, CalendarX, ClipboardCheck, FileBarChart, MessageSquare, RotateCcw, UserRoundCheck, Inbox } from 'lucide-react';
+import { BellOff, BellRing, CalendarCheck, CalendarClock, CalendarX, ClipboardCheck, FileBarChart, MessageSquare, RotateCcw, UserRoundCheck, Inbox, Video } from 'lucide-react';
 import { useQuery } from '../../api';
 import { cn } from '../../lib/cn';
 import { fmtAgo } from '../../lib/format';
@@ -55,6 +55,7 @@ const ICONS = {
   SESSION_CHANGED: CalendarClock,
   SESSION_CANCELLED_BY_PARENT: CalendarX,
   SESSION_REMINDER: CalendarClock,
+  SESSION_CALL_STARTED: Video,
   MESSAGE_RECEIVED: MessageSquare,
   SUBMISSION_RECEIVED: ClipboardCheck,
   INVITE_REDEEMED: UserRoundCheck,
@@ -63,8 +64,9 @@ const ICONS = {
 };
 
 export function useUnreadNotifications() {
-  const { source: api } = useShell();
-  const { data } = useQuery(() => api.notifications.listForUser().catch(unlessLocked([])), [api]);
+  const { source: api, role } = useShell();
+  // Alerts go to the grown-ups: a child's sign-in has none.
+  const { data } = useQuery(() => (role === 'student' ? [] : api.notifications.listForUser().catch(unlessLocked([]))), [api, role]);
   return (data ?? []).filter((n) => !n.readAt).length;
 }
 
@@ -90,7 +92,7 @@ export function NotificationsPanel({ onDone }) {
           <BellOff size={18} strokeWidth={1.75} aria-hidden /> Nothing new.
         </div>
       ) : (
-        <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+        <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain">
           {data.map((n) => {
             const Icon = ICONS[n.type] ?? Inbox;
             return (

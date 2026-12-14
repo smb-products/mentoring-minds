@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { SiteFooter, SiteHeader } from '@/components/landing/SiteChrome';
-import { SITE_URL } from '@/components/landing/site';
+import { CONTACT_EMAIL, SITE_URL, mailtoTutor } from '@/components/landing/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -14,7 +14,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: 'What the app stores',
     body: (
       <ul className="list-disc space-y-1.5 pl-5">
-        <li>Your account: signing up asks for your name and email, and your children’s first names and grades. You can add a phone number. If you sign in with Google, Google shares only your name and email.</li>
+        <li>Your account, which Mrs. Elliott makes: your name, a username, and your email and phone number if you give them. If you sign in with Google, Google shares only your name and email.</li>
+        <li>A child’s own sign-in, only if Mrs. Elliott makes one: their name, a username and a password. We don’t ask a child for an email. If the family wants a child’s video-call invites to reach the child too, Mrs. Elliott can add one, and removes it when you ask.</li>
         <li>Your children’s first names and grades.</li>
         <li>Sessions, and Mrs. Elliott’s notes about them.</li>
         <li>Homework, and the photos of it you send.</li>
@@ -30,7 +31,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: 'Who else handles it',
-    body: <p>We never sell or share your information. Only the services that run the app handle it: Vercel (hosting), Neon (the database), Google (if you sign in with Google) and, if you turn on notifications, your phone’s notification service (Apple or Google), which delivers them.</p>,
+    body: <p>We never sell or share your information. Only the services that run the app handle it: Vercel (hosting), Neon (the database), Google (if you sign in with Google), Resend (which sends our emails) and, if you turn on notifications, your phone’s notification service (Apple or Google), which delivers them.</p>,
   },
   {
     title: 'Where it lives',
@@ -44,7 +45,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: 'How to delete it',
     body: (
       <p>
-        Ask Mrs. Elliott, and she deletes your family, or one child, with everything stored about them. Copies in the
+        Ask Mrs. Elliott (in Messages, or at{' '}
+        <a href={mailtoTutor('Please delete our Mentoring Minds data')} className="text-brand underline-offset-4 hover:underline">{CONTACT_EMAIL}</a>), and she deletes your family, or one child, with everything stored about them. Copies in the
         database’s backups clear on their own once its restore window passes.
       </p>
     ),

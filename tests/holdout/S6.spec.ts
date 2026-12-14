@@ -4,7 +4,7 @@
  * what an old demo browser saved changes nothing, and the account menu offers no other person.
  */
 import { USERS, expect, freshData, test, type Who } from '../e2e/support/fixtures';
-import { main, openAccount } from '../e2e/support/ui';
+import { main, openAccount, waitingForApproval } from '../e2e/support/ui';
 
 freshData();
 
@@ -63,7 +63,8 @@ const OWN: Record<'vienne' | 'ana' | 'tom', { home: string; others: RegExp }> = 
 };
 
 for (const who of Object.keys(OWN) as (keyof typeof OWN & Who)[]) {
-  test(`${who}: the account menu is theme, text size and sign out, with nobody to switch to; signing out locks the app`, async ({ page, as }) => {
+  test(`${who}: the account menu is theme, text size and sign out, with nobody to switch to; signing out locks the app`, async ({ page, as, db }) => {
+    if (who === 'tom') await waitingForApproval(db); // a preview parent with a child: the locked app (2026-12-01)
     await as(who);
     await page.goto(OWN[who].home);
     const panel = await openAccount(page);

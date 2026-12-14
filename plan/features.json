@@ -2104,6 +2104,550 @@
         "A parent who taps quickly hits it too: her time silently clears and Send stays off.",
         "Keep the slot object from the new list (match on startsAt), so the request sends what the server offers now."
       ]
+    },
+    {
+      "id": "S40",
+      "title": "Vienne's account opens only her pages: the proxy sends her from any /parent page to /admin/today",
+      "spec": "tests/proxy.test.ts",
+      "deps": [],
+      "status": "review",
+      "touches": [
+        "src/proxy.ts",
+        "tests/proxy.test.ts",
+        "plan/reports/S40.md"
+      ],
+      "checks": [
+        "redirectFor in src/proxy.ts: a signed-in ADMIN asking for /parent or any path under /parent/ ('/parent/home', '/parent/sessions', '/parent/messages', '/parent/learning', '/parent/learning/<id>', '/parent/progress', or one that doesn't exist) is redirected to /admin/today, before the page renders. The (parent) layout's own redirect stays, as a second check.",
+        "Whole segment only: '/parents', '/parentx/home' and '/parent-home' are not treated as parent pages. A parent still opens every /parent page, Vienne still opens every /admin page, and the rest of redirectFor (signed out, /, /sign-in, /privacy, the Open Graph image, /join/<token>, a parent on /admin) is unchanged. Server functions keep their own guards: this is routing only.",
+        "Tests: tests/proxy.test.ts covers each case above, and tests/e2e/auth.spec.ts 'Vienne opening a parent screen goes to her own' still passes on a production build."
+      ],
+      "hints": [
+        "Javaris approved 2026-12-06 (via OSA): Vienne's account is admin-only. A lead's small fix (Zero); Axis merges."
+      ]
+    },
+    {
+      "id": "S41",
+      "title": "Vienne can change a parent's email (families.updateParent takes email)",
+      "spec": "tests/integration/s41-parent-email.test.ts (new)",
+      "deps": [],
+      "held": "zero",
+      "touches": [
+        "src/server/families.ts",
+        "src/lib/auth-rules.ts",
+        "tests/integration/s41-parent-email.test.ts",
+        "tests/integration/lookalike-text.test.ts",
+        "plan/reports/S41.md"
+      ],
+      "checks": [
+        "families.updateParent({ parentId, name?, email?, phone? }) also takes email. It's trimmed and lowercased (sign-in looks emails up lowercased). A bad address is INVALID 'Check the email address', and one over MAX_EMAIL (254, a named constant) is INVALID 'Keep the email address under 254 characters'. Neither message echoes the input. name and phone behave as today. It returns userSummary with the new email.",
+        "An email another account already has (any role, any case, Vienne's included) is CONFLICT 'Another account already uses that email.' and nothing changes. Two calls at once giving two parents the same new email store it once: the other gets the same CONFLICT (the unique index's error is caught), never a 500. A parent's own current email, in any case, is ok and changes nothing.",
+        "When the email really changes, one transaction sets it, sets emailVerified to null (Vienne typed it; nobody proved it) and removes the parent's Google sign-ins (their Account rows), so the old address's Google account can't sign in to this family again. The password and open sessions stay (sessionVersion unchanged): the new email with the same password signs in, and the old email gets the usual wrong-email-or-password refusal. Afterwards, a first Google sign-in on the new address (secureLinkedAccount, src/lib/auth-rules.ts) marks it verified, removes the password and signs out older sessions, as for any unverified address. The test calls secureLinkedAccount to show it.",
+        "refreshToken (src/lib/auth-rules.ts) also selects email and puts it on the token, so an open session's account menu (AccountMenu.jsx reads user.email) shows the new address on its next request. The test calls refreshToken to show it.",
+        "Guards as today: requireAdmin first. A parent (on their own id too) is FORBIDDEN, signed out is UNAUTHENTICATED, Vienne's own id or a missing id is NOT_FOUND. The answer never holds passwordHash, emailVerified or Account data. p-sec, permissions, leaks and the contract test stay green, with no schema change.",
+        "Reopened (Rigg's holdout, 2026-12-13, plan/holdouts/S41.test.ts): the taken-email check compares exactly, in any case. An underscore or a percent sign in the new address is just a character, so 'a_b@…' is free when only 'axb@…' exists, and 'AXB@…' is still CONFLICT. It's fixed in Zero's lead fix f/S44-r1, with S44's reopen (same root cause).",
+        "Tests: tests/integration/s41-parent-email.test.ts, with as() against Postgres, covers each check above, including refreshToken, secureLinkedAccount, the race (Promise.all of two updateParent calls) and signing in with the new and old email (the credentials authorize path). Lanes can't write docs/: the report gives the docs/CONTRACT.md families line with updateParent({ parentId, name?, email?, phone? }), and a lead adds it to this PR before it queues."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-06, via OSA): Vienne can override any family or student info. Today updateParent takes only name and phone (src/server/families.ts). Everything a child has that she needs is already in updateStudent and books.setHasBook. S42 builds the screen on this.",
+        "Held for Zero. Zero's review of #220 (2026-12-06) set check 3's follow-on and the refreshToken check.",
+        "Vienne should double-check the address before saving: whoever owns it can sign in to the family with Google.",
+        "A parent who only used Google and whose email Vienne changes keeps their open session. After that they sign in with Google on the new address (linked by email, as for Vienne), or Vienne resets their password.",
+        "Demo addresses only in tests (example.com). No real email anywhere.",
+        "Reopen r1 (2026-12-13): fixed by Zero's lead fix on f/S44-r1 (src/server/families.ts), so no lane claims it. Its test is tests/integration/lookalike-text.test.ts."
+      ],
+      "status": "review"
+    },
+    {
+      "id": "S42",
+      "title": "Family page: Vienne edits the parent's details and each child's details",
+      "spec": "tests/e2e/s42-family-edits.spec.ts (new)",
+      "deps": [
+        "S41",
+        "S43"
+      ],
+      "touches": [
+        "src/ui/pages/admin/FamilyPage.jsx",
+        "tests/e2e/s42-family-edits.spec.ts",
+        "plan/reports/S42.md"
+      ],
+      "checks": [
+        "The family page header gets an 'Edit details' button, beside 'Reset password'. It opens a drawer titled 'Edit family details' with Name, Email and Phone, filled in from the family. 'Save' sends families.updateParent only the fields she changed. On ok, the toast says 'Details saved', the drawer closes and the page shows the new name, email and phone. A refusal (an email another account has, a bad address) shows the server's message in the drawer and keeps what she typed. Emptying Phone clears it.",
+        "Each child card gets an 'Edit' button (aria-label 'Edit <full name>'), next to Delete. It opens a drawer titled 'Edit <first name>' with First name, Last name, Grade (K to 7, labels from gradeLabel), School and 'Goals from the family', filled in. 'Save' sends families.updateStudent only the fields she changed, and the toast says 'Saved'. The card shows the server's answer, so a grade change resets the book line as the server does. A refusal shows the server's message in the drawer.",
+        "On the book line, when the child has the book, a 'They don’t have it' button calls books.setHasBook({ studentId, hasBook: false }) with the toast 'Marked as not having the book'. 'They have it' stays as it is.",
+        "Nothing else on the page changes: private notes, Delete, Delete family, Reset password, Pause, Approve, Make active, Message, their wording and every label a test reads stay (AGENTS.md rule 10). The drawers use the page's own Drawer, Field, Input, Textarea and Button, so they follow docs/DESIGN.md. At 390px nothing scrolls sideways. Screen only: no src/server or src/lib edits.",
+        "Reopened (Rigg's holdout plan/holdouts/S42.spec.ts, 2026-12-13): on Vienne's phone (390×844, her seeded Large text) no demo family page scrolls sideways, measured on html, body and the page's own scrolling box (the h1's first overflow-y:auto ancestor), not only the document. Today David Okafor's page is 37px too wide and Priya Patel's 71px. The cause is the lower grid (Recent session notes, Upcoming, Activity; FamilyPage.jsx, `grid items-start gap-5 @4xl/page:grid-cols-[…]`): below @4xl/page it has no column template, so its one column grows to its widest line. Give it `grid-cols-[minmax(0,1fr)]` below @4xl/page (as R4 did on the Resource page), and check that the Upcoming and Activity rows' text wraps inside the card. Look only: nothing else on the page changes.",
+        "Tests: tests/e2e/s42-family-edits.spec.ts, on a production build, with the test fixture (it fails on console errors). Each test creates its own family with db (as tests/e2e/s23-delete-on-request.spec.ts does, example.com addresses) and signs in as vienne. It edits the parent's name, email and phone, typing the email with pressSequentially (so a focus bug like S43's fails it) and checks the page after a reload. It tries an email a demo parent has and sees 'Another account already uses that email.' with nothing saved. It edits a child's first name, grade, school and goals, and checks the card after a reload. It marks the book as not had. A @phone test opens both drawers at 390px with no sideways scroll. The earlier specs and the whole browser suite pass. The sideways case at Large text is Rigg's holdout (plan/holdouts/S42.spec.ts): s42-family-edits.spec.ts is merged and locked, so it stays as it is."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-06, via OSA): Vienne can override any family or student info. Today her family page lets her edit only a child's private notes and mark 'They have it' (src/ui/pages/admin/FamilyPage.jsx). updateStudent already takes firstName, lastName, grade, school, goals and adminNotes for her. S41 adds email to updateParent.",
+        "Not in this ticket (each needs its own approval): adding a child from the family page (addStudent has no screen), pausing or archiving one child (updateStudent status, archiveStudent), and moving a child to another family.",
+        "useAction refreshes the family read after each write (src/ui/api/live-hooks.js), so the drawer doesn't need its own reload.",
+        "Round 2: start from main (S42's first round merged). The fix is one class on the lower grid; run plan/holdouts/S42.spec.ts from a copy in tests/e2e, then delete the copy, as R4's round 2 did."
+      ]
+    },
+    {
+      "id": "S43",
+      "title": "Drawers and popovers keep focus while you type (Invite a family lost it after every letter)",
+      "spec": "tests/e2e/s43-drawer-typing.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/ui/Overlay.jsx",
+        "tests/e2e/s43-drawer-typing.spec.ts",
+        "plan/reports/S43.md"
+      ],
+      "checks": [
+        "In src/ui/components/ui/Overlay.jsx, Drawer's focus effect (deps [open, onClose]) and Popover's (deps [open, onClose, ignoreRef]) rerun whenever the parent passes a new onClose, which an inline close function does on every render. Each rerun focuses the opener, then the panel, so the field being typed in loses focus after every letter. After this ticket each effect runs when open changes and not otherwise: it reads onClose (and Popover's ignoreRef) through a ref kept current on every render. Escape, Tab staying inside the drawer, the backdrop and Close button, swipe down on phones, and focus going back to the opener on close all work as today.",
+        "Only Overlay.jsx changes: no page, wording, layout or label changes (AGENTS.md rule 10), and the callers keep their inline onClose.",
+        "Tests: tests/e2e/s43-drawer-typing.spec.ts, on a production build, with the test fixture (it fails on console errors), signed in as vienne. In Families, 'Invite a family': it types into 'Parent’s name', 'Email (optional)' and a child's 'First name' with pressSequentially (fill() sets the whole value at once and misses the bug). Each field keeps focus (toBeFocused) and ends with exactly the typed text. Escape closes the drawer and focus is back on the button that opened it. It does the same in the FAST result drawer on a child's card (its 'Scale score' field). A @phone test types into the invite drawer at 390px. The report shows the invite test failing on main's Overlay.jsx before the fix. The whole browser suite passes."
+      ],
+      "hints": [
+        "URGENT (Javaris, 2026-12-06): Vienne hit it in production. In FamiliesPage's InviteDrawer, close() is a new function on each render, and every keystroke renders it. Every drawer or popover with an inline onClose has the same risk.",
+        "Keep the effect bodies as they are. Something like const onCloseRef = useRef(onClose); onCloseRef.current = onClose; then call onCloseRef.current() inside the effect and depend on [open].",
+        "S42's new drawers on the family page rely on this fix, so S42 waits for it."
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Spacing pass 1: admin screens and the shared pieces (cards, drawers, headers, thread, FAST, session rows)",
+      "spec": "tests/e2e/r4-spacing.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/pages/admin/",
+        "src/ui/components/ui/Display.jsx",
+        "src/ui/components/ui/Overlay.jsx",
+        "src/ui/components/shell/Masthead.jsx",
+        "src/ui/components/messages/Thread.jsx",
+        "src/ui/components/fast/FastResults.jsx",
+        "src/ui/components/sessions/SessionParts.jsx",
+        "tests/e2e/r4-spacing.spec.ts",
+        "plan/reports/R4.md"
+      ],
+      "checks": [
+        "Broken at 390px with Vienne's Large text (the seed gives her account textSize LARGE, in production too): (a) Resource page: the Details card stays inside the screen. The grid at ResourcePage.jsx:78 gets grid-cols-[minmax(0,1fr)] (or min-w-0 on its two columns), and the Type options scroll or wrap inside the card. (b) Assignment page student rows: the name column (AssignmentPage.jsx:55) gets basis-40, so the name and 'Sent … ago' each stay on one line, and the score, stars, badge and button wrap below them. (c) Message thread on a phone (MessagesPage.jsx:74, today a fixed h-[calc(100dvh-19.5rem)]): the reply box and Send sit fully above the phone nav at NORMAL, LARGE and XLARGE text. (d) The area tag on the Assignment page's question rows (AssignmentPage.jsx:193) is really hidden below @3xl/app (the drawer is portaled outside the page container, so a /page query never matches there): cn() doesn't drop AreaTag's own inline-flex, so wrap it in a span that carries hidden/@3xl/app:inline-flex.",
+        "Shared pieces, which parent screens also get: Figures grid (Display.jsx:203) gap-2.5 → gap-3. AreaBars (Display.jsx:108, 117) space-y-3 → space-y-4 and mt-1.5 → mt-2. Drawer (Overlay.jsx) on desktop: header py-4 → pt-5 pb-4, footer py-3 → py-4, and the phone safe-area bottom padding stays. PageHeader (Masthead.jsx:29, 34): gap-y-3 → gap-y-4, actions gap-2 → gap-2.5. Thread (Thread.jsx:67, 78): quick replies px-3 → px-4 @3xl/page:px-6, composer gap-2 p-3 → gap-3 px-4 py-3 @3xl/page:px-6. FastResults: result rows (:51) gap-3 px-3 py-2.5 → gap-4 px-4 py-3 and their list (:49) mt-2 → mt-3, and the drawer's Areas list (:144, :154) space-y-3 → space-y-4 and mt-1 → mt-1.5. Session rows (SessionParts.jsx:50): the time column w-[4.6rem] → w-[5.25rem], so '11:00 AM' stays on one line at Large text.",
+        "Admin screens: Families: each card's children box (FamiliesPage.jsx:86, 89) p-2 → p-2.5, space-y-1.5 → space-y-2 (the child rows keep px-2 py-1.5, which tests/r3-design pins), and the search and filter row (:54) gap-2.5 → gap-3. Family: the email, phone and status row (FamilyPage.jsx:64, 67) keeps gap-2, which tests/r3-design pins, and its status badge gets h-9 @max-3xl/app:h-10 to match the pills. Answer key rows (AnswerKeyPage.jsx:88) py-2.5 → py-3. Settings: Weekly hours bars (SettingsPage.jsx:72) py-[3px] → py-1, day editor rows (:85) py-3 → py-4. All assignments: the student initials (AssignmentsPage.jsx:89) gap-1 → gap-1.5.",
+        "Look only (AGENTS.md rule 10): wording, layout order, roles and every label a test reads stay, and dark mode keeps working. The phone page edge stays px-4 (AppShell.jsx) in this pass. Line numbers are main's on 2026-12-06: find the classes, not the line. tests/r1-design, r2-design, r3-design, p2a-design, p2b-design and heading-font-design pass unchanged.",
+        "Reopened (Rigg's holdout, 2026-12-13, plan/holdouts/R4.spec.ts): the thread on Vienne's phone must also fit a real iPhone's visible height, 390×664 (Safari's chrome takes the rest), and any height between that and 844, at NORMAL, LARGE and XLARGE text. Today at XLARGE the box's floor (MessagesPage.jsx's min-h-[22rem]) is taller than the room left, so the reply box and Send open behind the bottom navigation. Size the box from the screen alone (drop or lower the floor, keeping the text-size division) so the composer's bottom is never below the navigation's top; the message list scrolls inside the thread.",
+        "Tests: tests/e2e/r4-spacing.spec.ts, on a production build with the test fixture, signed in as vienne at 390×844 and 1280×800. At 390: the Resource page's Details card's right edge is within the viewport and nothing scrolls sideways. Each Assignment page student name is one line tall. With Vienne's textSize set to NORMAL, LARGE and XLARGE in turn (in the test, through db), at 390×844, the thread's reply box and Send end above the phone nav's top edge. A session row's '11:00 AM' (or any time) is one line. The Assignment page's area tags aren't visible. Sizes are in rem, because the app's root font is 15px (globals.css): the Figures grid gap is 0.75rem at 390 and 1rem at 1280 (@3xl/page:gap-4, unchanged), and at 1280 an open drawer's footer has 1rem top and bottom padding and the AreaBars rows are 1rem apart. The whole browser suite and every holdout pass. The 390×664 case (and heights up to 844) is Rigg's plan/holdouts/R4.spec.ts: r4-spacing.spec.ts is merged and locked, so it stays at 390×844.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did. OSA screenshots the PR at 390px and 1280px, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved a spacing pass (2026-12-06, via OSA): 'create more space in our layout where it's needed'. Axis's screenshots and the cramped-spot list are in ~/.avel/assets/spacing-2026-12-06/ (admin-*.png).",
+        "Runs in parallel with R5 (no shared touches). R5 owns the parent pages, RequestSessionDrawer and ChildSwitcher: don't edit those here.",
+        "S42 (on hold) also edits FamilyPage.jsx. Whichever merges second takes the other's lines."
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Spacing pass 2: parent screens (answers list, Home progress, request drawer, child chips)",
+      "spec": "tests/e2e/r5-spacing.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/pages/parent/",
+        "src/ui/components/sessions/RequestSessionDrawer.jsx",
+        "src/ui/components/shell/ChildSwitcher.jsx",
+        "tests/e2e/r5-spacing.spec.ts",
+        "plan/reports/R5.md"
+      ],
+      "checks": [
+        "Broken at 390px: on a homework page's Answers list (AssignmentItemPage.jsx:119) the area tag ('Geometry, measurement and data') shows on a phone and overlaps 'Answered 56'. It's meant to be hidden below @xl/page, but cn() doesn't drop AreaTag's own inline-flex. Wrap it in a span that carries hidden/@xl/page:inline-flex, so on a phone the row is the mark, the number and 'Answered …' only. Each row (:111) py-2.5 → py-3.",
+        "Home: the Latest progress skill rows (HomePage.jsx:198) gap-y-3 py-4 → gap-y-4 py-5.",
+        "Request a session drawer (RequestSessionDrawer.jsx): the place cards (:130, :134) are 8px apart and tight inside, so gap-2 → gap-2.5 and py-2.5 → py-3, keeping px-2.5 (more side padding cuts addresses on a phone). The day strip (:149) and the time grid (:178) gap-2 → gap-2.5. S39's kept-choice behaviour doesn't change.",
+        "Child chips (ChildSwitcher.jsx:22): pl-1.5 pr-3 → pl-2 pr-3.5, so the initials aren't against the chip's edge.",
+        "Look only (AGENTS.md rule 10): wording, layout order, roles and every label a test reads stay, and dark mode keeps working. The phone page edge stays px-4 (AppShell.jsx) in this pass. Line numbers are main's on 2026-12-06: find the classes, not the line. tests/r1-design, r2-design, r3-design, p2b-design and heading-font-design pass unchanged. So does p2a-design, except the Home Latest progress classes that check 2 changes (now gap-y-4 px-4 py-5). The shared pieces parent screens also use (Figures, AreaBars, Thread, FastResults, Drawer) are R4's: don't edit them here.",
+        "Tests: tests/e2e/r5-spacing.spec.ts, on a production build with the test fixture, signed in as ana. At 390×844: on a graded homework page no area tag is visible in the Answers list, and no 'Answered …' text box overlaps another element in its row. Sizes are in rem, because the app's root font is 15px (globals.css): a child chip has 0.5rem left padding, and the request drawer's place cards are 0.625rem apart with 0.75rem top and bottom padding. Nothing scrolls sideways on Home, Sessions, Learning, a homework page, Progress or Messages. At 1280: the area tags are visible again. tests/e2e/s39-slot-kept.spec.ts, j2-open-signup.spec.ts and w6-scheduling.spec.ts pass unchanged. The whole browser suite and every holdout pass.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as P2b did. OSA screenshots the PR at 390px and 1280px, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved a spacing pass (2026-12-06, via OSA). Axis's screenshots are in ~/.avel/assets/spacing-2026-12-06/ (parent-*.png).",
+        "Runs in parallel with R4, which owns the shared components and the admin pages."
+      ]
+    },
+    {
+      "id": "S45",
+      "title": "Photo homework, server: Vienne assigns photographed pages or a worksheet that needs a hand-in, the family hands in photos or a file, she checks it (urgent-ish)",
+      "spec": "tests/integration/s45-photo-work.test.ts (new)",
+      "deps": [],
+      "held": "zero",
+      "touches": [
+        "prisma/schema.prisma",
+        "prisma/migrations/",
+        "src/server/assignments.ts",
+        "src/lib/photo-work.ts",
+        "src/lib/dto.ts",
+        "src/lib/files.ts",
+        "tests/integration/assign-link.test.ts",
+        "tests/integration/s45-photo-work.test.ts",
+        "tests/integration/accounts.test.ts",
+        "plan/reports/S45.md"
+      ],
+      "checks": [
+        "Schema, one additive migration (npx prisma migrate dev --name photo_work) that drops nothing: AssignmentKind gets PHOTO (pages Vienne photographed; the child works on paper and hands in photos), Assignment gets pages Json @default(\"[]\"), [{ fileId }] in page order (BOOK and PRACTICE rows keep []), and needsHandIn Boolean @default(false) (a practice worksheet the family hands in; every existing row stays false). Both go in this one migration, so production migrates once. The limits are named constants in src/lib/photo-work.ts: MAX_ASSIGNMENT_PAGES (10), MAX_HANDIN_PHOTOS (10) and MAX_PHOTO_SCORE (100), and a test reaches each one.",
+        "assignments.createPhotoAssignment({ title, instructions?, pages: fileId[], dueAt?, studentIds }): requireAdmin first, then parse. Title as in createPracticeAssignment (text(120), 'Give it a title'), instructions optText(1000). pages: none is INVALID 'Add a photo of the page first', more than MAX_ASSIGNMENT_PAGES is INVALID 'Up to 10 pages per assignment', the same file twice is INVALID 'That page is in twice'. Each page must be a finished upload (uploadedAt set) by the caller, of type image/png, image/jpeg or image/webp; otherwise INVALID 'Page <n> didn’t upload. Add it again.', and no message echoes a file id. studentIds as today (assignees(): 'Choose at least one student', any grade, an archived or missing student refused). It creates a PHOTO assignment (subject math) with the pages in order and one Submission per student, then, after it's written, notifies each parent as createPracticeAssignment does: ASSIGNMENT_GIVEN, title 'New homework for <first name>', body the title, href /parent/learning, about the child's submission id (a child's own sign-in gets its copy through notify's FOR_CHILD). It returns the assignment.",
+        "assignments.createPracticeAssignment also takes needsHandIn (boolean, default false; everything else as today, #244's url included). With true, it needs a library resource (resourceId) that has a file, of kind WORKSHEET or IMAGE: a pasted url, no resource, or a LINK, VIDEO or NOTE is INVALID 'Choose a worksheet from your library for a hand-in'. It saves needsHandIn on the assignment; the notification is as today. Without it, nothing changes.",
+        "The pages are private to the assigned families. canReadFile (src/lib/files.ts) lets an active parent open a page file only while one of their own non-archived children has a submission on an assignment whose pages hold it, and a child's own sign-in only for itself. Every other family, a paused or locked account and a signed-out caller get the same answer as for any file they can't open today, through getFileForUser and the /api/files/[id] route. fileIdsInUse counts every assignment's pages, so the daily clean-up and S23's dropUnusedFiles never remove a page while its assignment exists.",
+        "Reads: listAssignments, getAssignment and listForStudent give each assignment needsHandIn and pages: [{ id, filename, mimeType, sizeBytes, url }] (fileDTO, in page order, never the storage key or the uploader). BOOK and PRACTICE give []. getAssignment on a PHOTO assignment has items [] and areas []. submissionDTO's assignment summary (gradingQueue, Today's queue) carries needsHandIn too. A hand-in worksheet reaches the family as today's practice resource does (resourceForFamily, its file url). A family's listForStudent shows only its own children's submissions, as today, so no response names another family or child on the same assignment.",
+        "assignments.submitPhotoWork({ submissionId, photos: fileId[] }): requireLearner (a parent, or a child's own sign-in on their own work), with submitAnswerSheet's ownership rule (another family's submission and a missing one give the same FORBIDDEN). It takes a PHOTO assignment, or a PRACTICE one with needsHandIn; anything else is INVALID 'This one isn’t handed in with photos'. Not ASSIGNED or RETURNED: 'This was already handed in'. No photos: INVALID 'Add a photo of the finished work first'; more than MAX_HANDIN_PHOTOS: INVALID 'Up to 10 photos or files per hand-in'; a duplicate is refused. Each is a finished upload by the caller of type image/png, image/jpeg, image/webp or application/pdf (a file of the finished pages): otherwise INVALID 'Photo or file <n> didn’t upload. Add it again.', FORBIDDEN for someone else's file, as checkPhotos does. A guarded update (status still ASSIGNED or RETURNED) sets status SUBMITTED, photos [{ number: 1…n, fileId }] in the order given (so the existing photo DTO, file access and clean-up work unchanged), submittedById and submittedAt, and clears score, maxScore and stars. Two hand-ins at once store one; the other gets 'This was already handed in'. After it commits, notifyAdmins: SUBMISSION_RECEIVED, title '<first name> handed in <title>', body '<n> photo(s) to check.', href /admin/assignments/<assignmentId>, about the submission. A hand-in after a return replaces the earlier photos.",
+        "On a PHOTO submission, or a PRACTICE one with needsHandIn, markPracticeDone is INVALID 'Take a photo of the finished work and hand it in.' and submitAnswerSheet keeps its 'This isn’t a book assignment'. A PRACTICE one without needsHandIn is marked done exactly as today. returnSubmission works on any hand-in as today (a note is required, status RETURNED, WORK_RETURNED to the family).",
+        "assignments.gradePhotoWork({ submissionId, stars, score?, maxScore?, feedback? }): requireAdmin first. It takes a PHOTO assignment or a PRACTICE one with needsHandIn; anything else is INVALID 'This one has no hand-in to check'. Not SUBMITTED or GRADED: 'Nothing to grade yet'. stars is 1 to 3 ('Choose 1 to 3 stars'). score and maxScore come together or not at all ('Give the score and what it’s out of'), with 0 ≤ score ≤ maxScore and 1 ≤ maxScore ≤ MAX_PHOTO_SCORE ('The score can’t be more than what it’s out of'). feedback is optText(2000). It sets status GRADED, stars, score and maxScore (null when not given), feedback and gradedAt; she can save again on a GRADED one to change it. After it commits it notifies the parent as gradeSubmission does (WORK_GRADED, title 'Mrs. Elliott checked <first name>’s <title>', href /parent/learning), with body '<score> of <maxScore> points' or, with no score, '<stars> star(s)'. Vienne's Today grading queue (dashboard.getAdminToday) and gradingQueue list both kinds of hand-in as they list any SUBMITTED work.",
+        "Guards and tests: createPhotoAssignment and gradePhotoWork are requireAdmin; submitPhotoWork is requireLearner and joins the child-sign-in list in tests/integration/accounts.test.ts. p-sec, permissions, leaks, accounts and the contract test stay green. tests/integration/s45-photo-work.test.ts, with as() against Postgres and demo data only, covers each check above, for a PHOTO assignment and a hand-in worksheet: every refusal; needsHandIn with a url, a LINK and no resource; a PDF hand-in; markPracticeDone on a hand-in worksheet and on a plain practice; a parent calling the admin functions (FORBIDDEN) and signed out (UNAUTHENTICATED); page access for the assigned family, its child's own sign-in, another family and a paused family, through canReadFile and the download route; cleanUp keeping pages; the double hand-in (Promise.all); return then hand in again; a child's own sign-in handing in; the notifications. Lanes can't write docs/: the report gives the docs/CONTRACT.md assignments lines for the three new functions, the pages and needsHandIn fields and createPracticeAssignment's needsHandIn, and a lead adds them to this PR before it queues."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-12, via OSA), urgent-ish: 'an upload feature where she can take a picture of a paper with assignments or content and have students assigned to do the work.' Today it takes two screens (Content → new Worksheet or Image, then Assignments → Practice → pick it), and a family can only tap Done, with no photo of the work.",
+        "Javaris approved (2026-12-13, via OSA), extending S45–S48 before #243 merged: a library worksheet assigned as Practice can need a hand-in. With 'Needs hand-in' on, the family sees the worksheet, prints it, and hands in photos or a file of the finished pages through the same submitPhotoWork, PhotoPicker and Check drawer. Off (the default) keeps today's Done button.",
+        "The feature is S45 (server, held for Zero) → S46 (Vienne: From a photo, Needs hand-in, and the shared photo picker) and S48 (Vienne checks the hand-in) → S47 (the family hands in, reusing S46's picker) → S49 (phase 2: Write on it).",
+        "Zero owns the schema (Javaris): the shape above is a proposal, and Zero may change it in review (for example a relation instead of a Json column). The behaviour checks stay.",
+        "It has a migration: once it merges, production builds fail with PRODUCTION DATABASE NOT UP TO DATE until Javaris applies it (docs/DEPLOY.md, Releasing). The report ends status: blocked with 'migration: tell OSA before it queues', so Zero and OSA line up Javaris's migrate right after the merge.",
+        "Most of it exists already: Submission.photos ([{ number, fileId }]) and its DTO, checkPhotos, workOf/ownWork, the photo branch of canReadFile and fileIdsOf. Vienne's uploads go through content.createUpload/finishUpload as today (no daily cap for her).",
+        "Constants go in src/lib, not src/server: a 'use server' file may export only async functions.",
+        "#244 (on main) already changed createPracticeAssignment: an optional https url becomes a published LINK resource shared with the chosen students. needsHandIn sits beside it; tests/integration/assign-link.test.ts is in touches only in case its cases need the new field, and must stay green."
+      ]
+    },
+    {
+      "id": "S46",
+      "title": "New assignment → 'From a photo', and 'Needs hand-in' on a library worksheet (urgent-ish)",
+      "spec": "tests/e2e/s46-photo-assign.spec.ts (new)",
+      "deps": [
+        "S45"
+      ],
+      "touches": [
+        "src/ui/pages/admin/NewAssignmentPage.jsx",
+        "src/ui/components/learning/PhotoPicker.jsx",
+        "tests/e2e/s46-photo-assign.spec.ts",
+        "plan/reports/S46.md"
+      ],
+      "checks": [
+        "New assignment's 'From' choice gets a third option, 'From a photo', after 'The book' and 'A link or resource'. With it the 'What to do' card shows Title, a 'Pages' picker, 'Note for the family (optional)' and Due; Students lists everyone she teaches (as for a link). 'Assign to N students' sends assignments.createPhotoAssignment({ title, instructions, pages, dueAt, studentIds }) with the page file ids in order, and on ok shows the toast 'Assignment sent' and opens /admin/assignments/<id>, as the other kinds do. The button stays disabled until there's a title, at least one finished page and one student, and while a page is still uploading. A refusal shows the server's message in the toast and keeps everything she entered.",
+        "The picker is a new src/ui/components/learning/PhotoPicker.jsx, which S47 reuses, designed for a phone and a tablet first (Javaris, 2026-12-13: big buttons, pages in order, clear progress, retry, calm). (a) Buttons: two large buttons side by side, each at least 56px tall and half the width, stacking under 360px: 'Take a photo' (primary, Camera icon, file input accept=\"image/*\" capture=\"environment\") and 'Choose photos' (secondary, Images icon, accept=\"image/*\" multiple). On a device without touch ((hover: hover) and (pointer: fine), a desktop) 'Take a photo' is hidden and the area also takes dropped files, with a dashed 'Drop photos here' outline while something is dragged over it. (b) Tiles: each photo appears at once as a page-shaped tile (3:4, the whole page shown with object-contain on the muted surface, 16px corners as cards), from a local preview, before its upload ends; 2 across at 390px, 3 from 600px, 4 from 1024px. A number badge sits top-left and the label under it ('Page 1', 'Page 2', …; the word is a prop). Each tile has 'Remove page <n>' (an X at its top-right with a 44px hit area) and, when there are two or more, 'Move page <n> earlier' and 'Move page <n> later' arrow buttons under it (none on the first and last ends), so the order is fixed by tapping, not dragging. The numbers follow the order. (c) Progress: an uploading tile is dimmed with a spinner and 'Uploading…'; a line above the tiles says 'Uploading 2 of 3…' while any are going, then '3 pages ready' (the word is a prop). Uploads do not report a percentage (src/lib/upload-client.ts), so no percentage bar. (d) Failure: a tile whose upload failed gets a critical-tint border and its message, with 'Try again' (re-sends the same file, kept in memory) and Remove. Other tiles carry on. While any tile is uploading or failed, the parent's submit button stays disabled and the line says 'Wait for the pages to finish' or 'Fix or remove the page that didn’t upload'. (e) Each photo is shrunk with shrinkPhoto (src/ui/lib/shrinkPhoto.js) and uploaded with api.content.uploadFile, as the answer sheet does; a photo the browser can't read fails its tile with 'Use a JPG or PNG photo'. At the max prop (10 here, MAX_ASSIGNMENT_PAGES) both buttons are disabled and the line says 'That’s the most pages (10)'. A polite live region announces 'Page 2 added', 'Page 2 didn’t upload' and '3 pages ready'. It reports the finished file ids in order through onChange. (f) A files prop (S47 turns it on; off here) relabels the second button 'Choose photos or files', accepts image/* and application/pdf, and shows a PDF as a file tile (a FileText icon and its name), uploaded as it is, not shrunk. It uses the app's Button, tokens and dark mode (docs/DESIGN.md, Kids look included: the buttons get the chunky edge like every button), with nothing new beyond this list.",
+        "On 'A link or resource', when no link is pasted and the chosen library resource has a file (a worksheet or an image), a 'Needs hand-in' checkbox shows under it, off by default, with the hint 'The family hands in photos or a file of the finished pages, and you check them.'. Ticked, the assignment is sent with needsHandIn: true; unticked, the call is exactly today's (no needsHandIn). Pasting a link or choosing another resource unticks and hides it. #244's 'Link (optional)' and 'Or from your library' fields stay as they are.",
+        "Nothing else on the page changes: 'The book' and 'A link or resource' work, read and are labelled as today (AGENTS.md rule 10), and the picker uses the app's Button, Field and tokens (docs/DESIGN.md), in dark mode too. At 390px nothing scrolls sideways and the thumbnails wrap.",
+        "Reopened (2026-12-13, #261 red in fast): PhotoPicker passes tests/r2-design.test.ts and tests/r3-design.test.ts unchanged. The page-number badge and the 'Remove page n' button are rounded-md, not rounded-full (DESIGN.md: rounded-full only on avatars, status dots and counts), and the Remove button keeps its 44px hit area. Type uses only the scale's classes, with no '!' overrides (text-small, not text-small!).",
+        "Tests: tests/e2e/s46-photo-assign.spec.ts, on a production build, with the test fixture (it fails on console errors), signed in as vienne. It creates its own family and child with db (example.com addresses). It chooses 'From a photo', adds tests/e2e/files/page.png twice through the 'Choose photos' input (setInputFiles), moves Page 2 earlier (the first tile is now the second file), removes it and adds it again, makes one upload fail once (page.route on the upload step answering 500) and sees 'Try again' bring it back, types a title and a note, sets a due date, picks the child and assigns. The page is /admin/assignments/<id>, and db shows a PHOTO assignment with 2 pages in order and one ASSIGNED submission for the child. 'Assign' is disabled with no page, and again with no title. A second test picks a published worksheet from the library (one the seed has that its child can see, or one it shares with db), ticks 'Needs hand-in' and assigns: db shows PRACTICE with needsHandIn true; the same without the tick shows false, and with a pasted link the checkbox isn't there. A @phone test does the photo assignment at 390×844 with no sideways scroll. tests/e2e/w5-assignments.spec.ts and the whole browser suite pass."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-12, via OSA), urgent-ish: 'an upload feature where she can take a picture of a paper with assignments or content and have students assigned to do the work.' Today it takes two screens (Content → new Worksheet or Image, then Assignments → Practice → pick it), and a family can only tap Done, with no photo of the work.",
+        "Javaris approved (2026-12-13, via OSA), extending S45–S48 before #243 merged: a library worksheet assigned as Practice can need a hand-in. With 'Needs hand-in' on, the family sees the worksheet, prints it, and hands in photos or a file of the finished pages through the same submitPhotoWork, PhotoPicker and Check drawer. Off (the default) keeps today's Done button.",
+        "Upload design (Javaris via OSA, 2026-12-13): the picker and the hand-in must look and feel great on a phone and a tablet. The design is in the checks above, not a mockup: big camera and library buttons, page tiles in order, a running count, Try again on a failed tile, and a calm 'Handed in'.",
+        "The feature is S45 (server, held for Zero) → S46 (Vienne: From a photo, Needs hand-in, and the shared photo picker) and S48 (Vienne checks the hand-in) → S47 (the family hands in, reusing S46's picker) → S49 (phase 2: Write on it).",
+        "Runs beside S48 (no shared touches). S47 waits for this ticket because it reuses PhotoPicker.jsx: keep its props general (label, max, onChange, disabled).",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report, as R4 did. OSA screenshots it at 390px and 1280px, then asks a lead to queue it.",
+        "On iPhone, an image/* input hands the page over as a JPG, so HEIC needs nothing special. A photo the browser can't read shows 'Use a JPG or PNG photo' on its thumbnail.",
+        "Round 2: start from #261's branch (git fetch origin f/S46, then build on it): everything else in it was done. Fix only the design-test hits, then run npx vitest run --project unit before the browser tests."
+      ]
+    },
+    {
+      "id": "S47",
+      "title": "Homework from a photo or a hand-in worksheet: the family sees the pages, does the work on paper and hands in photos or a file (urgent-ish)",
+      "spec": "tests/e2e/s47-photo-hand-in.spec.ts (new)",
+      "deps": [
+        "S45",
+        "S46"
+      ],
+      "touches": [
+        "src/ui/pages/parent/AssignmentItemPage.jsx",
+        "src/ui/pages/parent/LearningPage.jsx",
+        "tests/e2e/s47-photo-hand-in.spec.ts",
+        "plan/reports/S47.md"
+      ],
+      "checks": [
+        "Learning (and a child's own Homework, which uses the same pages) lists a PHOTO assignment with the kind 'On paper' and an 'Open' button, as a practice one has. Its page (/parent/learning/<id>, /student/learning/<id>) has a 'What to do' card: Mrs. Elliott's note, then her pages in order, each an image (alt 'Page <n>') at the full width of its column with a 'Page 1 of 3' caption under it, opening full size in a new tab, with 'Do the work on paper, then take a photo of each page and hand it in.' (for a child's own sign-in: 'Do it on paper, …').",
+        "While it's ASSIGNED or RETURNED, a 'Hand in your work' card (on a phone it comes straight after Mrs. Elliott's pages; on a tablet in landscape and on a desktop it sits in the right column beside them) uses S46's PhotoPicker with its files prop on (so a PDF can go in too; labels 'Photo 1', 'Photo 2', …, max 10, MAX_HANDIN_PHOTOS) and a 'Hand it in' primary button under it, full width on a phone and at least 56px tall, disabled until one photo has finished uploading and while any is uploading or failed (the picker's line says why). While it sends it reads 'Handing in…'. It sends assignments.submitPhotoWork({ submissionId, photos }) and on ok shows the toast 'Handed in' with 'Mrs. Elliott will look at it.'. A refusal shows the server's message and keeps the photos. A RETURNED one shows Mrs. Elliott's note in the redo banner, as today, and they hand it in again.",
+        "A PRACTICE assignment with needsHandIn: 'What to do' shows the note, an 'Open the worksheet' button (the resource's file, in a new tab, where it can be printed; the app forbids framing, so no print-in-page) and 'Print it, do it on paper, then take a photo of each page and hand it in.'. There is no 'We’re done' button; the 'Hand in your work' card below is the same as for a PHOTO assignment, with the picker's files prop on, so a PDF of the finished pages can be handed in too. Learning lists it as 'Practice, hand in'. A practice without needsHandIn keeps 'We’re done' and works exactly as today.",
+        "SUBMITTED: for either kind, a calm 'Handed in' state replaces the hand-in card: a good-tint check icon, the heading 'Handed in', 'Handed in <date>. Mrs. Elliott will look at it.' and a row of small tiles of what they sent (no confetti, no Brainy, nothing that moves). The Result card shows the photos they sent (alt 'Your photo <n>'; a PDF shows as 'Open <filename>'). GRADED: the Result card shows stars, '<score> of <maxScore>' when she gave a score, her note and 'Finished <date>', as today, plus the photos they sent. BOOK and PRACTICE pages read and behave exactly as today (AGENTS.md rule 10); the SUBMITTED text for a book sheet stays as it is.",
+        "At 390px the pages and thumbnails fit the screen with no sideways scroll; the app's tokens and dark mode, as docs/DESIGN.md says. Screen only: no src/server or src/lib edits.",
+        "Tests: tests/e2e/s47-photo-hand-in.spec.ts, on a production build, with the test fixture (it fails on console errors). Each test creates its own family and child with db (example.com addresses) and a PHOTO assignment with one ASSIGNED submission, whose pages are demo image files the seed already has (as w5 uses fa_arjun_work). The parent opens it from Learning, sees 'Page 1' loaded (naturalWidth > 0), adds tests/e2e/files/page.png twice, removes one, sees 'Hand it in' disabled while a photo uploads, and hands it in: db shows SUBMITTED with 1 photo, and after a reload the page says 'Handed in'. A parent of another family opening that page's /api/files/<id> is refused. After db sets the submission RETURNED with a note, the note shows and a second hand-in replaces the photos. A child's own sign-in (made with db as tests/e2e/k2-accounts.spec.ts does) hands in on /student/learning/<id>. With db setting it GRADED (2 stars, 8 of 10, a note), the Result card shows them. A second test does it for a PRACTICE with needsHandIn on a seeded worksheet PDF (one its child can see, or shared with db): 'Open the worksheet' points at /api/files/<its id>, there's no 'We’re done', and handing in tests/e2e/files/worksheet.pdf plus page.png gives SUBMITTED with 2 files; a plain practice still shows 'We’re done'. A @phone test does the hand-in at 390×844, and a tablet test (820×1180 and 1180×820) checks the hand-in card's place and that nothing scrolls sideways. tests/e2e/w5-assignments.spec.ts, k2-accounts.spec.ts and the whole browser suite pass."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-12, via OSA), urgent-ish: 'an upload feature where she can take a picture of a paper with assignments or content and have students assigned to do the work.' Today it takes two screens (Content → new Worksheet or Image, then Assignments → Practice → pick it), and a family can only tap Done, with no photo of the work.",
+        "Javaris approved (2026-12-13, via OSA), extending S45–S48 before #243 merged: a library worksheet assigned as Practice can need a hand-in. With 'Needs hand-in' on, the family sees the worksheet, prints it, and hands in photos or a file of the finished pages through the same submitPhotoWork, PhotoPicker and Check drawer. Off (the default) keeps today's Done button.",
+        "Upload design (Javaris via OSA, 2026-12-13): the picker and the hand-in must look and feel great on a phone and a tablet. The design is in the checks above, not a mockup: big camera and library buttons, page tiles in order, a running count, Try again on a failed tile, and a calm 'Handed in'.",
+        "The feature is S45 (server, held for Zero) → S46 (Vienne: New assignment → From a photo, and the shared photo picker) and S48 (Vienne checks the hand-in) → S47 (the family hands in, reusing S46's picker) → S49 (phase 2: Write on it).",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390px and 1280px as the parent and as a child's own sign-in, then asks a lead to queue it.",
+        "Today the SUBMITTED Result text reads w.answers, which a PHOTO submission doesn't have: branch on a.kind, or the page crashes."
+      ]
+    },
+    {
+      "id": "S48",
+      "title": "Vienne checks a hand-in (photo homework or a worksheet): the photos or file, stars, an optional score and a note, or send it back (urgent-ish)",
+      "spec": "tests/e2e/s48-photo-grading.spec.ts (new)",
+      "deps": [
+        "S45"
+      ],
+      "touches": [
+        "src/ui/pages/admin/AssignmentPage.jsx",
+        "src/ui/pages/admin/AssignmentsPage.jsx",
+        "tests/e2e/s48-photo-grading.spec.ts",
+        "plan/reports/S48.md"
+      ],
+      "checks": [
+        "A PHOTO assignment's page (/admin/assignments/<id>): the subtitle is '<note or 'Photo homework'>. <due>.', and a 'Pages' card shows her pages in order (alt 'Page <n>', each opens full size). Figures: 'Done' counts SUBMITTED and GRADED, and 'To check' has the note 'Photos to check'. No 'By area' or 'By question' cards. All assignments lists it with the kind 'Photo'.",
+        "A SUBMITTED row's 'Check' opens a drawer titled 'Check <first name>’s work', subtitle 'Sent <day>. <n> photo(s).', with each photo large (alt '<first name>’s photo <n>', opens full size), a stars choice of 1, 2 or 3 (radio group 'Stars'), an optional 'Score' and 'Out of', and 'Note for the family (optional)'. 'Save' (disabled until stars are chosen) sends assignments.gradePhotoWork with the toast 'Checked' and 'The family can see the result.'. 'Send back' sends returnSubmission with the note (the server asks for one), toast 'Sent back for a redo'. A refusal shows the server's message and keeps what she entered. A GRADED row shows its stars and score as today, and a 'Photos' button opens the same drawer filled in, to look again or change it.",
+        "A PRACTICE assignment with needsHandIn gets the same: 'Done' counts SUBMITTED and GRADED, 'To check' has the note 'Photos to check', and each SUBMITTED row's 'Check' (and each GRADED row's 'Photos') opens the same drawer. It has no 'Pages' card. In the drawer a PDF hand-in shows as 'Open <filename>' (new tab) instead of an image. All assignments lists it as 'Practice, hand-in'. A practice without needsHandIn reads exactly as today.",
+        "Book and practice assignments are unchanged: their page, the written-answer drawer, the 'Answers' drawer and every label a test reads stay (AGENTS.md rule 10). Today's 'To grade' list already shows a photo hand-in and opens this page: no change there. At 390px the drawer's photos fit the screen with no sideways scroll; the app's tokens and dark mode (docs/DESIGN.md). Screen only: no src/server or src/lib edits.",
+        "Reopened (2026-12-13, #264 red in fast): Vienne's page files pass tests/r3-design.test.ts unchanged, so no bg-, text-, fill-, ring- or border-reward class appears in AssignmentPage.jsx or AssignmentsPage.jsx (DESIGN.md: gold only on the stars beside a child's homework). The 'Stars' radio group keeps its three buttons, names and 48px height. Each button draws its stars with the shared Stars component from components/ui/Display.jsx (as a GRADED row does), or with the stars in muted-foreground when not chosen and foreground when chosen. The chosen button keeps its selected look.",
+        "Tests: tests/e2e/s48-photo-grading.spec.ts, on a production build, with the test fixture (it fails on console errors), signed in as vienne. Each test creates its own family and child with db (example.com addresses), a PHOTO assignment whose pages are demo image files the seed has, and a SUBMITTED submission with 2 photos (also seeded image files, as w5 uses fa_arjun_work). Today's 'To grade' shows it and opens the assignment. In 'Check' both photos load (naturalWidth > 0); she picks 2 stars, 8 out of 10, types a note and saves: db shows GRADED, stars 2, score 8, maxScore 10 and the note, and the row shows 8/10. 'Photos' reopens it filled in, and stars only (score cleared) saves with maxScore null. Another hand-in is sent back with a note: db shows RETURNED. A third test does the same for a PRACTICE with needsHandIn whose hand-in is one image and one PDF (seeded files): the PDF shows as 'Open <filename>', and saving 3 stars gives GRADED. A @phone test opens the drawer at 390×844 with no sideways scroll. tests/e2e/w5-assignments.spec.ts and the whole browser suite pass."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-12, via OSA), urgent-ish: 'an upload feature where she can take a picture of a paper with assignments or content and have students assigned to do the work.' Today it takes two screens (Content → new Worksheet or Image, then Assignments → Practice → pick it), and a family can only tap Done, with no photo of the work.",
+        "Javaris approved (2026-12-13, via OSA), extending S45–S48 before #243 merged: a library worksheet assigned as Practice can need a hand-in. With 'Needs hand-in' on, the family sees the worksheet, prints it, and hands in photos or a file of the finished pages through the same submitPhotoWork, PhotoPicker and Check drawer. Off (the default) keeps today's Done button.",
+        "The feature is S45 (server, held for Zero) → S46 (Vienne: From a photo, Needs hand-in, and the shared photo picker) and S48 (Vienne checks the hand-in) → S47 (the family hands in, reusing S46's picker) → S49 (phase 2: Write on it).",
+        "Runs beside S46 (no shared touches). The drawer can follow AssignmentPage's GradeDrawer (same Drawer, Textarea, footer and toasts).",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390px and 1280px, then asks a lead to queue it.",
+        "Round 2: start from #264's branch (git fetch origin f/S48, then build on it). OSA's screenshots passed everything else. Fix only the reward classes in the star picker, then run npx vitest run --project unit before the browser tests."
+      ]
+    },
+    {
+      "id": "S49",
+      "title": "'Write on it': the family writes on the worksheet in the app (pen, eraser, 3 colours, text) and hands in the pages",
+      "spec": "tests/e2e/s49-write-on-it.spec.ts (new)",
+      "deps": [
+        "S47"
+      ],
+      "held": "zero",
+      "touches": [
+        "package.json",
+        "package-lock.json",
+        "public/pdfjs/",
+        "src/ui/components/learning/WorksheetPad.jsx",
+        "src/ui/pages/parent/AssignmentItemPage.jsx",
+        "tests/e2e/s49-write-on-it.spec.ts",
+        "plan/reports/S49.md"
+      ],
+      "checks": [
+        "On a PRACTICE assignment with needsHandIn, while it's ASSIGNED or RETURNED, a 'Write on it' button sits beside 'Open the worksheet' (parent and a child's own sign-in alike). It opens a full-screen writer (a dialog titled 'Write on <title>') with the worksheet's pages stacked top to bottom, each drawn sharp for the screen (devicePixelRatio). A PDF is drawn with pdf.js (pdfjs-dist, the one new dependency), loaded with import() only when the writer opens: no other page's bundle carries it, and its worker isn't requested before 'Write on it' is tapped. An image worksheet is one page and needs no pdf.js. A worksheet with more pages than MAX_HANDIN_PHOTOS (10) has no 'Write on it'; it says 'This worksheet is too long to write on here. Print it instead.'",
+        "Tools, in a bar that stays in reach on a phone: Pen, Eraser, Text, three colours (black, blue, red; each an aria-labelled button), Undo, and a Write/Scroll toggle. Drawing uses pointer events, so a finger, a stylus and a mouse all work. While Pen or Eraser is on, only the page canvas takes the touch (touch-action: none on it); on Scroll a finger scrolls the pages and nothing is drawn, so drawing never fights scrolling. Text: a tap places a text box in the chosen colour; type, then tap outside. Tapping it again edits or removes it.",
+        "The work saves as a draft on the device as it's made (IndexedDB, keyed by submission and worksheet file): closing the writer, reloading or coming back later on the same device brings it back. 'Start over' clears it after a confirm. A successful hand-in deletes it. A different device starts blank (a server-side draft is a later ticket if Javaris wants one).",
+        "'Hand it in' flattens each page at a fixed width (1600 px) with its writing into a JPEG, uploads each with api.content.uploadFile and sends assignments.submitPhotoWork with the file ids in page order. Toast 'Handed in', the writer closes, and the page shows 'Handed in' as S47 does. Vienne's Check drawer (S48) shows the pages as photos with no change to it. A failed upload or refusal shows the server's message and keeps the draft.",
+        "Security: pdf.js runs with isEvalSupported: false, at a version with the font-eval fix (pdfjs-dist 4.2.67 or later), its worker served from the app's own origin (bundled, or copied to public/pdfjs/ at build), and the PDF is fetched from /api/files/<id> with the session, as 'Open the worksheet' does. No new route, no src/server or src/lib edit, no change to next.config.ts's headers. npm audit shows nothing new at high or critical (AGENTS.md rule 14: never npm audit fix --force).",
+        "Look: the app's tokens and docs/DESIGN.md, in dark mode too (the pages stay white paper). At 390px and on a tablet (820×1180) nothing scrolls sideways and the tool bar fits. Everything else on the homework page reads and works as after S47 (AGENTS.md rule 10).",
+        "Tests: tests/e2e/s49-write-on-it.spec.ts, on a production build, with the test fixture (it fails on console errors). Each test creates its own family and child with db (example.com addresses) and a PRACTICE with needsHandIn on a seeded worksheet PDF that its child can see (shared with db if needed; its placeholder is a blank one-page PDF). As the parent: no pdf.worker request before 'Write on it'; it draws a stroke with the mouse (pointer events) and adds the text 'x = 4', reloads, reopens, and the stroke's pixels and the text are back; on Scroll a mouse drag draws nothing. 'Hand it in' gives SUBMITTED with 1 image/jpeg photo, and signed in as vienne the Check drawer shows it. A @phone test (hasTouch, 390×844) draws with touch and hands in. A child's own sign-in (made with db as k2-accounts.spec.ts does) hands in too. The whole browser suite passes."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-13, via OSA), phase 2 of the worksheet hand-in, after S47: 'Write on it' opens the worksheet PDF in the app (pdf.js, loaded only on that page) with pen, eraser, 3 colors and a text box; touch first, stylus and mouse via pointer events; drawing never fights page scroll; work saves as a draft; hand-in flattens each page to an image and sends it as the hand-in photos, so Vienne's Check drawer needs no change.",
+        "Held for Zero because it adds a dependency (package.json). Zero checks the pdfjs-dist version and its worker setup.",
+        "The app sends X-Frame-Options DENY and frame-ancestors 'none', so the PDF can't be shown in an iframe: draw it into canvases with pdf.js.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA tries it on a phone and a tablet, then asks a lead to queue it."
+      ]
+    },
+    {
+      "id": "S44",
+      "title": "Google never signs in to a child's own sign-in (lead fix, Zero)",
+      "spec": "tests/integration/s44-child-google.test.ts (new)",
+      "deps": [],
+      "held": "axis",
+      "status": "review",
+      "touches": [
+        "src/lib/same-text.ts",
+        "src/lib/auth.ts",
+        "src/lib/auth-rules.ts",
+        "tests/integration/s44-child-google.test.ts",
+        "src/server/families.ts",
+        "src/server/scheduling.ts",
+        "tests/integration/lookalike-text.test.ts",
+        "plan/reports/S44.md"
+      ],
+      "checks": [
+        "googleMaySignIn(email, providerAccountId) in src/lib/auth-rules.ts returns false when a Google login with that providerAccountId is already linked to a STUDENT account, whatever email Google sends now, and true when it is linked to a parent or Vienne. With no linked login, it returns false when the email (trimmed, any case) belongs to a STUDENT account, and true for a parent's, Vienne's, an unknown address or none.",
+        "The signIn callback in src/lib/auth.ts keeps refusing a Google address Google hasn't verified (false, so ?error=AccessDenied as today). For a child's account it returns '/sign-in?error=OAuthAccountNotLinked', whose existing message says to use the password. Password sign-in (by username, or by the child's email when it has one) is unchanged, and so is every other provider path.",
+        "The header comment in src/lib/auth.ts no longer says a child's sign-in has no email: it says the email is only for video-call invites (accounts.setStudentEmail) and that Google never signs in to it.",
+        "Reopened (Rigg's holdout, 2026-12-13, plan/holdouts/S44.test.ts): an address is compared exactly, in any case. An underscore or a percent sign is just a character, so a child's 'a_b@…' is refused even when a parent has 'axb@…', and a parent's 'a_b@…' gets in even when a child has 'axb@…'. When two accounts differ only in case and one is a child's, the address is refused. Prisma's case-insensitive equals is ILIKE on Postgres, so every case-insensitive match in src goes through sameText (src/lib/same-text.ts, server-only), which fetches the candidates and compares exactly. A source test fails if mode 'insensitive' appears anywhere else in src. The same fix applies to families.updateParent's taken-email check (S41) and scheduling.addLocation's same-name check.",
+        "Tests: tests/integration/s44-child-google.test.ts covers each case in check 1 against Postgres (the child's email set directly on the user row, a linked Account row for the child and for a parent). npm run typecheck and npm test are green. tests/integration/lookalike-text.test.ts covers the reopen: underscore and percent look-alikes in both directions, two accounts differing only in case, updateParent and addLocation."
+      ],
+      "hints": [
+        "Javaris approved via OSA (2026-12-12), from Zero's review of #235: #235 lets Mrs. Elliott add an email to a child's sign-in, and Google links accounts by email (allowDangerousEmailAccountLinking), which would also remove the child's password (secureLinkedAccount).",
+        "No screen or wording change: the refusal reuses OAuthAccountNotLinked's message in src/app/(auth)/sign-in/errors.ts.",
+        "Reopen r1 (2026-12-13): a lead fix again, on f/S44-r1, which also carries S41's reopen (same root cause in families.ts). No lane claims either."
+      ]
+    },
+    {
+      "id": "P-ui",
+      "role": "audit",
+      "owner": "axis",
+      "status": "review",
+      "title": "Production audit, UI polish (Axis): fields and dropdowns, then 10 desktop, 10 tablet and 5 phone fixes",
+      "spec": "plan/reports/P-ui.md",
+      "deps": [],
+      "touches": [
+        "plan/reports/P-ui.md"
+      ],
+      "checks": [
+        "plan/reports/P-ui.md lists exactly 10 desktop (1280), 10 tablet (768–1024, portrait and landscape) and 5 phone (390) improvements, fields and dropdowns first, each with where, what's wrong and its fix, from a production build's screenshots as Vienne, a parent and a child's own sign-in, and the code.",
+        "Every fix that fits docs/DESIGN.md is in an R ticket (R6, R7, R8: look only, labels unchanged), with no touches shared with S46–S49 or with each other. What would change DESIGN.md is one decision for Javaris, with a recommendation. Checks that couldn't be run in a browser are marked Not verified."
+      ],
+      "hints": [
+        "Javaris (2026-12-13, via OSA): the last polish pass, fields and dropdowns first; fixes that make the UI stand out and the UX easier, nothing complicated. The audit is plan/reports/P-ui.md (each item's before, fix and screenshot names); screenshots in ~/.avel/assets/ui-audit-2026-12-13/.",
+        "Run by its owner, not a lane (role audit), with no holdouts."
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Polish: fields and dropdowns (placeholder, border, one focus ring, disabled, autofill, date and number fields), and the app's global CSS",
+      "spec": "tests/e2e/r6-fields.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/ui/Form.jsx",
+        "src/app/globals.css",
+        "src/components/auth/field.ts",
+        "src/components/family/AddChildrenForm.tsx",
+        "src/components/family/InviteCodeForm.tsx",
+        "src/components/family/ChangePasswordForm.tsx",
+        "src/app/(auth)/join/[token]/JoinForm.tsx",
+        "src/ui/components/sessions/AddSessionDrawer.jsx",
+        "src/ui/components/messages/Thread.jsx",
+        "src/ui/pages/admin/ResourcePage.jsx",
+        "tests/e2e/r6-fields.spec.ts",
+        "plan/reports/R6.md"
+      ],
+      "checks": [
+        "Form.jsx fields (Input, Textarea, Select): placeholder is a new --placeholder token (light: --mm-neutral-500 #6c7380, 4.8:1 on white; dark: --mm-neutral-400), mapped as --color-placeholder in @theme and used as placeholder:text-placeholder (P-ui D1). The resting border is border-input/80 and hover border-input (D2). Focus is one ring: the border turns ring and a 3px ring-ring/25 shadow, with no outline (D3). Disabled: cursor-not-allowed, bg-muted, text-muted-foreground, border-input/40, and the Select's chevron at half opacity (D4). Textarea gets pointer-coarse:resize-none (T9). Chip and Segmented size sm/md get pointer-coarse:h-[44px] (the root font is 15px, so h-11 would be 41.25px), keeping today's sizes for a mouse (T3).",
+        "Input with type=number: inputMode numeric unless the caller passes its own (T4); spinners hidden for every number field in globals.css (::-webkit-inner-spin-button and ::-webkit-outer-spin-button appearance none, margin 0; appearance textfield) (T5). Date and time Inputs: min-h-10 and [&::-webkit-date-and-time-value]:text-left (T10); ::-webkit-calendar-picker-indicator at opacity 0.55, cursor pointer, opacity 1 on hover (D6). The native pickers stay.",
+        "globals.css base: input:-webkit-autofill (and :hover, :focus) gets -webkit-box-shadow 0 0 0 1000px var(--card) inset, -webkit-text-fill-color var(--foreground) and caret-color var(--foreground) (D5). The global :focus-visible keeps its 2px ring and offset but loses border-radius: 10px (D3). a, button, [role=button], label, summary get -webkit-tap-highlight-color: transparent (T2). The app's scroll areas (the page body, .kid-drawer-body, the alerts list, the answer sheet's lists) get scrollbar-width: thin and scrollbar-color color-mix(in oklch, var(--foreground) 22%, transparent) transparent, through one utility or selector here; the sidebar keeps scrollbar-none (D10).",
+        "Fields outside Form.jsx: a new src/components/auth/field.ts exports the auth and family field recipe (h-12, rounded-md, D1–D5's placeholder, border, focus and disabled) and a select recipe (appearance-none, room for the app's ChevronDown). JoinForm, AddChildrenForm (its Grade select gets the chevron), InviteCodeForm and ChangePasswordForm use it, so no rounded-[12px] or bare native select is left in them (P5). SignInForm.tsx isn't touched here: K3 (#233) rewrites it, and it moves to the recipe in a follow-up after K3. Add session's 'Keep it on my list of locations' uses CheckRow's 18px box, with the native input sr-only and the focus ring on the box (D7). Thread.jsx's composer takes the field style (bg-card, the border, placeholder and focus above) and keeps its own height, resize-none and Send (T8). Resource page's 'Short description' is a Textarea with rows={2} (P4).",
+        "Look only (AGENTS.md rule 10): wording, layout order, roles and every label a test reads stay, and dark mode keeps working. tests/r1-design, r2-design, r3-design, p2a-design, p2b-design, heading-font-design and the r4/r5 spacing specs pass unchanged.",
+        "Tests: tests/e2e/r6-fields.spec.ts, on a production build, with the test fixture. As vienne at 1280: on New assignment a field's placeholder computes to rgb(108, 115, 128) and its border to input/80; focusing 'From question' gives a box-shadow ring and outline-style none; with a link pasted, 'Or from your library' computes bg-muted and cursor not-allowed; 'From question' has inputmode numeric and its spin button appearance none; the stylesheet has the -webkit-autofill and ::-webkit-calendar-picker-indicator rules (read through document.styleSheets); a focused card or avatar keeps its own border-radius. Add session's keep box is the custom box and toggles by click and Space. The composer's background equals a card's. 'Short description' is a textarea. As a waiting parent (made with db, as the S36/J2 specs do) at 390: the add-children Grade select has appearance none and a visible chevron. A source test: no rounded-[12px] in the four forms. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390, 820×1180, 1180×820 and 1280, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris (2026-12-13, via OSA): the last polish pass, fields and dropdowns first; fixes that make the UI stand out and the UX easier, nothing complicated. The audit is plan/reports/P-ui.md (each item's before, fix and screenshot names); screenshots in ~/.avel/assets/ui-audit-2026-12-13/.",
+        "Fields first: Javaris asked for text fields, textareas and dropdowns before spacing. Every number is in plan/reports/P-ui.md with the item ids (D1–D10, T1–T10, P1–P5).",
+        "Runs beside R7 and R8 (no shared touches). R4's reopen touches Thread.jsx and src/ui/pages/admin/, so a lane won't run them at the same time; whichever merges second takes the other's lines."
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Polish: touch and tablet (no sticky hover lift, 44px targets by touch, no scroll chaining, 768 is always tablet)",
+      "spec": "tests/e2e/r7-touch.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/app/kids.css",
+        "src/ui/components/ui/Button.jsx",
+        "src/ui/components/shell/NotificationsPanel.jsx",
+        "src/ui/components/learning/AnswerSheet.jsx",
+        "src/ui/lib/useLayoutMode.js",
+        "tests/e2e/r7-touch.spec.ts",
+        "tests/r7-touch.test.ts",
+        "plan/reports/R7.md"
+      ],
+      "checks": [
+        "kids.css: every :hover rule (.kid-btn, .kid-iconbtn, .kid-lift, .kid-chip, and the svg wiggle on hover) sits inside @media (hover: hover), so on a phone or tablet a tapped button, card or chip doesn't stay raised or wiggle. :active (the press) still works by touch (P-ui T1).",
+        "Button sizes xs and sm get pointer-coarse:h-[44px] and IconButton pointer-coarse:size-[44px], so on any touch screen, at any width, they're 44px (the root font is 15px, so h-11 would be 41.25px). A mouse keeps today's sizes (T3).",
+        "overscroll-contain on NotificationsPanel's list and on AnswerSheet's three scroll areas (T6).",
+        "useLayoutMode measures the container's on-screen width: its border box (borderBoxSize, or offsetWidth) times its CSS zoom, so the Large and Largest text sizes (zoom 1.125 and 1.25 on .app-root) don't turn a 768px tablet into a phone. At 768 and up it's tablet for every role, page and text size. Phone below 768 and desktop from 1024 are unchanged (T7).",
+        "Look only (AGENTS.md rule 10): wording, layout order, roles and every label a test reads stay, and dark mode keeps working. tests/r1-design, r2-design, r3-design, p2a-design, p2b-design, heading-font-design and the r4/r5 spacing specs pass unchanged.",
+        "Tests: tests/r7-touch.test.ts (vitest, reading src/app/kids.css) finds no :hover selector outside an @media (hover: hover) block. tests/e2e/r7-touch.spec.ts, on a production build, with the test fixture: at 768×1024, vienne on Today and on Families, ana on Home and a child's own sign-in (made with db) on Home all show the sidebar (the 'Main navigation' rail) and no phone nav. In a hasTouch context at 820×1180, a sm Button and an IconButton are at least 44px tall; with a mouse at 1280 they keep today's height. The alerts list and the answer sheet's lists compute overscroll-behavior-y contain. The whole browser suite passes, kids-look.spec.ts included.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390, 820×1180, 1180×820 and 1280, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris (2026-12-13, via OSA): the last polish pass, fields and dropdowns first; fixes that make the UI stand out and the UX easier, nothing complicated. The audit is plan/reports/P-ui.md (each item's before, fix and screenshot names); screenshots in ~/.avel/assets/ui-audit-2026-12-13/.",
+        "Tailwind 4's hover: variant already compiles under @media (hover: hover); kids.css is plain CSS, which is why only it has the problem.",
+        "useLayoutMode's comment says it measures the container so phone and tablet frames work on a desktop screen: keep that, just stop a scrollbar from changing the answer."
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Polish: page fixes (Content's stat icons, Schedule's day strip, Settings' hours row, Families' filter, request time buttons)",
+      "spec": "tests/e2e/r8-pages.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/pages/admin/ContentPage.jsx",
+        "src/ui/pages/admin/SchedulePage.jsx",
+        "src/ui/pages/admin/SettingsPage.jsx",
+        "src/ui/pages/admin/FamiliesPage.jsx",
+        "src/ui/components/sessions/RequestSessionDrawer.jsx",
+        "tests/e2e/r8-pages.spec.ts",
+        "plan/reports/R8.md"
+      ],
+      "checks": [
+        "Content's four stat cards each pass their own icon: Answer keys ready KeyRound, Have the book BookCheck, Library Library, Skills ListChecks (lucide), in Figures' usual tints (P-ui D8).",
+        "Schedule's week day strip: from @3xl/page it's grid grid-cols-7 across the full width of the page column, each tile filling its cell; below that it's today's scrolling strip, with the same tablist, names and selection (D9).",
+        "Request a session, Time step: each time button is whitespace-nowrap, and the grid is grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] (three across when four don't fit), so '3:00 PM' stays on one line at NORMAL, LARGE and XLARGE text on a 390 phone. S39's kept choice and the radiogroups are unchanged (P1).",
+        "Settings, a day's hours row: the two time selects, 'to' and 'Remove window' are one grid row, grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] with full-width selects, and the In person / Video call chips stay on the row below. At 390, Remove window sits on the selects' row (P2).",
+        "Families' Show filter: below @xl/page the four options wrap onto two rows (flex-wrap, each option its text's width, still one radiogroup named 'Show' with the same radios), so 'Needs the book' is fully on screen; wider, it's today's one-row Segmented (P3).",
+        "Look only (AGENTS.md rule 10): wording, layout order, roles and every label a test reads stay, and dark mode keeps working. tests/r1-design, r2-design, r3-design, p2a-design, p2b-design, heading-font-design and the r4/r5 spacing specs pass unchanged.",
+        "Tests: tests/e2e/r8-pages.spec.ts, on a production build, with the test fixture. As vienne at 1280: Content's four stat icons are four different lucide icons; the Schedule day strip's width is the page column's width within 2px and its seven tiles are equal width. At 390: each Settings hours row's 'Remove window' has the same top as its selects (within 4px); every Families Show option is inside the viewport. As ana with textSize LARGE and XLARGE (set with db) at 390, in Request a session with Video call, every time button is one line tall. tests/e2e/s39-slot-kept.spec.ts, w6-scheduling.spec.ts and the whole browser suite pass.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390, 820×1180, 1180×820 and 1280, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris (2026-12-13, via OSA): the last polish pass, fields and dropdowns first; fixes that make the UI stand out and the UX easier, nothing complicated. The audit is plan/reports/P-ui.md (each item's before, fix and screenshot names); screenshots in ~/.avel/assets/ui-audit-2026-12-13/.",
+        "P1 is Rigg's note from R5's holdouts (2026-12-13, not a reopen).",
+        "R4's reopen touches src/ui/pages/admin/, so a lane won't run it beside this one."
+      ]
+    },
+    {
+      "id": "S50",
+      "title": "A Zoom Start link never reaches a family: it's saved, and sent, as its Join link (lead fix, Zero)",
+      "spec": "tests/integration/s50-start-link.test.ts (new)",
+      "deps": [],
+      "held": "axis",
+      "status": "review",
+      "touches": [
+        "src/lib/validate.ts",
+        "src/server/scheduling.ts",
+        "tests/integration/s50-start-link.test.ts",
+        "CHANGES.md",
+        "plan/reports/S50.md"
+      ],
+      "checks": [
+        "joinLink(link) in src/lib/validate.ts: on a Zoom host (zoom.us, zoom.com and their subdomains) a Start link /s/<id> or /wc/<id>/start becomes /j/<id>, and a zak query parameter (any case) is dropped from any Zoom link; pwd and every other parameter stay. A Join link, a personal link (/my/<name>), a non-Zoom link and a value that isn't a URL come back exactly as given.",
+        "Settings' defaultMeetingUrl, scheduling.setMeetingUrl and createSessionAsAdmin's meetingUrl save joinLink of what she pastes (src/server/scheduling.ts), after the Zoom chat-link check (#242), so a zak is never stored again. The meetingUrl schema itself stays a check with no transform, so its refusals keep their plain messages inside z.union ('The link should start with https://', the Zoom chat message).",
+        "meetingFor returns the Join form of the session's link or of her Settings fallback, so a Start link saved before this fix reaches a family's sessions (sessionForParent), joinCall and /call/<id> (startCall) and the session email's Join on Zoom button (lib/notify.ts) only as its Join link.",
+        "Tests: tests/integration/s50-start-link.test.ts covers check 1's cases, Settings and setMeetingUrl saving the Join link, and a Start link saved directly in the database reaching the parent's listSessions and joinCall as the Join link. video-call-started, scheduling, accounts and leaks stay green; npm run typecheck and npm test are green."
+      ],
+      "hints": [
+        "Javaris approved via OSA (2026-12-13), offered in Zero's review of #239: since #238 took out #237's check, a Start link pasted into Settings or a session's link would be emailed to families. A Start link carries zak, her own Zoom sign-in, so whoever opens it starts the meeting as her.",
+        "No screen change: Settings shows the saved (Join) link. A Start link usually has no passcode, so a meeting that needs one may ask the family for it. The cure is the invitation's Join link, which keeps its pwd; a wording change to Settings' hint would be a screen ticket."
+      ]
+    },
+    {
+      "id": "R9",
+      "title": "Polish: a compact sidebar on tablets (768–1023px): icon tiles with labels under them, about 88px wide",
+      "spec": "tests/e2e/r9-tablet-rail.spec.ts (new)",
+      "deps": [
+        "R7"
+      ],
+      "touches": [
+        "src/ui/components/shell/Rail.jsx",
+        "src/ui/components/shell/AppShell.jsx",
+        "src/app/kids.css",
+        "tests/e2e/r9-tablet-rail.spec.ts",
+        "plan/reports/R9.md"
+      ],
+      "checks": [
+        "In tablet mode (useShell().mode === 'tablet', 768–1023px), the Rail is about 88px wide (w-[5.5rem], so it grows with the text size the way the 232px sidebar does). Desktop (1024px and up) is exactly today's sidebar, and phones keep the bottom nav (docs/DESIGN.md → Kids look → Compact rail).",
+        "Compact links: the coloured kid-tile centred, with the link's own label (the same words as today, from src/ui/config/nav.js) under it at text-caption, on one line and inside the rail. The gold count sits on the tile's top-right corner and stays inside the link. The selected link is the same white pill, and each link is at least 44px tall and as wide as the rail's inside.",
+        "Compact top and footer: the logo is the 56px disc with the name hidden (the link keeps aria-label 'Mentoring Minds home'). Settings (Vienne) is a compact link like the others. Alerts is its tile alone with the count on the corner, and its name 'Alerts' kept as sr-only text. Account is its avatar alone, and 'Account: <name>' and the role kept as sr-only text. Brainy's peek is hidden. The Alerts and Account popovers still open to the right of the rail.",
+        "kids.css: the compact rules hang off one class or data attribute on the rail (for example .kid-rail[data-compact]); the full sidebar's rules don't change. The link's sideways hover nudge (translateX) doesn't apply in the compact rail.",
+        "Look only (AGENTS.md rule 10): every link, button and label keeps its accessible name, so the tests that find them by name still do. tests/e2e/p1-app-shell, kids-look, p2a-screens, s37-name, r4-spacing, r7-touch and tests/holdout/P1 pass unchanged.",
+        "Tests: tests/e2e/r9-tablet-rail.spec.ts, on a production build, with the test fixture. At 820×1180 and 768×1024 as vienne (Today), ana (Home) and a child's own sign-in (made with db, Home): the 'Main navigation' panel is 80–100px wide; every link in it is found by its name (as today) and its label is visible inside the panel; the page's main column is at least the viewport width minus 120px; Alerts opens Notifications and Account opens the account panel. At 1180×820 and 1280×800 the panel is 232px (±2) with the name under the logo. With textSize XLARGE (set with db) at 820×1180 no link label overflows the panel. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 768×1024, 820×1180, 1024×768 and 1180×820 as Vienne, a parent and a child, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved it on 2026-12-13 (via OSA), from plan/reports/P-ui.md (Decision for Javaris). Screenshots of today's tablet layout: ~/.avel/assets/ui-audit-2026-12-13/768-*.png.",
+        "AppShell already passes the mode down (LayoutProvider), and useShell() returns it as mode: the Rail reads it, with no new breakpoint. After R7, 768px is always tablet for every role.",
+        "Keep the labels visible, not only as tooltips: tablets have no hover, and the label under each tile is what makes the rail easy to read."
+      ]
+    },
+    {
+      "id": "S51",
+      "title": "cross-spawn on a patched 7.x under @vercel/blob: npm audit --omit=dev is clean again (lead fix, Zero)",
+      "spec": "npm audit --omit=dev (no new test)",
+      "deps": [],
+      "held": "axis",
+      "status": "review",
+      "touches": [
+        "package.json",
+        "package-lock.json",
+        "docs/DEPLOY.md",
+        "plan/reports/S51.md"
+      ],
+      "checks": [
+        "package.json's overrides add \"@vercel/blob\": { \"cross-spawn\": \"^7.1.2\" }, scoped to that subtree (@vercel/blob → @vercel/oidc → @vercel/cli-exec → execa → cross-spawn), so no other package's cross-spawn moves. The existing overrides are unchanged. The lockfile is regenerated with npm install --package-lock-only and changes only cross-spawn's entry (version, resolved, integrity). Never npm audit fix --force (AGENTS.md rule 14).",
+        "npm audit --omit=dev reports no critical or high, and the cross-spawn advisories (7.0.0–7.1.0) are gone. npm ci, npm run typecheck, npm test, the build and the browser suite pass unchanged.",
+        "docs/DEPLOY.md → Dependency notes lists the new override with its parent chain and when to remove it (once @vercel/blob ships an @vercel/oidc whose cli-exec uses a patched cross-spawn)."
+      ],
+      "hints": [
+        "OSA (2026-12-13): npm audit --omit=dev showed 1 critical, cross-spawn 7.0.0–7.1.0 (Windows command injection; production is Linux, so not urgent). Done after Javaris's S45 migrate, as OSA asked. @vercel/blob 2.9.0 is the latest and still pins @vercel/oidc 3.8.10, so the parent hasn't shipped the fix."
+      ]
     }
   ]
 }

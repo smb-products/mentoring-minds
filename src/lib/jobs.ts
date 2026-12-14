@@ -1,5 +1,6 @@
 import 'server-only';
 import { db } from './db';
+import { callLink } from './calls';
 import { notify } from './notify';
 import { loadSettings } from './settings';
 import { addDays, zonedDay, zonedToUtc } from './time';
@@ -29,8 +30,8 @@ export async function sendSessionReminders(now = new Date()) {
     if (!claimed.count) continue;
     const when = s.startsAt < startOfTomorrow ? 'today' : 'tomorrow';
     const time = new Intl.DateTimeFormat('en-US', { timeZone: timezone, hour: 'numeric', minute: '2-digit' }).format(s.startsAt);
-    const where = s.mode === 'VIDEO' ? 'video call' : s.location?.kind === 'HOME' ? 'at your home' : `at ${s.location?.name ?? 'the studio'}`;
-    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_REMINDER', title: `Reminder: ${s.student.firstName}’s session ${when}`, body: `${time}, ${where}`, href: '/parent/sessions', about: s.id, studentId: s.studentId });
+    const where = s.mode === 'VIDEO' ? 'video call' : s.location?.kind === 'HOME' ? 'at your home' : `at ${s.location?.name ?? s.address ?? 'the studio'}`;
+    await notify({ userId: s.student.parentId, audience: 'PARENT', type: 'SESSION_REMINDER', title: `Reminder: ${s.student.firstName}’s session ${when}`, body: `${time}, ${where}`, href: '/parent/sessions', about: s.id, studentId: s.studentId, email: { session: s, ...callLink(s) } });
     sent += 1;
   }
   return sent;

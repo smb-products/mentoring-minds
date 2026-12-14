@@ -7,17 +7,18 @@ import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { signIn } from '@/lib/auth';
-import { MAX_PASSWORD } from '@/lib/auth-rules';
+import { MAX_EMAIL, MAX_PASSWORD } from '@/lib/auth-rules';
 import { db, type Tx } from '@/lib/db';
+import { sameText } from '@/lib/same-text';
 import { dropUnusedFiles, fileIdsOf } from '@/lib/files';
 import { removeObject } from '@/lib/storage';
-import { requireAdmin, requireSignedIn, requireStudentAccess, requireUser } from '@/lib/guards';
+import { refuseWhileActing, requireAdmin, requireAnyone, requireSignedIn, requireStudentAccess, requireUser } from '@/lib/guards';
 import { ApiError, action, found, need, query } from '@/lib/result';
 import { grade, id, ids, optText, parse, text } from '@/lib/validate';
 import { reportDTO, reportInclude, sessionDTO, sessionForParent, sessionInclude, studentDTO, studentInclude, submissionDTOs, submissionInclude, userSummary } from '@/lib/dto';
 import { bookResultsFor } from '@/lib/book-results';
 import { loadSettings, schoolYearOf } from '@/lib/settings';
-import { notifyAdmins } from '@/lib/notify';
+import { notify, notifyAdmins } from '@/lib/notify';
 
 const MATH = 'sub_math';
 const resultOrder = (r: { schoolYear: string; window: string }) => `${r.schoolYear}${r.window}`;
@@ -123,18 +124,65 @@ export const getFamily = query(async (input: { parentId: string }) => {
 
 const parentRow = async (parentId: string) => found(await db.user.findFirst({ where: { id: parentId, role: 'PARENT' } }), 'Parent');
 
-export const updateParent = action(async (input: { parentId: string; name?: string; phone?: string | null }) => {
+const EMAIL_TAKEN = 'Another account already uses that email.';
+const parentEmail = z
+  .string('Check the email address')
+  .trim()
+  .toLowerCase() // sign-in looks emails up lowercased (findLogin)
+  .max(MAX_EMAIL, `Keep the email address under ${MAX_EMAIL} characters`)
+  .pipe(z.email('Check the email address'));
+
+/**
+ * Vienne edits a parent's name, phone or email (S41). A new email is unproven, so it isn't verified, and the
+ * parent's Google sign-ins go with the old address: whoever owns the new one can link Google to it later
+ * (secureLinkedAccount). The password and open sessions stay.
+ */
+export const updateParent = action(async (input: { parentId: string; name?: string; email?: string; phone?: string | null }) => {
   await requireAdmin();
-  const v = parse(z.object({ parentId: id, name: text(80).min(1, 'Enter a name').optional(), phone: optText(30).optional() }), input);
-  await parentRow(v.parentId);
-  const p = await db.user.update({ where: { id: v.parentId }, data: { ...(v.name && { name: v.name }), ...(v.phone !== undefined && { phone: v.phone }) } });
-  return userSummary(p);
+  const v = parse(z.object({ parentId: id, name: text(80).min(1, 'Enter a name').optional(), email: parentEmail.optional(), phone: optText(30).optional() }), input);
+  const parent = await parentRow(v.parentId);
+  const data = { ...(v.name && { name: v.name }), ...(v.phone !== undefined && { phone: v.phone }) };
+  const email = v.email !== undefined && v.email !== parent.email?.toLowerCase() ? v.email : undefined;
+  if (!email) return userSummary(await db.user.update({ where: { id: v.parentId }, data }));
+  // Exactly this address in any case: an underscore is just a character (S41 reopen, 2026-12-13).
+  if ((await sameText(email, (match) => db.user.findMany({ where: { email: match, id: { not: v.parentId } }, select: { email: true } }), (u) => u.email)).length) {
+    throw new ApiError('CONFLICT', EMAIL_TAKEN);
+  }
+  try {
+    const p = await db.$transaction(async (tx) => {
+      const updated = await tx.user.update({ where: { id: v.parentId }, data: { ...data, email, emailVerified: null } });
+      await tx.account.deleteMany({ where: { userId: v.parentId } });
+      return updated;
+    });
+    return userSummary(p);
+  } catch (e) {
+    // Two saves at once giving the same new email: the unique index keeps one, the other is told why.
+    if ((e as { code?: string } | null)?.code === 'P2002') throw new ApiError('CONFLICT', EMAIL_TAKEN);
+    throw e;
+  }
 });
 
 export const setParentStatus = action(async (input: { parentId: string; status: 'ACTIVE' | 'PAUSED' | 'PREVIEW' }) => {
   await requireAdmin();
   const v = parse(z.object({ parentId: id, status: z.enum(['ACTIVE', 'PAUSED', 'PREVIEW'], 'Unknown status') }), input);
   await parentRow(v.parentId);
+  const now = new Date();
+  // Approving a family (PREVIEW → ACTIVE, 2026-12-01) also opens their conversation and tells them, once: only
+  // the update that moves the row out of PREVIEW does it, so a second tap doesn't notify again.
+  const approved = v.status === 'ACTIVE' && (await db.user.updateMany({ where: { id: v.parentId, status: 'PREVIEW' }, data: { status: 'ACTIVE' } })).count === 1;
+  if (approved) {
+    await db.conversation.upsert({ where: { parentId: v.parentId }, create: { parentId: v.parentId, lastMessageAt: now, adminLastReadAt: now, parentLastReadAt: now }, update: {} });
+    await notify({
+      userId: v.parentId,
+      audience: 'PARENT',
+      type: 'ACCOUNT_APPROVED',
+      title: 'You’re all set',
+      body: 'Mrs. Elliott approved your account. Welcome to Mentoring Minds!',
+      href: '/parent/home',
+      about: v.parentId,
+      parentId: v.parentId,
+    });
+  }
   return userSummary(await db.user.update({ where: { id: v.parentId }, data: { status: v.status } }));
 });
 
@@ -186,7 +234,7 @@ const childrenSchema = z.object({
           .trim()
           .min(1, 'Add your child’s first name')
           .max(40, 'Keep your child’s first name under 40 characters'),
-        grade: z.number('Choose your child’s grade').int('Choose a grade from K to 6').min(0, 'Choose a grade from K to 6').max(6, 'Choose a grade from K to 6'),
+        grade: z.number('Choose your child’s grade').int('Choose a grade from K to 7').min(0, 'Choose a grade from K to 7').max(7, 'Choose a grade from K to 7'),
       }),
       'Add at least one child',
     )
@@ -195,9 +243,10 @@ const childrenSchema = z.object({
 });
 
 /**
- * S36, open sign-up: a parent with no children yet adds them (one who signed up without a code).
- * Each becomes a student on this parent, as redeemInvite does for a code's planned children, and a
- * PREVIEW account becomes ACTIVE. A parent who already has children is refused: more go through Vienne.
+ * S36, open sign-up: a parent with no children yet adds them (one who signed up without an invite link).
+ * Each becomes a student on this parent, as an invite does for its planned children. The account stays
+ * PREVIEW until Vienne approves it (setParentStatus, 2026-12-01). A parent who already has children is
+ * refused: more go through Vienne.
  */
 export const addMyChildren = action(async (input: { children: { firstName: string; grade: number }[] }) => {
   const user = await requireUser();
@@ -220,16 +269,15 @@ export const addMyChildren = action(async (input: { children: { firstName: strin
       );
     }
     await tx.conversation.upsert({ where: { parentId: user.id }, create: { parentId: user.id, lastMessageAt: now, adminLastReadAt: now, parentLastReadAt: now }, update: {} });
-    await tx.user.updateMany({ where: { id: user.id, status: 'PREVIEW' }, data: { status: 'ACTIVE' } });
     return made;
   });
   // S30's rule: linked only to the family, so it names no child (deleting one leaves it). It counts them.
   const n = students.length;
   await notifyAdmins({
     type: 'FAMILY_JOINED',
-    title: `New family joined: ${user.name}`,
-    body: `${n} ${n === 1 ? 'child' : 'children'} added. They signed up without an invite code.`,
-    href: '/admin/families',
+    title: `${user.name} is waiting for your approval`,
+    body: `${n} ${n === 1 ? 'child' : 'children'} added. They signed up without an invite link. Approve them on their family page.`,
+    href: `/admin/families/${user.id}`,
     about: user.id,
     parentId: user.id,
   });
@@ -307,8 +355,17 @@ async function removeChildren(tx: Tx, studentIds: string[]) {
   await tx.assignment.deleteMany({ where: { id: { in: [...new Set(subs.map((s) => s.assignmentId))] }, submissions: { none: {} } } });
   await tx.progressReport.deleteMany({ where: { studentId: { in: studentIds } } });
   await tx.notification.deleteMany({ where: { studentId: { in: studentIds } } });
+  // A child's own sign-in goes with them. The files it uploaded become their parent's first, so the caller drops them.
+  const files = fileIdsOf(subs);
+  const kids = await tx.student.findMany({ where: { id: { in: studentIds }, loginId: { not: null } }, select: { loginId: true, parentId: true } });
+  for (const k of kids) {
+    const uploads = await tx.fileAsset.findMany({ where: { uploadedById: k.loginId! }, select: { id: true } });
+    uploads.forEach((f) => files.add(f.id));
+    await tx.fileAsset.updateMany({ where: { uploadedById: k.loginId! }, data: { uploadedById: k.parentId } });
+  }
   await tx.student.deleteMany({ where: { id: { in: studentIds } } });
-  return fileIdsOf(subs);
+  await tx.user.deleteMany({ where: { id: { in: kids.map((k) => k.loginId!) }, role: 'STUDENT' } });
+  return files;
 }
 
 const DELETE_TIMEOUT = { timeout: 30000, maxWait: 10000 };
@@ -383,6 +440,7 @@ export const changePassword = action(async (input: { currentPassword?: string; n
     z.object({ currentPassword: z.string().max(MAX_PASSWORD).optional(), newPassword: z.string().min(8, 'Use at least 8 characters').max(MAX_PASSWORD, 'That password is too long') }),
     input,
   );
+  await refuseWhileActing();
   const row = found(await db.user.findUnique({ where: { id: user.id } }), 'Account');
   if (row.passwordHash) {
     if (row.lockedUntil && row.lockedUntil > new Date()) throw new ApiError('LOCKED', 'Too many wrong passwords. Try again in 15 minutes.');
@@ -400,7 +458,7 @@ export const changePassword = action(async (input: { currentPassword?: string; n
   });
   // …and this one gets a fresh session, so the person who just changed it stays signed in.
   try {
-    await signIn('credentials', { email: row.email, password: v.newPassword, redirect: false });
+    await signIn('credentials', { email: row.email ?? row.username, password: v.newPassword, redirect: false });
   } catch {
     return { changed: true, signInAgain: true };
   }
@@ -408,7 +466,7 @@ export const changePassword = action(async (input: { currentPassword?: string; n
 });
 
 export const setTextSize = action(async (input: { textSize: 'NORMAL' | 'LARGE' | 'XLARGE' }) => {
-  const user = await requireUser();
+  const user = await requireAnyone();
   const { textSize } = parse(z.object({ textSize: z.enum(['NORMAL', 'LARGE', 'XLARGE'], 'Choose a text size') }), input);
   await db.user.update({ where: { id: user.id }, data: { textSize } });
   return { textSize };

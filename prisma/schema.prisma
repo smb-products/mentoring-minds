@@ -25,6 +25,7 @@ datasource db {
 enum Role {
   ADMIN
   PARENT
+  STUDENT
 }
 
 enum UserStatus {
@@ -96,7 +97,8 @@ enum PublishStatus {
 
 enum AssignmentKind {
   BOOK // questions from the test-prep book, answered on the digital answer sheet
-  PRACTICE // a link or resource, marked done
+  PRACTICE // a link or resource, marked done (handed in with photos when needsHandIn)
+  PHOTO // pages Vienne photographed: the child works on paper and hands in photos
 }
 
 enum SubmissionStatus {
@@ -150,7 +152,10 @@ enum Channel {
 
 model User {
   id                 String     @id @default(cuid())
-  email              String     @unique
+  /// Empty on an account Vienne made with only a username, and on every child's: we don't ask children for an email.
+  email              String?    @unique
+  /// What they sign in with when Vienne made the account (src/server/accounts.ts). Lower case.
+  username           String?    @unique
   emailVerified      DateTime?
   name               String
   phone              String?
@@ -174,6 +179,8 @@ model User {
 
   accounts      Account[]
   students      Student[]          @relation("ParentStudents")
+  /// A child's own sign-in (role STUDENT): the child it belongs to.
+  studentLogin  Student?           @relation("StudentLogin")
   conversation  Conversation?      @relation("FamilyThread")
   messages      Message[]
   notifications Notification[]
@@ -223,6 +230,10 @@ model Invite {
   codeHint        String // "MM-••4Q" for Vienne's list
   parentName      String
   parentEmail     String?
+  /// Where "Text it" sends the link (optional).
+  parentPhone     String?
+  /// SHA-256 of the invite link's token (`link:<token>:INVITE_PEPPER`). The link itself is never stored.
+  linkHash        String?   @unique
   plannedStudents Json // [{ firstName, lastName, grade, school? }]
   expiresAt       DateTime
   usedAt          DateTime?
@@ -244,11 +255,14 @@ model Student {
   adminNotes  String? // Vienne only
   avatarColor String        @default("brand")
   status      StudentStatus @default(ACTIVE)
+  /// Their own sign-in, when Vienne has made one.
+  loginId     String?       @unique
   hasBookAt   DateTime? // family confirmed they have this grade's book; cleared on grade change
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   parent      User             @relation("ParentStudents", fields: [parentId], references: [id])
+  login       User?            @relation("StudentLogin", fields: [loginId], references: [id], onDelete: SetNull)
   sessions    Session[]
   submissions Submission[]
   reports     ProgressReport[]
@@ -523,6 +537,10 @@ model Assignment {
   bookFrom     Int?
   bookTo       Int?
   dueAt        DateTime?
+  /// PHOTO: [{ fileId }] in page order. BOOK and PRACTICE keep [].
+  pages        Json           @default("[]")
+  /// PRACTICE: a worksheet the family hands in with photos or a file, instead of tapping Done.
+  needsHandIn  Boolean        @default(false)
   createdAt    DateTime       @default(now())
   subject      Subject?       @relation(fields: [subjectId], references: [id])
   resource     Resource?      @relation(fields: [resourceId], references: [id])

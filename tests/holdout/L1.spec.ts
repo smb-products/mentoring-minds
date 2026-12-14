@@ -4,7 +4,7 @@
  * parent goes home from / until they sign out.
  */
 import { expect, freshData, test } from '../e2e/support/fixtures';
-import { openAccount } from '../e2e/support/ui';
+import { openAccount, waitingForApproval } from '../e2e/support/ui';
 
 freshData();
 
@@ -37,7 +37,9 @@ test('/ and /privacy carry nothing from the database, and /privacy names nobody 
 
   await page.goto('/privacy');
   const text = await page.locator('body').innerText();
-  expect(text).not.toMatch(/Javaris|@[a-z0-9-]+\.[a-z]|\d{3}[-. ]\d{4}|Coral Way|Suite \d/i);
+  // The one email it may carry is Mrs. Elliott's public one (CHANGES.md 2026-12-01).
+  expect(text).toContain('mentoringminds3@gmail.com');
+  expect(text.split('mentoringminds3@gmail.com').join('')).not.toMatch(/Javaris|@[a-z0-9-]+\.[a-z]|\d{3}[-. ]\d{4}|Coral Way|Suite \d/i);
 });
 
 test('signed out, addresses that only look like the open pages never show anything private', async ({ request }) => {
@@ -54,7 +56,8 @@ test('signed out, addresses that only look like the open pages never show anythi
   }
 });
 
-test('a preview parent goes home from /, and after signing out / is the public page again', async ({ page, as }) => {
+test('a preview parent goes home from /, and after signing out / is the public page again', async ({ page, as, db }) => {
+  await waitingForApproval(db); // a preview parent with a child: the locked app (2026-12-01)
   await as('tom');
   await page.goto('/');
   await expect(page).toHaveURL(/\/parent\/home$/);

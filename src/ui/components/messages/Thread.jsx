@@ -64,7 +64,7 @@ export function Thread({ conversationId, className, header }) {
           })}
         </ol>
       </div>
-      <div className="scrollbar-none flex shrink-0 gap-2 overflow-x-auto border-t border-border bg-card px-3 pt-3">
+      <div className="scrollbar-none flex shrink-0 gap-2 overflow-x-auto border-t border-border bg-card px-4 pt-3 @3xl/page:px-6">
         {(user.role === 'ADMIN'
           ? ['Running about 5 minutes late.', 'See you then!', 'Thanks for letting me know.', 'Great work today!']
           : ['Running a few minutes late.', 'Thank you!', 'Can we move our next session?', 'Quick question about homework.']
@@ -75,7 +75,7 @@ export function Thread({ conversationId, className, header }) {
         ))}
       </div>
       <form
-        className="flex shrink-0 items-end gap-2 bg-card p-3"
+        className="flex shrink-0 items-end gap-3 bg-card px-4 py-3 @3xl/page:px-6"
         onSubmit={(e) => {
           e.preventDefault();
           submit();

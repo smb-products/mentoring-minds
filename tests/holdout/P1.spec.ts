@@ -7,7 +7,7 @@ import type { Locator, Page } from '@playwright/test';
 import { DEMO_PASSWORD } from '../../prisma/data';
 import type { e2eDb } from '../../tests/e2e/support/db';
 import { expect, freshData, openAs, test, USERS } from '../../tests/e2e/support/fixtures';
-import { main, openAccount } from '../../tests/e2e/support/ui';
+import { main, openAccount, waitingForApproval } from '../../tests/e2e/support/ui';
 
 freshData();
 
@@ -36,6 +36,7 @@ const nothingToDo = (db: ReturnType<typeof e2eDb>, parentId: string) =>
 const counts = (sidebar: Locator) => sidebar.getByText(/^(\d+|9\+)$/);
 
 test('each parent’s shell has only their own name and counts; a preview parent has none, and signed out there is no shell', async ({ browser, page, db }) => {
+  await waitingForApproval(db); // Tom: a preview parent with a child, so the locked app (2026-12-01; with none, the Add your child step)
   await db.student.updateMany({ data: { adminNotes: 'HOLDOUT-ADMIN-NOTE' } });
   await allRead(db);
   await nothingToDo(db, 'u_grace');

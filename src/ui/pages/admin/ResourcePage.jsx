@@ -12,7 +12,7 @@ import { fmtBytes, fullName, gradeLabel } from '../../lib/format';
 import { Link, useRouter } from '../../lib/router';
 import { KIND_META } from './ContentPage';
 
-const EMPTY = { title: '', description: '', kind: 'WORKSHEET', subjectId: 'sub_math', gradeMin: 0, gradeMax: 6, fileId: null, url: '', body: null, visibility: 'ALL', status: 'DRAFT', showInPreview: false, studentIds: [] };
+const EMPTY = { title: '', description: '', kind: 'WORKSHEET', subjectId: 'sub_math', gradeMin: 0, gradeMax: 7, fileId: null, url: '', body: null, visibility: 'ALL', status: 'DRAFT', showInPreview: false, studentIds: [] };
 
 /**
  * /admin/content/[resourceId] and /admin/content/new
@@ -75,8 +75,8 @@ export default function ResourcePage({ params }) {
         }
       />
 
-      <div className="grid items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-6">
           <Section title="Details">
             <div className="space-y-5 p-4 @3xl/page:p-5">
               <Field label="Type">
@@ -123,7 +123,7 @@ export default function ResourcePage({ params }) {
           </Section>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Section title="Who can see it">
             <div className="space-y-5 p-4 @3xl/page:p-5">
               <div className="grid grid-cols-2 gap-3">

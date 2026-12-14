@@ -45,6 +45,8 @@ const ADMIN_ONLY: [string, unknown][] = [
   ['scheduling.setAvailability', scheduling.setAvailability],
   ['scheduling.addTimeOff', scheduling.addTimeOff],
   ['scheduling.removeTimeOff', scheduling.removeTimeOff],
+  ['scheduling.addLocation', scheduling.addLocation],
+  ['scheduling.removeLocation', scheduling.removeLocation],
   ['scheduling.confirmSession', scheduling.confirmSession],
   ['scheduling.declineSession', scheduling.declineSession],
   ['scheduling.rescheduleSession', scheduling.rescheduleSession],

@@ -1,5 +1,5 @@
 import { expect, openAs, requires, test } from './support/fixtures';
-import { main, openAlerts } from './support/ui';
+import { main, openAlerts, waitingForApproval } from './support/ui';
 
 /**
  * S9: the paused notice says "Message Vienne", so a paused parent's Messages opens: the notice above the
@@ -63,11 +63,12 @@ test.describe('a paused parent', () => {
   });
 });
 
-test('a preview parent’s Messages still asks for the invite code @phone', async ({ page, as }) => {
+test('a preview parent’s Messages stays locked until Mrs. Elliott approves them @phone', async ({ page, as, db }) => {
+  await waitingForApproval(db); // a preview parent with a child (2026-12-01); with none, the Add your child step comes first
   await as('tom');
   await page.goto('/parent/messages');
-  await expect(page.getByText('Enter your invite code').first()).toBeVisible();
-  await expect(main(page).getByText('This opens once you enter the invite code from Mrs. Elliott.')).toBeVisible();
+  await expect(page.getByText('You’re almost in.').first()).toBeVisible();
+  await expect(main(page).getByText('This opens once Mrs. Elliott approves your account.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
   await expect(page.getByText('This page couldn’t load')).toHaveCount(0);
 });

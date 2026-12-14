@@ -6,14 +6,14 @@ import { expect, freshData, test } from './support/fixtures';
 /**
  * L4: Landing C, "Bright and clear" (docs/design/landing-c.html, docs/DESIGN.md → Landing C), signed out on a
  * production build. Section by section in the mockup's order and words, with Inter, the brain logo, line icons,
- * --landing-* colors, a sample progress card from the demo seed, and L2's real form in the dark panel.
+ * --landing-* colors, and L2's real form in the dark panel.
  */
 freshData();
 
 const HEADLINE = 'Math tutoring that closes the gap and builds real confidence';
 const SUBHEAD = 'One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.';
 const SECTIONS = ['Ways to learn with confidence', 'Know exactly how your child is doing', 'Simple pricing', 'Getting started takes three steps', 'Questions? Message Mrs. Elliott'];
-const TRUST = ['Grades K–6', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
+const TRUST = ['Grades K–7', 'Florida B.E.S.T. standards', 'F.A.S.T. test prep', 'Step Up For Students accepted'];
 const SERVICES: [string, string][] = [
   ['1-on-1 Tutoring', 'Individual support for students who need extra help in a subject.'],
   ['Small Groups', 'Students practice and learn alongside their peers.'],
@@ -28,8 +28,8 @@ const APP_LINES = [
   'Message Mrs. Elliott directly, plus video sessions when needed',
 ];
 const STEPS: [string, string][] = [
-  ['Create your account', 'Sign up with your email or Google.'],
-  ['Add your child', 'Their first name and grade.'],
+  ['Message Mrs. Elliott', 'Tell her your child’s grade and what they need.'],
+  ['Get your sign-in', 'She sets up your family and sends it to you.'],
   ['Book your first session', 'Pick a time, and Mrs. Elliott confirms it.'],
 ];
 const THANKS = 'Thanks. Mrs. Elliott will email you soon.';
@@ -40,13 +40,13 @@ const region = (page: Page, name: string) => page.getByRole('region', { name, ex
 const squish = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
 
 test.describe('signed out', () => {
-  test('the header: the brain logo at 32px, the name, and Services, Rates, Sign in and Get started', async ({ page }) => {
+  test('the header: the brain logo at 56px, the name, and Services, Rates, Sign in and Get started', async ({ page }) => {
     await page.goto('/');
     const header = page.locator('header').first();
     const logo = header.getByRole('img', { name: 'Mentoring Minds' });
     const size = await box(logo);
-    expect(Math.round(size.width)).toBe(32);
-    expect(Math.round(size.height)).toBe(32);
+    expect(Math.round(size.width)).toBe(56);
+    expect(Math.round(size.height)).toBe(56);
     const home = header.getByRole('link', { name: /Mentoring Minds Academy/ });
     await expect(home).toHaveAttribute('href', '/');
     await expect(home).toContainText('Mentoring Minds Academy');
@@ -56,16 +56,16 @@ test.describe('signed out', () => {
     await expect(nav.getByRole('link', { name: 'Services' })).toHaveAttribute('href', '#services');
     await expect(nav.getByRole('link', { name: 'Rates' })).toHaveAttribute('href', '#rates');
     await expect(nav.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/sign-in');
-    await expect(nav.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(nav.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '#request-invite');
 
     await nav.getByRole('link', { name: 'Get started' }).click();
-    await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+    await expect(page).toHaveURL(/#request-invite$/);
     await page.goto('/');
     await nav.getByRole('link', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
   });
 
-  test('Inter, no Google Fonts, and weight 700 with tight tracking for the hero and section titles', async ({ page }) => {
+  test('Comic Neue headings on Inter body text, no Google Fonts, and weight 700 with tight tracking for the hero and section titles', async ({ page }) => {
     const fonts: string[] = [];
     page.on('request', (r) => {
       if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) fonts.push(r.url());
@@ -73,13 +73,16 @@ test.describe('signed out', () => {
     await page.goto('/');
     await expect(page.locator('link[href*="fonts.googleapis"], link[href*="fonts.gstatic"]')).toHaveCount(0);
     const h1 = page.getByRole('heading', { level: 1 });
-    expect(await css(h1, 'font-family')).toMatch(/^"?Inter/);
+    // Headings in the heading face (Comic Neue) since 2026-12-01 (CHANGES.md); the body stays Inter.
+    expect(await css(h1, 'font-family')).toMatch(/^"?Comic Neue/);
+    expect(await css(page.locator('body'), 'font-family')).toMatch(/^"?Inter/);
     expect(await css(page.locator('body'), 'font-family')).not.toMatch(/Jakarta/);
     expect(await css(h1, 'font-weight')).toBe('700');
     expect(parseFloat(await css(h1, 'letter-spacing'))).toBeLessThan(-1);
     for (const name of SECTIONS.filter((s) => s !== 'Simple pricing')) {
       const h2 = page.getByRole('heading', { level: 2, name });
       expect(await css(h2, 'font-weight'), name).toBe('700');
+      expect(await css(h2, 'font-family'), name).toMatch(/^"?Comic Neue/);
       expect(parseFloat(await css(h2, 'letter-spacing')), name).toBeLessThan(-0.5);
     }
     expect(fonts).toEqual([]);
@@ -88,7 +91,7 @@ test.describe('signed out', () => {
   test('the hero: the pill, the headline with the highlight, the subhead and both buttons', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('main section').first();
-    await expect(hero.getByText('Grades K–6 · Miami-Dade · In person or online', { exact: true })).toBeVisible();
+    await expect(hero.getByText('Grades K–7 · Miami-Dade · In person or online', { exact: true })).toBeVisible();
     const h1 = hero.getByRole('heading', { level: 1 });
     await expect(h1).toHaveText(HEADLINE);
     const mark = h1.locator('[data-highlight]');
@@ -98,13 +101,13 @@ test.describe('signed out', () => {
 
     const invite = hero.getByRole('link', { name: 'Get started' });
     const rates = hero.getByRole('link', { name: 'See rates' });
-    await expect(invite).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(invite).toHaveAttribute('href', '#request-invite');
     await expect(rates).toHaveAttribute('href', '#rates');
     await rates.click();
     await expect(page).toHaveURL(/#rates$/);
     await expect(region(page, 'Simple pricing')).toBeInViewport();
     await invite.click();
-    await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+    await expect(page).toHaveURL(/#request-invite$/);
   });
 
   test('the only gradients are the graph-paper hero and the highlight', async ({ page }) => {
@@ -152,24 +155,19 @@ test.describe('signed out', () => {
     expect(new Set(ys).size).toBe(1);
   });
 
-  test('Know exactly how your child is doing: five lines, and a dark progress card that is clearly a sample', async ({ page }) => {
+  test('Know exactly how your child is doing: five lines, and no made-up progress card', async ({ page }) => {
     await page.goto('/');
     const section = region(page, 'Know exactly how your child is doing');
     await expect(section).toContainText('Every family gets the Mentoring Minds app.');
     const lines = section.getByRole('list').getByRole('listitem');
     expect((await lines.allTextContents()).map((t) => squish(t).replace(/^✓ ?/, ''))).toEqual(APP_LINES);
 
-    const card = section.locator('figure[data-sample-screen]');
-    await expect(card.locator('figcaption')).toHaveText('Sample screen with demo data.');
-    expect(squish(await card.innerText())).toBe(
-      'Progress · Ella, grade 3 From Mrs. Elliott Much more patient with word problems, and now draws a picture before solving. Average score 83% Next session Mon, 6:30 PM Sample screen with demo data.',
-    );
-    expect(await css(card, 'background-color')).toBe('rgb(16, 24, 40)');
+    // The sample progress card is gone (Javaris, 2026-12-09): nothing on the page is made up.
+    await expect(section.locator('figure')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/sample|demo|Ella/i);
     // Static markup: the page makes no server call to draw it.
     const source = readFileSync(path.join(process.cwd(), 'src/components/landing/Landing.tsx'), 'utf8');
     expect(source).not.toMatch(/@\/server|@\/lib\/db|prisma|fetch\(/);
-    // Ella is a made-up sample name: in no family's data, not even the demo seed's (the leak holdouts ban those on /).
-    expect(readFileSync(path.join(process.cwd(), 'prisma/demo/seed.js'), 'utf8')).not.toMatch(/\bElla\b/);
   });
 
   test('the pricing card: $50 per hour, the ways to pay, and Step Up For Students linked out', async ({ page }) => {
@@ -209,28 +207,28 @@ test.describe('signed out', () => {
     expect(readFileSync(path.join(process.cwd(), 'src/components/landing/Landing.tsx'), 'utf8')).toMatch(/\{\/\* About Vienne[^*]*\*\/\}/);
   });
 
-  test('the dark panel holds L2’s form: it sends, shows L2’s message, and Ready to start links to sign-up', async ({ page, db }) => {
+  test('the dark panel holds L2’s form: it sends, shows L2’s message, and Sign in is there for families who have one', async ({ page, db }) => {
     await page.goto('/');
     const panel = page.locator('section#request-invite');
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Questions? Message Mrs. Elliott');
     await expect(panel).toContainText('Send a request and we’ll reply within 48 hours.');
-    await expect(panel).toContainText('Ready to start? Create your account');
-    await expect(panel.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/sign-in?mode=new');
+    await expect(panel).toContainText('Have a sign-in already? Sign in');
+    await expect(panel.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
     expect(await css(panel.locator('div').first(), 'background-color')).toBe('rgb(16, 24, 40)');
 
     const form = panel.getByRole('form', { name: 'Questions? Message Mrs. Elliott' });
     await expect(form.locator('input[name=website]')).toHaveAttribute('tabindex', '-1');
     await form.getByLabel('Parent name').fill('Lena Park');
     await form.getByLabel('Email').fill('lena.park@example.com');
-    await form.getByLabel(/Child.s grade \(K–6\)/).selectOption({ label: 'Grade 3' });
+    await form.getByLabel(/Child.s grade \(K–7\)/).selectOption({ label: 'Grade 3' });
     await form.getByLabel('Message').fill('Help with fractions, please.');
     await form.getByRole('button', { name: 'Send message' }).click();
     await expect(panel.getByRole('status')).toHaveText(THANKS);
     await expect(form).toHaveCount(0);
     await expect.poll(() => db.inviteRequest.count({ where: { email: 'lena.park@example.com' } })).toBe(1);
 
-    await panel.getByRole('link', { name: 'Create your account' }).click();
-    await expect(page).toHaveURL(/\/sign-in\?mode=new$/);
+    await panel.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
   });
 
   test('the footer: Privacy and Sign in work, and the copyright line', async ({ page }) => {
@@ -284,7 +282,7 @@ test.describe('signed out', () => {
     expect((await box(send)).width).toBeGreaterThan(vw - 120);
 
     // Everything stays on the screen.
-    for (const l of [page.getByRole('heading', { level: 1 }), page.locator('figure[data-sample-screen]'), page.locator('[data-rates-panel]'), page.locator('footer')]) {
+    for (const l of [page.getByRole('heading', { level: 1 }), page.locator('[data-rates-panel]'), page.locator('footer')]) {
       const b = await box(l);
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(vw);

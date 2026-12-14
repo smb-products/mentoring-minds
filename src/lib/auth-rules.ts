@@ -1,8 +1,38 @@
 import type { JWT } from '@auth/core/jwt';
 import { db } from './db';
+import { sameText } from './same-text';
+
+/** The account someone signs in to with what they typed: their email, or the username Vienne gave them. */
+export function findLogin(typed: string) {
+  const v = typed.trim().toLowerCase();
+  return db.user.findUnique({ where: v.includes('@') ? { email: v } : { username: v } });
+}
+
+/**
+ * Google never signs in to a child's own sign-in (S44). Google links to an existing account by email, and a child's
+ * account can hold an email for their video-call invites (accounts.setStudentEmail). A mistyped or shared address
+ * would let that Google account into the child's sign-in and remove the password Mrs. Elliott made. A child signs
+ * in with their username (or that email) and password. Checks both a Google login already linked to the account
+ * and the account this email would link to.
+ */
+export async function googleMaySignIn(email: string | null | undefined, providerAccountId: string) {
+  const linked = await db.account.findUnique({
+    where: { provider_providerAccountId: { provider: 'google', providerAccountId } },
+    select: { user: { select: { role: true } } },
+  });
+  if (linked) return linked.user.role !== 'STUDENT';
+  if (!email) return true;
+  // Exactly this address in any case (an underscore is just a character), and two accounts can differ only in case:
+  // refuse if any of them is a child's (S44 reopen, 2026-12-13).
+  const owners = await sameText(email.trim(), (match) => db.user.findMany({ where: { email: match }, select: { role: true, email: true } }), (u) => u.email);
+  return !owners.some((u) => u.role === 'STUDENT');
+}
 
 /** The longest password anyone can set or sign in with: sign-up, sign-in and changePassword all use it. */
 export const MAX_PASSWORD = 200;
+
+/** The longest email address an account can have (RFC 5321's path limit). */
+export const MAX_EMAIL = 254;
 
 /**
  * The session check on every request. Copies the account's role, status and text size
@@ -15,12 +45,12 @@ export async function refreshToken(token: JWT, user?: { id?: string | null }): P
   if (!id) return token;
   const fresh = await db.user.findUnique({
     where: { id },
-    select: { role: true, status: true, textSize: true, name: true, mustChangePassword: true, sessionVersion: true },
+    select: { role: true, status: true, textSize: true, name: true, email: true, username: true, mustChangePassword: true, sessionVersion: true },
   });
   if (!fresh) return null;
   const sv = user ? fresh.sessionVersion : (token.sv ?? 0); // a new sign-in takes the current version
   if (sv !== fresh.sessionVersion) return null;
-  return { ...token, sub: id, sv, role: fresh.role, status: fresh.status, textSize: fresh.textSize, name: fresh.name, mustChangePassword: fresh.mustChangePassword };
+  return { ...token, sub: id, sv, role: fresh.role, status: fresh.status, textSize: fresh.textSize, name: fresh.name, email: fresh.email, username: fresh.username, mustChangePassword: fresh.mustChangePassword };
 }
 
 /**

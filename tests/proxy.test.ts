@@ -36,6 +36,13 @@ describe('where the proxy sends each visitor (L1)', () => {
       for (const user of [null, VIENNE, PARENT]) expect(redirectFor(p, user), `${p} ${JSON.stringify(user)}`).toBeNull();
   });
 
+  it('an invite link (/join/<token>) opens for everyone; only one plain segment counts (2026-12-01)', () => {
+    for (const p of ['/join/AbC123_-xyz', '/join/x'])
+      for (const user of [null, VIENNE, PARENT]) expect(redirectFor(p, user), `${p} ${JSON.stringify(user)}`).toBeNull();
+    for (const p of ['/join', '/join/', '/join/a/b', '/join/a.b', '/join/a%2Fb', '/joinx/abc', '/join/abc/admin'])
+      expect(redirectFor(p, null), p).toBe('/sign-in');
+  });
+
   it('matches whole paths, never a prefix: look-alikes still need a sign-in', () => {
     for (const p of ['/privacyx', '/privacy/anything', '/privacy/', '/opengraph-imagex', '/opengraph-image/x', '/landing', '//', '/index'])
       expect(redirectFor(p, null), p).toBe('/sign-in');
@@ -56,6 +63,20 @@ describe('where the proxy sends each visitor (L1)', () => {
     expect(redirectFor('/admin/today', PARENT)).toBe('/parent/home');
     expect(redirectFor('/admin/today', VIENNE)).toBeNull();
     expect(redirectFor('/parent/home', PARENT)).toBeNull();
+  });
+
+  it('Vienne can’t open a parent page: every /parent path sends her to /admin/today (S40)', () => {
+    for (const p of ['/parent', '/parent/', '/parent/home', '/parent/sessions', '/parent/messages', '/parent/learning', '/parent/learning/sb_x', '/parent/progress', '/parent/does-not-exist'])
+      expect(redirectFor(p, VIENNE), p).toBe('/admin/today');
+  });
+
+  it('S40 matches the /parent segment only: look-alikes stay as they were, and parents keep their pages', () => {
+    for (const p of ['/parents', '/parentx/home', '/parent-home'])
+      expect(redirectFor(p, VIENNE), p).toBeNull();
+    for (const p of ['/parent', '/parent/home', '/parent/learning/sb_x', '/parent/progress'])
+      expect(redirectFor(p, PARENT), p).toBeNull();
+    for (const p of ['/admin', '/admin/today', '/admin/families/u_ana', '/admin/settings'])
+      expect(redirectFor(p, VIENNE), p).toBeNull();
   });
 });
 

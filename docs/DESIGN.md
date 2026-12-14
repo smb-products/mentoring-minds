@@ -8,6 +8,10 @@ landing page's brighter style. The mockups are `docs/design/app-today.html` (the
 `docs/design/sign-in.html`. Where this file says navy rail, navy band, 6px and 8px corners, or never 700, the
 **App polish** section below wins.
 
+**Kids look (K1), asked for by Mrs. Elliott and approved by Javaris on 2026-12-09:** the app was too bland for
+children, so it gets colour, depth and motion. Where this file says flat, no gradients, nothing playful, press doesn't
+move, a white sidebar, or no logo in the app, the **Kids look** section below wins. Layouts and wording still hold.
+
 **Direction:** clean and modern, with the restraint of a banking or health app. Calm navy, white and grays, one
 blue accent, and flat surfaces. Nothing glossy or playful.
 
@@ -16,9 +20,19 @@ If a test breaks, the change is wrong, not the test.
 
 ## Type
 
-- **One font: Inter** (variable), self-hosted with `@fontsource-variable/inter`. Fredoka and Nunito Sans go,
-  along with their packages and the `font-display` class. Numbers use `tabular-nums` where they line up
-  (times, scores, counts).
+- **Two fonts:** **Comic Neue** (bold, `@fontsource/comic-neue`, SIL OFL) for headings, and **Inter** (variable,
+  `@fontsource-variable/inter`) for everything else. Both self-hosted. The client asked for Anime Ace 2.0 on every
+  heading (2026-12-01). Its license (personal and non-profit comics only; a fee for commercial use) doesn't cover this
+  business site, so Comic Neue, a light comic lettering face, stands in until a Blambot webfont license is bought.
+  Then only `--font-serif` and the import change. It replaced Fraunces.
+  - Comic Neue (`font-serif`, `--font-serif`; bold only, `font-synthesis: none`, in capitals like Anime Ace, by CSS only, so the text itself is unchanged): the `text-page`, `text-figure`,
+    `text-display`, `text-headline` and `text-price` tokens (set in `globals.css`, so screens don't add a class), the
+    app's "Mentoring Minds" wordmark, the auth panel's headline and form title, and the next session's day and time
+    on the parent's Home.
+  - Inter: body text, labels, buttons, fields, badges, card and section titles (`text-heading`, `text-title`).
+    The answer sheet's keypad and answer box stay Inter (`font-sans`): kids read those digits.
+  - Fredoka and Nunito Sans stay gone, along with the `font-display` class. Numbers use `tabular-nums` where they
+    line up (times, scores, counts).
 - **A named scale**, as tokens in `src/app/globals.css` (`@theme`). Screens use these names, never `text-[Npx]`.
   No type token shares its name with a color token, or `text-<name>` would set the color instead:
 
@@ -124,6 +138,38 @@ roles and names the tests read. The mockup's demo Today content isn't a spec for
   no navy remnants (`bg-ink`, `text-ink-*`, the band), no one-off radii, and status still a soft tint or a dot.
 - **Dark mode:** every new token has a dark value, and AA holds.
 
+## Kids look (K1)
+
+All of it lives in `src/app/kids.css` (tokens and `kid-*` classes) and `src/components/kids/`. `globals.css` keeps the
+scale, corners and colours above. It's decoration: nothing a person reads or taps depends on it, decorative parts are
+`aria-hidden`, and floating glyphs come from CSS so they never join the page's text.
+- **The opening:** numbers rush at the screen, fall into the middle and burst into the logo, which flies to the logo on
+  the page while the page opens around it. About 5 seconds the first time on a device, about 1 second on each later
+  visit, and never again inside a visit. On `/`, `/sign-in` and the app. A tap or any key skips it.
+  `opening-script.ts` runs before the first paint so the page never flashes first, and its cover lifts by itself if the
+  rest fails to load.
+- **Less motion:** with `prefers-reduced-motion` there's no opening and nothing moves. The browser tests run that way
+  (`playwright.config.ts`), except `tests/e2e/kids-look.spec.ts`.
+- **Sidebar:** a floating blue panel (232px), the logo at 116px with the name under it, a coloured icon tile per link
+  (`color` in `src/ui/config/nav.js`), gold counts, and a white account card. The selected link is a white pill with
+  blue text. The pill is the link's own background, so it always ends where the link does. On a short screen the logo
+  shrinks and the links scroll, so Alerts and Account stay in view.
+- **Compact rail (tablet, 768–1023px wide; Javaris, 2026-12-13):** the same blue panel, about 88px (5.5rem) wide.
+  Each link is its coloured icon tile with its own label under it at caption size, and its gold count on the tile's
+  corner. The logo is the 56px disc without the name. Alerts and Account are icons (the account is its avatar), and
+  their names stay for screen readers. The selected link is the same white pill. From 1024px the full sidebar
+  returns.
+- **Phone:** the logo (56px) and name in the top row. The bottom bar stays white, and the selected icon hops up.
+- **Buttons and cards:** a chunky bottom edge. Buttons and tappable cards rise on hover and sink on press. Ghost
+  buttons stay flat. A stat card's edge is its icon's colour.
+- **Pages:** pale blue with soft colour in the corners and numbers drifting behind. Content springs in.
+- **Pop-outs:** popovers and toasts spring open, and a drawer's contents rise in.
+- **Handing in homework:** Brainy, stars that spin in, and one shower of numbers.
+- **Avatars:** one of five pale tints by name, each at 4.5:1 or better.
+- **Brainy:** the mascot drawn from the brain logo, on the landing hero, sign-in, the sidebar and the hand-in screen.
+- **Landing and sign-in:** the logo at 56px in the header (40px under 480px wide), 168px in the hero, 88px on sign-in.
+  The graph-paper hero and the highlight stay the landing page's only gradients.
+
 ## Auth screens (A1)
 
 Match `docs/design/sign-in.html` on `/sign-in` (sign in and create account) and on the forced new-password screen.
@@ -137,7 +183,7 @@ both inline CSS gradients from the landing page's patterns.
 - **Phone:** stacked, with the panel's logo and headline above the form and the feature rows left out.
 - **Form:** visible labels above the fields that stay put while typing (no placeholder-only fields). The
   password has a Show/Hide toggle (`aria-pressed`) whose name never contains "password". Then "Forgot your
-  password? Message or text Vienne and she’ll reset it.", "New family with an invite code?" with the existing
+  password? Email Mrs. Elliott at mentoringminds3@gmail.com and she’ll reset it." (see Contact and footer line), "New family with an invite code?" with the existing
   Create an account button, "No code yet? Request an invite" linking to `/#request-invite`, and Privacy.
   Fields stay `text-field`.
 
@@ -146,7 +192,7 @@ both inline CSS gradients from the landing page's patterns.
 The public page at `/` for signed-out visitors. Signed-in users still go straight to their home. It uses the
 same tokens. It has the brain logo, a white background and navy text, and blue only on its buttons and links.
 The sections, in order:
-1. **Hero:** "Math tutoring for grades K-6 in Miami-Dade, with F.A.S.T. test prep", with **Get started** and
+1. **Hero:** "Math tutoring for grades K-7 in Miami-Dade, with F.A.S.T. test prep", with **Get started** and
    **Sign in**.
 2. **Services:**
    - 1-on-1 Tutoring: "Individual support for students who need extra help in a subject."
@@ -161,7 +207,7 @@ The sections, in order:
 5. **In person or online:** no place names.
 6. **Request an invite:** the form from L2.
 
-7. **Footer:** Privacy, Sign in, and "© Mentoring Minds Academy".
+7. **Footer:** Privacy, Sign in, "© Mentoring Minds Academy", and the footer line (see Contact and footer line).
 
 **Layout:** generous whitespace, content at most about 1080px wide, and phone first (one column on a phone).
 The services are a quiet 2×2 grid, one column on phones. Each service gets one 18px line icon (lucide, 1.75
@@ -169,7 +215,7 @@ stroke): plain text, no cards and no shadows. There are no photos.
 
 **Address and metadata:** the site is `https://mentoringmindsacademy.org`.
 - `metadataBase` and the canonical URL use it.
-- The title is "Mentoring Minds Academy: math tutoring K-6".
+- The title is "Mentoring Minds Academy: math tutoring K-7".
 - The Open Graph image is text only, made with `next/og` in the brand colors: navy background, white Inter
   text, and one blue rule.
 
@@ -177,8 +223,8 @@ stroke): plain text, no cards and no shadows. There are no photos.
 
 From OSA's taste review of L1 (#136). The page should read like a business, not a docs page.
 - **Hero:**
-  - The headline is "Math tutoring for grades K–6 in Miami-Dade, with F.A.S.T. test prep", with an en dash in
-    K–6, at `text-display`.
+  - The headline is "Math tutoring for grades K–7 in Miami-Dade, with F.A.S.T. test prep", with an en dash in
+    K–7, at `text-display`.
   - Under it is one subhead line: "One-on-one and small-group math tutoring with Vienne Elliott."
   - The hero sits on a full-width light-gray band (`--secondary`, flat, no gradient), and its content is
     balanced so the right half isn't empty.
@@ -209,8 +255,8 @@ On top of the mockup:
 - **Header:** the brain logo mark at 32px next to "Mentoring Minds Academy".
 - **Icons:** the four trust tiles get 20px line icons (graduation cap, book, clipboard-check, badge-dollar)
   instead of letter badges. Each service card gets a photo instead of an icon (L5, below).
-- **Kept as in the mockup:** the graph-paper hero with the highlight, the pastel service tiles, and the dark
-  progress card labelled "Sample screen with demo data". Also the pricing card with Step Up For Students
+- **Kept as in the mockup:** the graph-paper hero with the highlight, and the pastel service tiles. (The sample
+  progress card came off on 2026-12-09.) Also the pricing card with Step Up For Students
   linked to `https://www.stepupforstudents.org`, the three steps, and the dark "Ready to get started?" panel,
   which holds the real L2 form restyled, with its fields, labels and messages unchanged.
 - **Phone:** hero padding 48px, trust tiles 2 per row, services 1 per row, and buttons full width.
@@ -228,16 +274,46 @@ in `public/landing/services/`.
 - Alt text describes the scene, never a name or a place.
 - These are the only photos in the app or on the page. Anything else stays photo-free.
 
-### Open sign-up (J2, J3)
+### Open sign-up (J2, J3), closed on 2026-12-09
 
 Javaris decided on 2026-11-27 that no invite code is needed to join.
+**Closed on 2026-12-09 (Javaris, for the client):** Mrs. Elliott makes every sign-in, so /sign-in only signs in and says
+"New family? Mrs. Elliott makes your sign-in." On the landing page, **Get started** goes to the "Questions? Message
+Mrs. Elliott" form, and "How it works" reads 1 Message Mrs. Elliott, 2 Get your sign-in, 3 Book your first session.
+Invite links (/join) still work. What follows is how it was:
 - **Landing:** "How it works" reads 1 Create your account, 2 Add your child, 3 Book your first session. The header's
   and the hero's **Get started** go to `/sign-in?mode=new`. The dark panel's form becomes **"Questions? Message
   Vienne"** (same fields, "Send message"), with "Ready to start? Create your account" under it.
 - **Sign-up:** an optional "Invite code (optional)" field. A parent with no children sees an **Add your child**
   step in the auth layout (first name and grade, one or more rows) with the existing invite-code form under "Have an
   invite code?".
-- New parents are ACTIVE, so they never see an invite-code gate. The PREVIEW lock remains only for old rows.
+- ~~New parents are ACTIVE~~. Replaced on 2026-12-01 by Invite links and approval below.
+
+### Contact and footer line (2026-12-01)
+
+Client request, approved by Javaris on 2026-12-01. Mrs. Elliott's public email, `mentoringminds3@gmail.com`
+(`CONTACT_EMAIL` in `src/components/landing/site.ts`), is the only contact detail on the public pages: no phone,
+no other email, no address. Links to it use `mailtoTutor(subject)`.
+- **Landing:** the "Questions? Message Mrs. Elliott" panel adds "Prefer email? mentoringminds3@gmail.com" under
+  "Send a request and we’ll reply within 48 hours."
+- **Footers** (landing and `/privacy`): a line under the links, "Learn in person and online · $50 an hour"
+  (`FOOTER_LINE`), then the email link.
+- **Sign-in:** "Forgot your password? Email Mrs. Elliott at mentoringminds3@gmail.com and she’ll reset it.", the
+  link's subject "Please reset my Mentoring Minds password".
+- **Privacy → How to delete it:** "Ask Mrs. Elliott (in Messages, or at mentoringminds3@gmail.com), and she deletes…".
+
+### Invite links and approval (2026-12-01)
+
+Approved by Javaris on 2026-12-01. Invite links replace typed codes.
+- **Invite drawer (Families):** parent name, email, "Mobile (optional)" (hint "Where Text it sends the link.")
+  and the children. The button is **Create invite link**. Afterwards the link shows in a select-all box with
+  **Email it** (Resend when it's set up, otherwise a mailto), **Text it** (`sms:`) and **Copy link**.
+- **Invites tab:** "Send a new link" (the old link and code stop working) and "Cancel invite". No code is shown.
+- **/join/<token>:** the auth layout ("Welcome."). The parent creates an account from the link (or signs in, or
+  uses Google) and is ACTIVE with the children Mrs. Elliott planned. A spent link says "This link doesn’t work
+  anymore" with the email.
+- **Without a link:** a sign-up is PREVIEW ("Needs approval"). They add their children, then see a "You’re almost
+  in" card until Mrs. Elliott presses **Approve** on their family page. An old invite code still works from the card.
 
 ## Privacy page (L1)
 

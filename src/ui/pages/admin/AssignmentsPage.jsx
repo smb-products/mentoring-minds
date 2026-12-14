@@ -15,7 +15,7 @@ const KIND = { BOOK: 'Book', PRACTICE: 'Practice' };
 /** Data: assignments.listAssignments, assignments.gradingQueue */
 export default function AssignmentsPage() {
   const { navigate } = useRouter();
-  const { data: list = [] } = useQuery(() => api.assignments.listAssignments(), []);
+  const { data: list = [], loading } = useQuery(() => api.assignments.listAssignments(), []);
   const { data: queue = [] } = useQuery(() => api.assignments.gradingQueue(), []);
   const [tab, setTab] = useState(queue.length ? 'grade' : 'all');
 
@@ -57,7 +57,14 @@ export default function AssignmentsPage() {
         </Section>
       )}
 
-      {tab === 'all' && (
+      {tab === 'all' && !loading && list.length === 0 && (
+        <Section>
+          <Empty icon={ClipboardCheck} title="No assignments yet" action={<Button size="sm" icon={Plus} onClick={() => navigate('/admin/assignments/new')}>New assignment</Button>}>
+            Assign a test from the book, or share a link. Each one shows here with who’s done it.
+          </Empty>
+        </Section>
+      )}
+      {tab === 'all' && (loading || list.length > 0) && (
         <Section flush>
           <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_9rem_5rem] gap-4 border-b border-border px-5 py-2.5 text-caption text-muted-foreground @4xl/page:grid">
             <span>Assignment</span>
@@ -79,7 +86,7 @@ export default function AssignmentsPage() {
                     <span className="text-small text-muted-foreground">{KIND[a.kind]}{a.kind === 'BOOK' && `, ${a.questionCount} Qs`}</span>
                     <span className={cn('text-small', late ? 'font-medium text-serious' : 'text-muted-foreground')}>{fmtDue(a.dueAt)}</span>
                     <span className="flex items-center gap-2.5">
-                      <span className="flex gap-1" aria-hidden>
+                      <span className="flex gap-1.5" aria-hidden>
                         {a.submissions.slice(0, 4).map((sb) =>
                           ['SUBMITTED', 'GRADED'].includes(sb.status) ? (
                             <Avatar key={sb.id} name={fullName(sb.student)} tone={sb.student.avatarColor} size="xs" className="ring-2 ring-card" />

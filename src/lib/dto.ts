@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import { areaFor, skillArea } from './best';
 import type { AppSettings } from './settings';
+import { meetingFor } from './validate';
 
 /**
  * Shapes returned to the screens — the same fields as tests/contract/mock/dto.js
@@ -26,11 +27,11 @@ type StudentRow = Prisma.StudentGetPayload<{ include: typeof studentInclude }>;
 
 /** Full student. `adminNotes` (Vienne's private notes) only for Vienne. */
 export function studentDTO(s: StudentRow, { admin }: { admin: boolean }) {
-  const { subjects, adminNotes, ...rest } = s;
+  const { subjects, adminNotes, loginId: _login, ...rest } = s;
   return { ...rest, ...(admin ? { adminNotes } : {}), subjects: subjects.map((x) => subjectDTO(x.subject)) };
 }
 
-export const userSummary = (u: { id: string; name: string; email: string; phone: string | null; role: string; status: string; image: string | null } | null | undefined) =>
+export const userSummary = (u: { id: string; name: string; email: string | null; phone: string | null; role: string; status: string; image: string | null } | null | undefined) =>
   u ? { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, status: u.status, image: u.image } : null;
 
 /* ── Sessions ───────────────────────────────────────────── */
@@ -66,14 +67,15 @@ export const joinWindow = (s: { startsAt: Date; endsAt: Date }, settings: Pick<A
  * For parents: private notes hidden, and the video link only inside the join
  * window of a confirmed session (joinOpensMin before the start until the end).
  */
-export function sessionForParent(s: SessionRow, settings: Pick<AppSettings, 'joinOpensMin'>, now = new Date()) {
+export function sessionForParent(s: SessionRow, settings: Pick<AppSettings, 'joinOpensMin' | 'defaultMeetingUrl'>, now = new Date()) {
   const dto: ReturnType<typeof sessionDTO> & { joinOpensAt?: Date } = sessionDTO(s);
   if (dto.note && !dto.note.sharedWithParent) dto.note = null;
   if (dto.mode === 'VIDEO') {
     const { opensAt, closesAt } = joinWindow(s, settings);
     const open = now >= opensAt && now <= closesAt;
     dto.joinOpensAt = opensAt;
-    if (!open || dto.status !== 'CONFIRMED') dto.meetingUrl = null;
+    // Inside the window: the link that opens her meeting (lib/validate.ts, meetingFor).
+    dto.meetingUrl = open && dto.status === 'CONFIRMED' ? meetingFor(dto.meetingUrl, settings) : null;
   }
   return dto;
 }
@@ -179,6 +181,7 @@ export function submissionDTO(s: SubmissionRow, files: Map<string, Prisma.FileAs
       id: a.id,
       title: a.title,
       kind: a.kind,
+      needsHandIn: a.needsHandIn,
       dueAt: a.dueAt,
       bookId: a.bookId,
       bookTest: a.bookTest,

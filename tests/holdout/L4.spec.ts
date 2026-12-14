@@ -1,5 +1,5 @@
 /**
- * L4 holdouts: Landing C is public. The sample progress card names no real child and shows nothing live, the
+ * L4 holdouts: Landing C is public. It shows nothing live and no made-up child, the
  * restyled form keeps its trap away from people and says what to fix, signed-in people never see the page,
  * and it fits the widths between the phone and the desktop.
  */
@@ -9,23 +9,13 @@ freshData();
 
 const HERO = 'Math tutoring that closes the gap and builds real confidence';
 
-test('the sample card is labelled, names nobody in the data, and stays the same whatever the data says', async ({ page, db }) => {
-  await page.goto('/');
-  const card = page.locator('figure').filter({ hasText: 'Sample screen with demo data' });
-  await expect(card).toBeVisible();
-  const before = await card.innerText();
-  const name = before.match(/Progress · (\p{L}+), grade/u)?.[1];
-  expect(name).toBeTruthy();
-  const [students, users] = [await db.student.findMany(), await db.user.findMany()];
-  const known = [...students.flatMap((s) => [s.firstName, s.lastName]), ...users.flatMap((u) => (u.name ?? '').split(' '))];
-  expect(known.map((n) => n?.toLowerCase())).not.toContain(name!.toLowerCase());
-
+test('the page shows nothing live and no made-up child, whatever the data says', async ({ page, db }) => {
   const first = await db.student.findFirstOrThrow();
   await db.student.update({ where: { id: first.id }, data: { firstName: 'Zzholdout', adminNotes: 'ZZPRIVATE-NOTE' } });
   await db.settings.updateMany({ data: { defaultMeetingUrl: 'https://meet.example.com/ZZ-ROOM' } });
   await page.goto('/');
-  expect(await card.innerText()).toBe(before);
-  expect(await page.content()).not.toMatch(/Zzholdout|ZZPRIVATE|ZZ-ROOM/);
+  await expect(page.locator('figure')).toHaveCount(0);
+  expect(await page.content()).not.toMatch(/Zzholdout|ZZPRIVATE|ZZ-ROOM|demo data/i);
 });
 
 test('the empty form says what to add, and the trap field is out of reach of keyboard and screen reader', async ({ page, db }) => {

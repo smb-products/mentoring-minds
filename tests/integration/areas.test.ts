@@ -7,6 +7,7 @@ import { as, db, fails, freshDemo, ok } from './helpers';
 import * as books from '@/server/books';
 import * as families from '@/server/families';
 import * as fast from '@/server/fast';
+import * as invites from '@/server/invites';
 import * as messages from '@/server/messages';
 import * as reports from '@/server/reports';
 import * as taxonomy from '@/server/taxonomy';
@@ -48,7 +49,16 @@ describe('families', () => {
     const s = ok(await families.addStudent({ parentId: 'u_grace', firstName: 'June', grade: 1 }));
     expect(s.subjects.map((x) => x?.id)).toEqual(['sub_math']);
     expect(s.schoolYear).toMatch(/^\d{4}–\d{2}$/);
-    fails(await families.addStudent({ parentId: 'u_grace', firstName: 'X', grade: 9 }), 'INVALID', /K–6/);
+    fails(await families.addStudent({ parentId: 'u_grace', firstName: 'X', grade: 9 }), 'INVALID', /K–7/);
+  });
+
+  it('a 7th grader can be invited and added, and takes FAST', async () => {
+    as('u_admin');
+    ok(await invites.createInvite({ parentName: 'Sam Seven', plannedStudents: [{ firstName: 'Sky', grade: 7 }] }));
+    const s = ok(await families.addStudent({ parentId: 'u_grace', firstName: 'Sol', grade: 7 }));
+    expect(s.grade).toBe(7);
+    expect(ok(await fast.listResults({ studentId: s.id }))).toMatchObject({ testType: 'FAST_MATH', categories: [], results: [] });
+    ok(await fast.saveResult({ studentId: s.id, schoolYear: '2026–27', window: 'PM1', scaleScore: 240, level: 3 }));
   });
 
   it('text size is saved for the signed-in user', async () => {

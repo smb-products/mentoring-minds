@@ -5,7 +5,7 @@ import { CalendarCheck, CalendarPlus, History } from 'lucide-react';
 import { api, useQuery } from '../../api';
 import { ParentSessionDrawer } from '../../components/sessions/ParentSessionDrawer';
 import { RequestSessionDrawer } from '../../components/sessions/RequestSessionDrawer';
-import { SessionRow } from '../../components/sessions/SessionParts';
+import { SessionRow, useRefreshAt } from '../../components/sessions/SessionParts';
 import { ChildSwitcher } from '../../components/shell/ChildSwitcher';
 import { LockedPage, useLocked } from '../../components/shell/Locked';
 import { useShell } from '../../components/shell/ShellContext';
@@ -24,6 +24,12 @@ function ParentSessions() {
   const [tab, setTab] = useState('upcoming');
   const [requesting, setRequesting] = useState(false);
   const [selected, setSelected] = useState(null);
+  // Video links arrive only once a session's join window opens: read again when the next one opens.
+  const nextOpening = sessions
+    .filter((s) => s.mode === 'VIDEO' && s.status === 'CONFIRMED' && s.joinOpensAt && new Date(s.joinOpensAt) > new Date())
+    .map((s) => s.joinOpensAt)
+    .sort()[0];
+  useRefreshAt(nextOpening);
   if (!kid) return <PageLoading />;
 
   const now = new Date();
@@ -74,7 +80,7 @@ function ParentSessions() {
       )}
 
       <RequestSessionDrawer open={requesting} onClose={() => setRequesting(false)} student={kid} />
-      <ParentSessionDrawer session={selected} onClose={() => setSelected(null)} />
+      <ParentSessionDrawer session={selected && (sessions.find((s) => s.id === selected.id) ?? selected)} onClose={() => setSelected(null)} />
     </>
   );
 }

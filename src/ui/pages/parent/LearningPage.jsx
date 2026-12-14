@@ -24,7 +24,9 @@ export default function ParentLearningPage() {
 }
 
 function ParentLearning() {
-  const { activeStudent: kid } = useShell();
+  const { activeStudent: kid, role } = useShell();
+  const student = role === 'student';
+  const base = student ? '/student/learning' : '/parent/learning';
   const { navigate } = useRouter();
   const { data: work = [] } = useQuery(() => (kid ? api.assignments.listForStudent({ studentId: kid.id }) : []), [kid?.id]);
   const { data: library = [] } = useQuery(() => (kid ? api.content.listResourcesForStudent({ studentId: kid.id }) : []), [kid?.id]);
@@ -40,15 +42,15 @@ function ParentLearning() {
   return (
     <>
       <PageHeader
-        tabs={{ label: 'Learning views', value: tab, onChange: setTab, items: [{ value: 'todo', label: 'To do', count: todo.length }, { value: 'redo', label: 'Redo', count: redo.length }, { value: 'done', label: 'Finished' }, { value: 'library', label: 'Library' }] }} title="Learning" subtitle={`Homework and resources Mrs. Elliott has shared with ${kid.firstName}.`} />
+        tabs={{ label: 'Learning views', value: tab, onChange: setTab, items: [{ value: 'todo', label: 'To do', count: todo.length }, { value: 'redo', label: 'Redo', count: redo.length }, { value: 'done', label: 'Finished' }, { value: 'library', label: 'Library' }] }} title={student ? 'Homework' : 'Learning'} subtitle={student ? 'Everything Mrs. Elliott has given you.' : `Homework and resources Mrs. Elliott has shared with ${kid.firstName}.`} />
       <ChildSwitcher className="mb-5" />
 
-      {tab === 'todo' && book && !kid.hasBook && <GetTheBook student={kid} book={book} className="mb-5" />}
+      {tab === 'todo' && book && !kid.hasBook && !student && <GetTheBook student={kid} book={book} className="mb-5" />}
 
       {tab === 'redo' && (
-        <Section title="Book questions to try again" description={`Do these again in ${kid.firstName}’s book. Mrs. Elliott will go over them together.`}>
+        <Section title="Book questions to try again" description={student ? 'Do these again in your book. Mrs. Elliott will go over them with you.' : `Do these again in ${kid.firstName}’s book. Mrs. Elliott will go over them together.`}>
           {redo.length === 0 ? (
-            <Empty icon={RotateCcw} title="Nothing to redo">Questions {kid.firstName} gets wrong show up here until Mrs. Elliott marks them done.</Empty>
+            <Empty icon={RotateCcw} title="Nothing to redo">{student ? 'Questions you miss' : `Questions ${kid.firstName} gets wrong`} show up here until Mrs. Elliott marks them done.</Empty>
           ) : (
             redo.map((r) => (
               <div key={r.id} className="flex items-center gap-4 px-4 py-3 @3xl/page:px-5">
@@ -66,12 +68,12 @@ function ParentLearning() {
       {tab === 'todo' && (
         <Section>
           {todo.length === 0 ? (
-            <Empty icon={ClipboardList} title={`${kid.firstName} is all caught up`}>New homework from Mrs. Elliott appears here.</Empty>
+            <Empty icon={ClipboardList} title={student ? 'You’re all caught up!' : `${kid.firstName} is all caught up`}>New homework from Mrs. Elliott appears here.</Empty>
           ) : (
             todo.map((w) => {
               const late = w.assignment.dueAt && new Date(w.assignment.dueAt) < new Date();
               return (
-                <Row key={w.id} onClick={() => navigate(`/parent/learning/${w.id}`)}>
+                <Row key={w.id} onClick={() => navigate(`${base}/${w.id}`)}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="truncate text-body font-medium">{w.assignment.title}</p>
@@ -97,7 +99,7 @@ function ParentLearning() {
             <Empty icon={Trophy} title="Nothing finished yet">Finished work and stars collect here.</Empty>
           ) : (
             done.map((w) => (
-              <Row key={w.id} onClick={() => navigate(`/parent/learning/${w.id}`)}>
+              <Row key={w.id} onClick={() => navigate(`${base}/${w.id}`)}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-body font-medium">{w.assignment.title}</p>
                   <p className="text-small text-muted-foreground">
@@ -146,7 +148,7 @@ function ParentLearning() {
   );
 }
 
-function ResourceViewer({ resource: r, onClose }) {
+export function ResourceViewer({ resource: r, onClose }) {
   if (!r) return null;
   return (
     <Drawer open onClose={onClose} title={r.title} subtitle={KIND_META[r.kind].label}>

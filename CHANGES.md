@@ -3,6 +3,320 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: R7's and R4's amends: 44px is h-[44px], the layout measures on-screen width, R4's 664 case
+- **What changes:** R7 check 2 (and R6 check 1 for Chip and Segmented) say `pointer-coarse:h-[44px]` (IconButton
+  `size-[44px]`), not `h-11`. R7 check 4 says useLayoutMode measures the border box times the CSS zoom. P-ui's report
+  (T3, T7) is corrected to match.
+- **R4 (amend on #252):** check 6's 390×664 case is covered by Rigg's holdout (plan/holdouts/R4.spec.ts), not by
+  the merged, locked r4-spacing spec, which stays at 390×844.
+- **Tests edited:** none merged.
+- **Why, and who approved:** the root font is 15px, so `h-11` is 41.25px, under the 44px target. T7's 768px phone
+  layout came from the Large text size's zoom (1.125), not a scrollbar. Both are from the R7 builder's amend lines
+  (#256); Axis (lead), 2026-12-13.
+
+## 2026-12-13: Look-alike email addresses and place names are told apart (S44 and S41 reopens)
+- **What changes:** checks added to S44 and S41. Google's child check (S44), the taken-email check when Mrs. Elliott
+  changes a parent's email (S41) and the same-name check for a meeting place compare exactly, in any case. An
+  underscore or a percent sign is just a character, and two accounts that differ only in case, one a child's, are
+  refused for Google.
+- **Why, and who approved:** Rigg's holdouts (2026-12-13) found the underscore cases. Prisma's case-insensitive
+  match is ILIKE on Postgres, where `_` and `%` are wildcards. Zero (lead), a bug fix within the approved S44 and S41.
+## 2026-12-13: A compact sidebar on tablets (R9, DESIGN.md)
+- **What changes:** from 768 to 1023px wide (an iPad in portrait, or a narrow window) the 232px sidebar becomes a
+  compact rail of about 88px: each link's coloured icon tile with its label under it, counts on the tile, Alerts and
+  Account as icons. From 1024px nothing changes. docs/DESIGN.md → Kids look gains the "Compact rail" line, and R9
+  builds it after R7.
+- **Tests edited:** none. Every sidebar test runs at 1024px or wider, and R7's check that 768px shows the sidebar
+  still holds (the rail is the same "Main navigation" panel).
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from P-ui's tablet finding: at 768–834px the full
+  sidebar leaves the page about 500–560px, less than a large phone.
+
+## 2026-12-13: A Zoom Start link is saved and sent as its Join link (S50)
+- **What changes:** a Zoom Start link (…/s/<id>, or the web client's …/wc/<id>/start) pasted into Settings or a
+  session's own link is saved as its Join link (…/j/<id>), and Zoom's zak parameter is dropped. Links saved before this
+  reach families, /call/<id> and the session email only as their Join link (lib/validate.ts, joinLink and meetingFor).
+  Every other link is still saved as she pastes it (#238).
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from Zero's review of #239: a Start link carries her own
+  Zoom sign-in, so a family who opened it would start the meeting as her.
+
+## 2026-12-09: K3, sign-up is closed
+- **What changes:** Mrs. Elliott makes every account (K2), so /sign-in only signs in. This replaces J2's open sign-up. Google
+  signs in someone who has an account, and makes one only from her invite link (src/lib/google-gate.ts). Invite links and
+  parents already waiting for approval work as before. On the landing page, Get started goes to the form that messages
+  her, and the three steps say so. docs/DESIGN.md → Open sign-up.
+- **Locked tests edited:** auth, a1-auth-screens, auth-hydration, j2, j3, l1, l3, l4, s37 and invite-links (browser); s14,
+  s36 and p-sec (integration); the A1, J2, J3, L3, S14, S29, S36 and W2 holdouts. Where a test only needed a new parent,
+  it now makes the account in the database; the sign-up limits' tests are gone with the limits.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: "we don't want parents signing up".
+## 2026-12-13: Upload design for S46 and S47; R4 fits a real iPhone's height
+- **What changes:** S46's PhotoPicker and S47's hand-in get their design in their checks: two large camera and library
+  buttons (library only on a desktop, which also takes dropped files), page-shaped tiles in order with Remove and
+  "Move earlier/later", a running "Uploading 2 of 3…" count, a failed tile with "Try again", and a calm "Handed in"
+  state with no motion. R4 (reopened) adds a check that Vienne's phone thread fits 390×664 at every text size, and
+  its spec also checks 390×664.
+- **Tests edited:** none merged. R4's holdout (plan/holdouts/R4.spec.ts, #246) is the new case.
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA): the upload screens "should look and feel great on a phone
+  and tablet". R4: Rigg's holdout found the reply box behind the nav at XLARGE on a 390×664 screen.
+
+## 2026-12-12: Homework from a photo, and worksheet hand-in (S45–S49, new feature)
+- **What changes:** a third kind of assignment, PHOTO. On New assignment, "From a photo": Vienne takes or chooses
+  photos of the pages, adds a title, a note, a due date and the students, and assigns it from one screen. The pages
+  are private to the assigned families. The child works on paper, and the parent (or the child's own sign-in) hands
+  in photos of the finished work. The hand-in lands in her "To grade" list, and she gives 1–3 stars, an optional
+  score and a note, or sends it back. New server functions: `assignments.createPhotoAssignment`, `submitPhotoWork`,
+  `gradePhotoWork`; `Assignment.pages` and `AssignmentKind.PHOTO` (one additive migration, Zero's to shape).
+- **Worksheet hand-in (2026-12-13):** a library worksheet assigned as Practice can be marked "Needs hand-in"
+  (`Assignment.needsHandIn`, in the same migration). The family opens and prints it, then hands in photos or a PDF
+  of the finished pages through the same `submitPhotoWork`, and Vienne checks it in the same drawer. Off by default:
+  a plain practice keeps its Done button. Hand-ins take PDFs as well as photos. S49 (phase 2) adds "Write on it":
+  the worksheet opens in the app (pdf.js, a new dependency) with pen, eraser, 3 colours and text, a draft kept on
+  the device, and each page handed in as a photo.
+- **Tests edited:** none. Book and practice assignments behave as before.
+- **Why, and who approved:** Javaris, 2026-12-12 (via OSA): "an upload feature where she can take a picture of a
+  paper with assignments or content and have students assigned to do the work." The worksheet hand-in and
+  "Write on it": Javaris, 2026-12-13 (via OSA).
+## 2026-12-12: Paste a link on a new practice assignment
+- **What changes:** New assignment → "A link or resource" has a **Link (optional)** box. A pasted https link is saved
+  as a published link in her library, shared with exactly the chosen students, and opens from their homework. The
+  library list is now labelled "Or from your library" (one or the other). The note's placeholder fits a link.
+- **Why, and who approved:** Javaris, 2026-12-12, from Mrs. Elliott: "I'm trying to add a link here, but cannot."
+
+## 2026-12-12: A Zoom chat link is refused; a call always opens her meeting
+- **What changes:** Settings, a session's own link and booking refuse a Zoom chat, profile or sign-in link ("That's a
+  Zoom chat or account link, not a meeting…"). Every other link is saved as she pastes it. A session that already has
+  one opens her Settings meeting link instead, everywhere: the family's Join, the child's Join, /call/<id> and the
+  email's Join on Zoom button (lib/validate.ts, meetingFor).
+- **Why, and who approved:** Javaris, 2026-12-12: the chat invite link asked families for a contact request and put
+  them in Zoom chat; "that guard and instantly redirect user to her zoom video".
+
+## 2026-12-12: A child's own sign-in gets the bell
+- **What changes:** a child with their own sign-in gets their own copy of the family's session and homework alerts
+  (confirmed, moved, declined, reminder, "video call is ready", new homework, checked, returned). Tapping one opens
+  their page: /student/home (where Join is) or /student/learning. Their screens show the bell.
+  `notifications.listForUser`, `markRead` and `markAllRead` take a child's sign-in (each reads only its own feed).
+- **Tests edited:** tests/e2e/k2-accounts.spec.ts (locked): the child's screens had "no bell"; now they show it.
+- **Why, and who approved:** Javaris, 2026-12-12, after Mrs. Elliott's video-call test: "make sure notifications are
+  received in app and redirected to the proper place".
+
+## 2026-12-12: Join any time, and the Zoom link in the email
+- **What changes:** Settings → "Join button appears" has **Any time after booking** (joinOpensMin = ANY_TIME_MIN,
+  src/lib/call-window.ts). With it, a family has the link and a live Join button from booking until the end; the 5–30
+  minute choices still work as before. A video session's email button is the meeting link itself ("Join on Zoom"),
+  with the app's /call/<id> link underneath. Her link is saved as she pastes it (#237's Zoom check is taken out).
+- **A new link in Settings** moves every upcoming video call that used the old one (or none) to it, and the family
+  gets an email with the new Join button. A link she set on one session stays.
+- **Tests edited:** accounts.test.ts (the email's button), scheduling.test.ts and video-call-started.test.ts (Any time).
+  No locked test changes: the join-window holdouts still hold for the 15-minute setting they use.
+- **Why, and who approved:** Javaris, 2026-12-12, from Mrs. Elliott's test: "no link in the email for the student to
+  join the Zoom … allow users to join even if they're before the scheduled time. No greyed-out button."
+
+## 2026-12-12: Video calls end to end (Zoom), for a child's own sign-in too
+- **What changes:** a child's sign-in (K2) now has its own video calls: a Join card on their Home (accounts.myVideoCalls)
+  and scheduling.joinCall. Mrs. Elliott can add an optional email to a child's sign-in (accounts.setStudentEmail), and a
+  family's session news is emailed to it as well as to the parent. A video session's email button is /call/<sessionId>:
+  signed out, it signs in and comes back (src/proxy.ts → returnTo), then opens the meeting by a redirect. When Mrs.
+  Elliott opens the call first, the parent gets SESSION_CALL_STARTED. Join call opens the call in the same tab when the
+  phone blocks the new window (iPhone). The privacy page says a child's email is optional and added only on request.
+- **Tests edited:** accounts.test.ts (the child's MAY list: myVideoCalls and joinCall) and p-sec (the new read). No
+  locked spec changes.
+- **Why, and who approved:** Javaris, 2026-12-12: a student invited to a video call got no email and no alert, and
+  Zoom didn't open. He chose: invites to the child and the parent; the email's button goes through the app to Zoom.
+
+## 2026-12-09: K2, sign-ins Mrs. Elliott makes
+- **What changes:** she adds a family and the app makes each person's username and password (src/server/accounts.ts). A
+  child can have their own sign-in (role STUDENT): homework, their book and their stars, nothing else. She can open any
+  family's account and do what they can (src/lib/acting.ts), which relaxes S40: a parent's page opens for her while she's in
+  their account. An email is optional on an account. Sign-in takes an email or a username.
+- **Locked tests edited:** a1-auth-screens and tests/holdout/A1.spec.ts (the label is Email or username), p-sec (the new
+  exports, and the one migration that says DROP NOT NULL), live-adapter and s24-sign-out (the new module's stub),
+  p1-app-shell (Add family is the Families page's main button). Type-only:
+  invite-links, s19, s23, s23b and s36, where a demo parent's email could now be empty.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: parents don't sign up, and she can override anything.
+
+## 2026-12-09: R4 and R5 checks as built, S42 grades
+- **R4:** check 1 says @3xl/app for the answers drawer's area tag (the drawer sits outside the page container). Check 3
+  keeps FamilyPage's gap-2 and the Families child rows' py-1.5, which r3-design pins. Check 5's sizes are in rem (the
+  root font is 15px), with the Figures gap 0.75rem on a phone and 1rem at 1280.
+- **R5:** check 5 excepts the p2a-design classes that check 2 changed. Check 6's sizes are in rem.
+- **S42:** check 2's grades go to 7, as grade 7 is live (#226).
+- **Why, and who approved:** the amend lines on #223 and #224; Axis. Nothing a person sees changes.
+
+## 2026-12-09: Locations picked inside Add session
+- **What changes:** Add session shows every location as a button, right under In person, with Other location last. A place
+  typed there can be kept on the list, so nobody has to go to Settings. The app offers In-home, and the places in
+  MEETING_PLACES (Vercel only), before any are saved. An address is optional when Mrs. Elliott books a home visit.
+- **Emails:** the invisible filler after the preview line is gone; spam filters read it as hiding something.
+- **Locked test edited:** tests/e2e/places.spec.ts (it picked the place from a dropdown).
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: the location list was too complicated to reach.
+
+## 2026-12-09: K1, the kids look
+- **What changes:** colour, depth and motion across the app, the landing page and sign-in: an animated opening, a blue
+  sidebar with the logo, chunky buttons and cards, floating numbers and the Brainy mascot. docs/DESIGN.md → Kids look
+  has the spec, and it replaces the flat rules (no gradients, press doesn't move, white sidebar, no logo in the app).
+- **Locked tests edited:** tests/r1-design.test.ts (the two sidebar tests), tests/p2b-design.test.ts (avatar tints),
+  tests/e2e/p1-app-shell.spec.ts (blue sidebar, white selection, gold counts), l3-landing-polish and l4-landing-c (the
+  header logo is 56px, was 32px), tests/holdout/R1.spec.ts (the logo is in the app; it was banned there) and
+  tests/e2e/p2b-screens.spec.ts (avatars are one of five soft tints). Two waits that depended on timing now wait for what
+  they mean: j2-open-signup (the Waiting heading, since the drawer says the same words) and tests/holdout/R2.spec.ts (a
+  parent with no children gets the Add your child step).
+  playwright.config.ts asks for less motion, so the opening doesn't play in front of other tests.
+- **Why:** Mrs. Elliott finds the app too bland for children and wants a wow on first open, more motion and a bigger
+  logo in the app.
+- **Approved:** Javaris, 2026-12-09, who asked OSA to build it directly. Test edits need a lead's review in the PR.
+
+## 2026-12-09: The landing page loses its sample progress card
+- **What changes:** the dark "Progress · Ella, grade 3" card, labelled "Sample screen with demo data", comes off the landing
+  page. The list of what the app does takes its place beside the heading.
+- **Locked tests edited:** l4-landing-c and tests/holdout/L4.spec.ts (the card is gone, where they read its words) and
+  s38-landing-copy and tests/holdout/S38.spec.ts (the card's "From Mrs. Elliott" label went with it).
+- **Why, and who approved:** Javaris, 2026-12-09 ("take the Ella card off the landing page").
+
+## 2026-12-09: Session news by email
+- **New:** session news is emailed as well as shown in the app (src/lib/notify.ts, sessionEmail in src/lib/email.ts): a
+  parent when a session is booked, confirmed, moved, cancelled or turned down, and the reminder; Mrs. Elliott when a parent
+  asks for one or cancels one. Only where Resend is set up. No locked test changes.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: a family waited for a session email that the app never sent.
+
+## 2026-12-09: Mrs. Elliott's places to meet
+- **New:** she adds and removes her own meeting places in Settings (scheduling.addLocation, removeLocation; docs/CONTRACT.md),
+  and can book a session at another location she types in. Real places stay out of the repo. No locked test changes.
+- **Fixed:** a family that chose Our home was never shown any open times; two libraries both read "Library".
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: the Location list was empty on the live site.
+
+## 2026-12-09: Grade 7
+- **What changes:** a child can be in grade 7 (it stopped at 6): adding a child, inviting a family, the sign-up and
+  contact forms, and the grades on a resource or a skill. Grade 7 takes FAST. It has no book and no area levels yet.
+- **Locked tests edited:** the words K-6 become K-7 in l1-landing, l2-request-invite, l3-landing-polish, j3-landing-signup
+  and l4-landing-c; grades 3-6 becomes 3-7 in p2b-screens; the grade list in j2-open-signup ends at 7; the too-high grade becomes 8 in l2-request-invite.test.ts and
+  s36-open-signup.test.ts, and areas.test.ts reads K-7.
+- **Why, and who approved:** Javaris, 2026-12-09, for the client: she has two 7th graders to invite.
+
+## 2026-12-06: R5, p2a-design follows Home's new Latest progress spacing
+- **Locked test edited:** tests/p2a-design.test.ts, "page grids start from one shrinkable column": Home's Latest
+  progress grid must read `gap-y-4 px-4 py-5` (was `gap-y-3 px-4 py-4`). The rest of the assertion (one shrinkable
+  phone column, two columns from @3xl/page) is unchanged.
+- **Why:** R5 check 2 (the spacing pass) changes exactly those classes, so the old pin retired them. R5 amend 1 (#223).
+- **Approved:** Javaris (spacing pass, 2026-12-06, via OSA); test edit by Axis.
+
+## 2026-12-06: S40, Vienne's account opens only her pages
+- **New check:** plan/features.json S40. The proxy (redirectFor in src/proxy.ts) sends a signed-in ADMIN from /parent and
+  every path under /parent/ to /admin/today. Before, only the (parent) layout did, once the page had started rendering.
+- **Why:** Vienne's account is admin-only. tests/e2e/auth.spec.ts already expects her to land on /admin/today, so no
+  locked test changes.
+- **Approved:** Javaris, 2026-12-06 (via OSA).
+
+## 2026-12-02: S37 holdout waits for Tom's "Add your child" step, not the app's page title
+- **Locked test edited:** tests/holdout/S37.spec.ts, "a PREVIEW parent, the other parent and a parent without the book
+  never read her first name": for Tom, each page waits for the network to settle and then for the "Add your child"
+  heading. Grace and Keisha still wait for the page's own title inside `main`.
+- **Why:** since #212, a PREVIEW parent with no children (Tom) gets the full-screen step in place of the app once his
+  family loads. The old wait only passed if it ran before that, so main's push run on d756a99 failed it twice.
+  The check itself is unchanged: no screen Tom can reach shows her first name.
+- Approved by: Axis (lead test fix for a red main), 2026-12-02.
+
+## 2026-12-02: S24 sign-in-again test checks a heading that's always there
+- **Locked test edited:** tests/e2e/s24-sign-out.spec.ts, "signing out mid-read, then signing in again in the same tab":
+  after signing back in, `main` must contain "Your day" (was /Today/).
+- **Why:** since the redesign, "Today" shows on admin Today only on the Up next card when the next session is today.
+  Late in the evening (main's push run at 23:49 ET, #216) the next session is tomorrow, so the test failed by the clock.
+  "Your day" is the section title, shown at any hour. What the test checks (the screen loads after signing in again) is unchanged.
+- Approved by: Axis (lead test fix for a red main), 2026-12-02.
+
+## 2026-12-01: A polished invite email
+- **What a parent sees:** the invite email is branded and reads as professional:
+  - subject "Mrs. Elliott invited you to Mentoring Minds" (was "Your invitation to Mentoring Minds"), also on the mail-app fallback;
+  - its own inbox preview line ("Your private link for Mateo and Lucia. It works once, until December 15.");
+  - the logo, a "Create your account" button, the expiry in a callout, a copy-me link and a short footer.
+- **Same as before:** the link, its expiry, who it's from and where replies go.
+- **Locked test edited:** tests/integration/invite-links.test.ts, the Resend call's expected subject. Why: the new subject.
+- **New:** tests/invite-email.test.ts covers the subject, preview line, logo, button, footer and escaping.
+- Approved by: Javaris, 2026-12-01 ("Polish").
+
+## 2026-12-01: Comic Neue headings (the client's comic look, free stand-in for Anime Ace)
+- **Look:** every heading that was Fraunces is now Comic Neue Bold (SIL OFL, `@fontsource/comic-neue`):
+  - page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time.
+  - It's light comic lettering in capitals (CSS `text-transform` only), per the client ("lighten it up, like Anime Ace, too dark"; then "1st one", the all-capitals look).
+  - Inter stays for everything else. The landing display line height is 1.12.
+- **Why not Anime Ace 2.0:** its license (in the font's own file, and on FontSpace and DaFont) is personal and
+  non-profit comics only, with a fee for commercial use. Comic Neue ships until a Blambot webfont license is bought;
+  then only `--font-serif` and the import change. #214, which carried the Anime Ace file, was closed and its branch
+  deleted.
+- **Tests:**
+  - tests/fraunces-design.test.ts becomes tests/heading-font-design.test.ts. It checks for Comic Neue, that Fraunces is gone, and that no Anime Ace file is in the repo.
+  - Locked tests/e2e/l4-landing-c.spec.ts: the hero h1 and section titles are Comic Neue. Weight 700 and tight tracking stay.
+- Approved by: Javaris, 2026-12-01 ("use it").
+
+## 2026-12-01: Fraunces headings
+- **Look:** page titles, big numbers, the landing and auth headlines, the wordmark and the next session's time are
+  set in Fraunces; everything else stays Inter (docs/DESIGN.md → Type). Wording and layouts don't change.
+- **Locked test edited:** tests/e2e/l4-landing-c.spec.ts, "Fraunces headings on Inter body text…": the hero h1 and
+  the section titles are now checked for Fraunces (was Inter), and the body for Inter. Weight 700 and the tight
+  tracking checks stay. Why: the font change itself.
+- **New:** tests/fraunces-design.test.ts. tests/r1-design.test.ts is unchanged: its Inter checks still hold.
+- **Polish pass (look only, same wording and labels):** the serif headlines' tracking is looser (display and
+  headline -0.02em, price -0.03em; Inter's tighter values packed Fraunces' letters); "per hour" after "$50" stays
+  Inter; the auth screens' form title is Fraunces too; Settings → Weekly hours puts "Add hours" under each day's windows so a window's remove button stays on
+  its line; the Messages panel fills the screen on desktop (it stopped short).
+- **Empty states (a new account, as on production):**
+  - Messages says "No messages yet" instead of a blank column.
+  - Assignments → All assignments says "No assignments yet" with New assignment, instead of a bare table head.
+  - Content says "No students in this grade yet" instead of "0 of 0 students have it".
+  - A figure's label wraps rather than being cut off.
+- Approved by: Javaris, 2026-12-01.
+
+## 2026-12-01: Invite links replace typed codes; sign-ups without a link wait for approval (part 2)
+- **What changed:**
+  - Vienne's invite gives a link (`/join/<token>`, 14 days, one use, only a hash stored) to email or text.
+  - A parent who signs up from it is ACTIVE with the planned children.
+  - A sign-up without a link is PREVIEW ("Needs approval"). They add their children, see a waiting card, and are in once Vienne taps **Approve** (one ACCOUNT_APPROVED notice).
+  - Old typed codes still work. Optional email goes through Resend (RESEND_API_KEY + EMAIL_FROM).
+  - Any parent with no children gets the full-screen Add your child step, PREVIEW included.
+  - The locked pages say "This opens once Mrs. Elliott approves your account."
+  - Families: "Invite codes"/"Waiting for a code" become "Invites"/"Waiting for approval"; the PREVIEW badge says "Needs approval".
+- **Locked tests edited, and why:**
+  - tests/e2e/auth.spec.ts: a new account starts PREVIEW (was ACTIVE, J2).
+  - tests/e2e/w2-families-invites.spec.ts: the invite walk now goes invite → link → sign up from the link → in (the drawer no longer shows a code).
+  - tests/e2e/j2-open-signup.spec.ts:
+    - A no-code sign-up waits for approval.
+    - Vienne's alert reads "<name> is waiting for your approval".
+    - She approves, then the session request runs.
+    - Code invites are made in the database (the app no longer shows codes).
+  - tests/e2e/s9-paused-messages.spec.ts: the preview parent has a child and sees the waiting card and the new locked line.
+  - tests/integration/s36-open-signup.test.ts:
+    - §1: email and Google sign-ups are PREVIEW.
+    - The NOT_ACTIVE message is "Mrs. Elliott approves new families first. You can do this once she does."
+    - §2: addMyChildren leaves PREVIEW alone, with the new alert wording and a link to the family page.
+  - tests/integration/s14-signup-password.test.ts: the new account is PREVIEW.
+  - tests/integration/s30-joined-alert.test.ts: ACCOUNT_APPROVED joins COVERED, with a test that it names no child.
+  - tests/integration/s9-paused-messages.test.ts: the NOT_ACTIVE message.
+  - tests/env-check.test.ts: Resend keys come in pairs; .env.example has commented placeholders.
+  - tests/proxy.test.ts: /join/<token> opens for everyone.
+  - Holdouts J2, L1, L2, P1, P2a, R1, S6, S8, S9, S10, W0, W8:
+    - The demo PREVIEW parent (Tom) has no children, so he now gets the full-screen step.
+    - Where a test means "a preview parent in the locked app", it first gives him a child (`waitingForApproval` in tests/e2e/support/ui.ts) and looks for the waiting card instead of the visible code form.
+    - J2's old-PREVIEW-card test now checks the full-screen step, then the waiting card.
+  - W2: a sign-up is PREVIEW.
+  - S23: the tab is "Invites".
+- **New:** tests/integration/invite-links.test.ts, tests/e2e/invite-links.spec.ts.
+- Approved by: Javaris, 2026-12-01.
+
+## 2026-12-01: Contact email and footer line (part 1)
+- **What changed:**
+  - Mrs. Elliott's email, mentoringminds3@gmail.com, is the one contact detail on the public pages:
+    - "Prefer email?" on the landing panel.
+    - Both footers, with "Learn in person and online · $50 an hour".
+    - Sign-in's Forgot line (subject "Please reset my Mentoring Minds password").
+    - Privacy → How to delete it.
+  - docs/DESIGN.md → Contact and footer line.
+- **Locked tests edited, and why:**
+  - tests/e2e/l1-landing.spec.ts:
+    - The no-contact check allows exactly that address as mailto links, and still no phone, tel: or other email.
+    - The footer test checks the line and the link on / and /privacy.
+  - tests/e2e/a1-auth-screens.spec.ts: the FORGOT text and its mailto href.
+  - Holdout L1: /privacy may carry only that email.
+  - Holdout L3: mailto: only to that email. The page's inline data escapes quotes, so a link also ends at a backslash.
+- Approved by: Javaris, 2026-12-01.
+
 ## 2026-11-29: P2c check 4 as built; S39 (a flake's lead ticket)
 - **P2c check 4:**
   - It now says what the merged @phone test checks: a family with a long name and email, and scrollWidth ≤ clientWidth on documentElement, body and the app's page scroller, plus a one-column grid.

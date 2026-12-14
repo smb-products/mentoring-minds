@@ -3,15 +3,18 @@ import { cn } from '../../lib/cn';
 import { initials } from './initials';
 
 /* ── Avatar ── tone is Student.avatarColor ('brand' | 'reward' | 'good') or 'ink'/'neutral'/'sidebar'.
-   Round and soft (App polish): every tone is the soft blue tint with blue initials, like the sidebar's.
-   Never a filled navy. Gold is only for stars, and status colors only for status. */
+   Round and soft: a pale tint with initials in the same colour, one of five by name (Kids look, kids.css).
+   Never a filled navy. */
 const AVATAR_SOFT = 'bg-brand-soft text-primary dark:text-brand-soft-foreground';
 const AVATAR_TONES = { brand: AVATAR_SOFT, reward: AVATAR_SOFT, good: AVATAR_SOFT, ink: AVATAR_SOFT, neutral: AVATAR_SOFT, sidebar: AVATAR_SOFT };
 const AVATAR_SIZES = { xs: 'size-6 text-caption', sm: 'size-8 text-caption', md: 'size-10 text-small', lg: 'size-12 text-body' };
 
+/* Each person keeps one candy colour (kids.css), picked from the name. */
+const hue = (name) => [...String(name ?? '')].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
+
 export function Avatar({ name, tone = 'neutral', size = 'sm', className }) {
   return (
-    <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full font-semibold leading-none', AVATAR_TONES[tone] ?? AVATAR_TONES.neutral, AVATAR_SIZES[size], className)}>
+    <span aria-hidden data-hue={hue(name)} className={cn('grid shrink-0 place-items-center rounded-full font-semibold leading-none', AVATAR_TONES[tone] ?? AVATAR_TONES.neutral, AVATAR_SIZES[size], className)}>
       {initials(name)}
     </span>
   );
@@ -31,7 +34,7 @@ const STATUS = {
   RETURNED: ['Redo', 'serious', 'ring'],
   ACTIVE: ['Active', 'good', 'dot'],
   PAUSED: ['Paused', 'neutral', 'bar'],
-  PREVIEW: ['Preview', 'warning', 'ring'],
+  PREVIEW: ['Needs approval', 'warning', 'ring'],
   USED: ['Used', 'neutral', 'check'],
   EXPIRED: ['Expired', 'serious', 'bar'],
   REVOKED: ['Revoked', 'neutral', 'bar'],
@@ -105,7 +108,7 @@ export function AreaTag({ area, className }) {
 export function AreaBars({ areas, className, empty = 'No book work checked yet.' }) {
   if (!areas?.length) return <p className={cn('text-body text-muted-foreground', className)}>{empty}</p>;
   return (
-    <ul className={cn('space-y-3', className)}>
+    <ul className={cn('space-y-4', className)}>
       {areas.map((a) => {
         const pct = a.total ? Math.round((a.right / a.total) * 100) : 0;
         return (
@@ -114,7 +117,7 @@ export function AreaBars({ areas, className, empty = 'No book work checked yet.'
               <span className="flex min-w-0 items-center gap-2 text-body font-medium" title={a.fullName}><span className={cn('size-2.5 shrink-0 rounded-xs', subjectBg(areaColor(a)))} aria-hidden />{a.name}</span>
               <span className="tabular shrink-0 text-small font-medium text-muted-foreground">{a.right} of {a.total}</span>
             </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-xs bg-muted" role="img" aria-label={`${a.name}: ${a.right} of ${a.total} right`}>
+            <div className="mt-2 h-2 overflow-hidden rounded-xs bg-muted" role="img" aria-label={`${a.name}: ${a.right} of ${a.total} right`}>
               <div className="h-full rounded-xs bg-primary" style={{ width: `${Math.max(pct, 4)}%` }} />
             </div>
           </li>
@@ -163,7 +166,7 @@ export function Row({ children, onClick, className, as: As = onClick ? 'button' 
       onClick={onClick}
       className={cn(
         'flex w-full items-center gap-3 px-4 py-3 text-left @3xl/page:px-5',
-        onClick && 'transition-colors hover:bg-muted/60',
+        onClick && 'kid-row transition-colors hover:bg-accent',
         className,
       )}
     >
@@ -200,7 +203,7 @@ export function Figures({ items, className }) {
     <div
       role="region"
       aria-label="Key numbers"
-      className={cn('grid gap-2.5 @3xl/page:grid-cols-[repeat(var(--figures),minmax(0,1fr))] @3xl/page:gap-4', items.length > 1 ? 'grid-cols-2' : 'grid-cols-1', className)}
+      className={cn('grid gap-3 @3xl/page:grid-cols-[repeat(var(--figures),minmax(0,1fr))] @3xl/page:gap-4', items.length > 1 ? 'grid-cols-2' : 'grid-cols-1', className)}
       style={{ '--figures': items.length }}
     >
       {items.map((item, i) => {
@@ -210,13 +213,14 @@ export function Figures({ items, className }) {
           <Comp
             key={item.label}
             {...(item.onClick && { type: 'button', onClick: item.onClick })}
-            className={cn(CARD, 'group flex min-w-0 items-start gap-3 p-3 text-left transition-colors @3xl/page:gap-3.5 @3xl/page:p-4', item.onClick && 'hover:bg-accent')}
+            className={cn(CARD, 'kid-figure kid-lift group flex min-w-0 items-start gap-3 p-3 text-left @3xl/page:gap-3.5 @3xl/page:p-4', item.onClick && 'hover:bg-accent')}
           >
             <span data-figure-icon className={cn('grid size-[40px] shrink-0 place-items-center rounded-tile', FIGURE_TINTS[i % FIGURE_TINTS.length])}>
               <Icon size={20} strokeWidth={1.75} aria-hidden />
             </span>
             <span className="block min-w-0">
-              <span className="block truncate text-small font-medium text-muted-foreground">{item.label}</span>
+              {/* Wraps rather than cutting a label off ("Waiting for approval" on a narrow card). */}
+              <span className="block text-pretty text-small font-medium text-muted-foreground">{item.label}</span>
               <span className="tabular mt-1 flex items-baseline gap-2 text-figure leading-none text-foreground">
                 {item.value}
                 {item.highlight && (
@@ -253,7 +257,7 @@ export function Stars({ count, max = 3, size = 15, className }) {
   return (
     <span className={cn('inline-flex items-center gap-0.5', className)} aria-label={`${count} of ${max} stars`} role="img">
       {Array.from({ length: max }, (_, i) => (
-        <Star key={i} size={size} strokeWidth={2} className={i < count ? 'fill-reward text-reward-edge' : 'text-border'} aria-hidden />
+        <Star key={i} size={size} strokeWidth={2} style={{ '--k': i }} className={i < count ? 'kid-star fill-reward text-reward-edge' : 'text-border'} aria-hidden />
       ))}
     </span>
   );

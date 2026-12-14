@@ -20,7 +20,7 @@ export default function NewAssignmentPage() {
   const { data: books = [] } = useQuery(() => api.books.listBooks(), []);
   const { data: families = [] } = useQuery(() => api.families.listFamilies({ status: 'ACTIVE' }), []);
   const { data: resources = [] } = useQuery(() => api.content.listResources({ status: 'PUBLISHED' }), []);
-  const [form, setForm] = useState({ kind: 'BOOK', grade: 5, test: 'T1', from: 1, to: 20, dueAt: '', title: '', instructions: '', resourceId: '', studentIds: [] });
+  const [form, setForm] = useState({ kind: 'BOOK', grade: 5, test: 'T1', from: 1, to: 20, dueAt: '', title: '', instructions: '', resourceId: '', url: '', studentIds: [] });
   const set = (p) => setForm((f) => ({ ...f, ...p }));
   const book = books.find((b) => b.grade === Number(form.grade));
   const test = book?.tests.find((t) => t.key === form.test);
@@ -43,7 +43,7 @@ export default function NewAssignmentPage() {
     const input =
       form.kind === 'BOOK'
         ? { bookId: book.id, test: form.test, from: Number(form.from), to: Number(form.to), dueAt: due, instructions: form.instructions, studentIds: form.studentIds }
-        : { title: form.title, instructions: form.instructions, resourceId: form.resourceId, dueAt: due, studentIds: form.studentIds };
+        : { title: form.title, instructions: form.instructions, ...(form.url.trim() ? { url: form.url.trim() } : { resourceId: form.resourceId }), dueAt: due, studentIds: form.studentIds };
     const data = show(await create(input), 'Assignment sent', `${form.studentIds.length} student${form.studentIds.length > 1 ? 's' : ''} can start now.`);
     if (data) navigate(`/admin/assignments/${data.id}`);
   };
@@ -105,9 +105,12 @@ export default function NewAssignmentPage() {
             ) : (
               <>
                 <Field label="Title">{(id) => <Input id={id} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Try the official FAST sample questions" />}</Field>
-                <Field label="Resource">
+                <Field label="Link (optional)" hint="Paste a website or video link. The students open it from their homework.">
+                  {(id) => <Input id={id} type="url" inputMode="url" value={form.url} onChange={(e) => set({ url: e.target.value, ...(e.target.value && { resourceId: '' }) })} placeholder="https://" />}
+                </Field>
+                <Field label="Or from your library">
                   {(id) => (
-                    <Select id={id} value={form.resourceId} onChange={(e) => set({ resourceId: e.target.value })}>
+                    <Select id={id} value={form.resourceId} disabled={!!form.url.trim()} onChange={(e) => set({ resourceId: e.target.value })}>
                       <option value="">None</option>
                       {resources.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
                     </Select>
@@ -115,7 +118,7 @@ export default function NewAssignmentPage() {
                 </Field>
               </>
             )}
-            <Field label="Note for the family (optional)">{(id) => <Textarea id={id} rows={2} value={form.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder="Do these in your book, then fill in your answers here." />}</Field>
+            <Field label="Note for the family (optional)">{(id) => <Textarea id={id} rows={2} value={form.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder={form.kind === 'BOOK' ? 'Do these in your book, then fill in your answers here.' : 'Open the link, do the work, then tap Mark done.'} />}</Field>
             <Field label="Due">{(id) => <Input id={id} type="date" value={form.dueAt} onChange={(e) => set({ dueAt: e.target.value })} />}</Field>
           </div>
         </Section>

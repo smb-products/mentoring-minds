@@ -40,18 +40,39 @@ In Google Cloud Console → APIs & Services → Credentials, create an OAuth cli
 - **Authorised JavaScript origin:** `https://mentoringmindsacademy.org`.
 - **Authorised redirect URI:** `https://mentoringmindsacademy.org/api/auth/callback/google`, plus `http://localhost:3000/api/auth/callback/google` for local work. Preview deployments have changing addresses, so Google won't work there: use email and password on previews.
 - **Client ID / secret** → `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`
-- **No `AUTH_URL`.** On Vercel, Auth.js trusts the forwarded host (`VERCEL` is set), so it builds its callback from the address the visitor used. `www.mentoringmindsacademy.org` and `mentoring-minds.vercel.app` redirect to the apex with a 308 before reaching the app, so that address is always the apex. The app builds no other absolute links: push links and sign-in redirects are paths, and there's no email yet. If `AUTH_URL` were set, sign-in on a Staged deployment's own address would send you to the live site.
+- **No `AUTH_URL`.** On Vercel, Auth.js trusts the forwarded host (`VERCEL` is set), so it builds its callback from the address the visitor used. `www.mentoringmindsacademy.org` and `mentoring-minds.vercel.app` redirect to the apex with a 308 before reaching the app, so that address is always the apex. The one other absolute link is an invite link (`src/lib/origin.ts`): `https://mentoringmindsacademy.org/join/…` in production, the deployment's own address elsewhere. Push links and sign-in redirects are paths. If `AUTH_URL` were set, sign-in on a Staged deployment's own address would send you to the live site.
 
 Google is optional. Without both keys, the sign-in screen simply doesn't show the Google button. If Google sign-in fails (say, an unconfirmed email), the parent lands back on the sign-in screen with a plain message.
 
 ### How sign-in behaves (for support questions)
 
-- **Accounts:** a parent creates one with email and password, or with Google. It starts locked ("preview") until they enter Vienne's invite code. Only `npm run db:seed` makes an admin.
+- **Accounts:** a parent creates one with email and password, or with Google. From an invite link (`/join/…`, made in Families → Create invite link) they're in at once, with the children Vienne planned. Without a link the account starts "Needs approval" (PREVIEW): they add their children, then wait until Vienne taps **Approve** on their family page (or enters an old invite code). Only `npm run db:seed` makes an admin.
 - **Same email, both ways:** a Google sign-in joins an existing email/password account with that address. If nobody ever proved they own that email (it was typed into the sign-up form), its password is removed and its sessions end, in case someone registered a parent's address first.
 - **Wrong passwords:** 5 in a row pause password sign-in for that account for 15 minutes. Google sign-in still works.
 - **Forgot password:** Vienne taps "Reset password" on the family page and passes on the temporary password. The parent is asked to choose a new one after signing in. There's no email reset link (no email service yet; see "Hardening later").
 - **Sessions** last 30 days. A password change or reset signs out every other device right away. Pausing a family takes effect on their next tap.
 - **Start-up check:** in production the server refuses to start if a secret is missing or unsafe (`src/lib/env-check.ts`). The deployment log names the problem.
+
+## 3b. Email (Resend, optional)
+
+Without it, Families → **Email it** opens Vienne's own mail app with the invite filled in, and nothing else changes.
+With it, Email it sends the invite from the app.
+
+1. Make a Resend account and verify the sending domain `mail.mentoringmindsacademy.org` (its DNS records).
+2. Create an API key with **Sending access** only, for that domain → `RESEND_API_KEY` (Production, in Vercel only).
+3. `EMAIL_FROM`: `Mrs. Elliott <hello@mail.mentoringmindsacademy.org>`.
+4. `EMAIL_REPLY_TO`: `mentoringminds3@gmail.com`, so parents' replies reach her.
+
+Set on Production on 2026-12-01. A key that was ever pasted anywhere (chat, a message) gets rotated: make a new
+one in Resend, replace it in Vercel, redeploy, then delete the old one.
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` together: the start-up check refuses one without the other. If Resend
+refuses a send, Vienne sees "The email didn’t send. Try again, or use Text it or Copy link." and the reason is in
+the function log.
+
+The app also emails session news: a parent when a session is booked, confirmed, moved, cancelled or turned down, and
+the day before; Mrs. Elliott when a parent asks for one or cancels one. A failed one is in the function log too
+("after-response task failed"). It sends no other email.
 
 ## 4. Vercel
 
@@ -165,6 +186,7 @@ alert (`Notification.inviteRequestId`) by id. That's an irreversible op, so it's
 
 | Variable | Where | What |
 |---|---|---|
+| `MEETING_PLACES` | Production, optional | Places Add session offers before Mrs. Elliott saves any, split by `;`. Vercel only: real places never go in the repo. |
 | `DEMO_MODE` | none | Retired in S6: sign-in is always on, and the app ignores this variable. Leave it unset. |
 | `DATABASE_URL` | all | Neon **pooled** URL |
 | `DIRECT_URL` | all | Neon **direct** URL (migrations) |
@@ -173,6 +195,8 @@ alert (`Notification.inviteRequestId`) by id. That's an irreversible op, so it's
 | `INVITE_PEPPER` | all | Long random string. **Never change it after launch**: existing invite codes would stop working. |
 | `BLOB_READ_WRITE_TOKEN` (+ `BLOB_STORE_ID`, set by Vercel) | all | Added when you connect the Blob store with a read-write token. Without it, production uploads are refused. |
 | `CRON_SECRET` | production | Random letters and numbers, 16 or more |
+| `RESEND_API_KEY`, `EMAIL_FROM` | optional | Both or neither (3b). With both, Email it sends invite links from the app. |
+| `EMAIL_REPLY_TO` | optional | Where replies to an invite email go (3b). |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional | `npx web-push generate-vapid-keys`. Push stays off until these are set. |
 | `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` | seed only | Vienne's account. With Google sign-in, use her Google address; the password is optional. |
 | `DATABASE_POOL_MAX` | optional | Connections per function instance (default 5) |
@@ -226,8 +250,6 @@ What stops guessing and runaway costs. Each is a named constant, and `tests/inte
 | `REQUESTS_PER_HOUR` (20) | `src/server/requests.ts` | Invite requests from everyone in an hour, counted the same way. At the limit, requests pause for the hour, and Vienne gets one alert. |
 | `DUPLICATE_EMAIL_HOURS` (24) | `src/server/requests.ts` | A second request from the same email within this time is answered the same way, but nothing is stored and Vienne isn't told again. Arrives with L2. |
 | `REQUEST_KEEP_DAYS` (90) | `src/server/requests.ts`, mirrored in `src/lib/jobs.ts` | The daily job deletes invite requests, and their alerts, after this many days. Arrives with L2. |
-| `SIGNUPS_PER_IP_PER_HOUR` (5) | `src/app/(auth)/sign-in/actions.ts` | Email sign-ups from one visitor's IP (stored only as a hash, `SignupAttempt`, kept a day) in an hour. Every sign-up that passes the form counts, a taken email included. Google sign-up isn't counted. Arrives with S36. |
-| `SIGNUPS_PER_HOUR` (30) | `src/app/(auth)/sign-in/actions.ts` | Email sign-ups from everyone in an hour. At the limit, sign-up pauses for the hour, and Vienne gets one alert. Arrives with S36. |
 | `MAX_CHILDREN_AT_SIGNUP` (6) | `src/server/families.ts` | Children a parent can add at sign-up (`addMyChildren`). More go through Vienne. Arrives with S36. |
 | `OPEN_REQUESTS_PER_FAMILY` (5) | `src/server/scheduling.ts` | A family's session requests still waiting for Vienne (REQUESTED, in the future). Confirmed or past ones, and Vienne's own bookings, don't count. Arrives with S36. |
 | `MESSAGES_PER_DAY` (50) | `src/server/messages.ts` | Messages a parent can send in 24 hours. Vienne is never limited. Arrives with S36. |
@@ -239,9 +261,12 @@ No limit in the app yet, and what covers it:
 
 ## Dependency notes
 
-- **`overrides` in package.json** move three nested packages onto patched versions, so `npm audit --omit=dev` is clean:
+- **`overrides` in package.json** move four nested packages onto patched versions, so `npm audit --omit=dev` is clean:
   - `zod`, pulled in by `@vercel/blob` → `@vercel/oidc` → `@vercel/cli-config`. It's forced to the app's own zod.
   - `effect` (^3.22.5) and `deepmerge-ts` (^8), pulled in by the Prisma CLI's config loader.
+  - `cross-spawn` (^7.1.2), only under `@vercel/blob` → `@vercel/oidc` → `@vercel/cli-exec` → `execa` (S51, 2026-12-13). 7.0.0–7.1.0
+    have a Windows command-injection advisory. Remove it once `@vercel/blob` depends on an `@vercel/oidc` whose chain
+    uses a patched cross-spawn.
   
   The Prisma CLI, generate and the tests all pass with these. Remove an override once the parent package ships the fix itself.
 - **Keep `pg` on 8.x.** Inside a transaction, Prisma loads a row's relations in parallel on one connection. pg 8 queues those queries and prints a deprecation warning, which is harmless. pg 9 drops that queueing. Upgrade only together with a Prisma version whose `@prisma/adapter-pg` supports pg 9.

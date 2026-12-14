@@ -52,7 +52,7 @@ export default function AssignmentPage({ params }) {
             subs.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 @3xl/page:px-5">
                 <Avatar name={fullName(s.student)} tone={s.student.avatarColor} size="md" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-40">
                   <p className="text-body font-medium">{fullName(s.student)}</p>
                   <p className="text-small text-muted-foreground">
                     {s.submittedAt ? `Sent ${fmtAgo(s.submittedAt)}` : 'Not started'}
@@ -190,7 +190,8 @@ function AnswersDrawer({ submission, assignment, onClose }) {
               <span className="min-w-0 flex-1 text-body text-muted-foreground">
                 {it?.format === 'OPEN' ? 'Written answer' : <>Answered <span className="font-medium text-foreground">{ans.value}</span>{!ans.correct && <>, key says <span className="font-medium text-foreground">{it?.answer}</span></>}</>}
               </span>
-              <AreaTag area={it?.area} className="hidden @3xl/page:inline-flex" />
+              {/* The drawer sits outside the page container, so this follows the app's width. */}
+              <span className="hidden @3xl/app:inline-flex"><AreaTag area={it?.area} /></span>
             </li>
           );
         })}

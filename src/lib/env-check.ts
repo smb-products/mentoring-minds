@@ -10,6 +10,7 @@ export function productionProblems(env: Record<string, string | undefined>): str
   if (!env.AUTH_SECRET) problems.push('AUTH_SECRET is not set (make one with `npx auth secret`).');
   else if (env.AUTH_SECRET.length < 32) problems.push('AUTH_SECRET is too short: use at least 32 random characters (`npx auth secret`).');
   if (!env.INVITE_PEPPER) problems.push('INVITE_PEPPER is not set: invite codes can’t be checked without it.');
+  if (Boolean(env.RESEND_API_KEY) !== Boolean(env.EMAIL_FROM)) problems.push('Set both RESEND_API_KEY and EMAIL_FROM, or neither (Email it then opens Mrs. Elliott’s mail app).');
   if (Boolean(env.AUTH_GOOGLE_ID) !== Boolean(env.AUTH_GOOGLE_SECRET)) problems.push('Set both AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET, or neither (Google sign-in stays off).');
 
   if (onVercelProduction) {

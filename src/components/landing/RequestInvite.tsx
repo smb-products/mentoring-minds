@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { requestInvite } from '@/server/requests';
 
-const GRADES = [0, 1, 2, 3, 4, 5, 6].map((g) => ({ value: String(g), label: g === 0 ? 'Kindergarten' : `Grade ${g}` }));
+const GRADES = [0, 1, 2, 3, 4, 5, 6, 7].map((g) => ({ value: String(g), label: g === 0 ? 'Kindergarten' : `Grade ${g}` }));
 const SENT = 'Thanks. Mrs. Elliott will email you soon.';
 
 // Landing C's dark panel (docs/design/landing-c.html). text-field: 16px on phones (iOS zooms below that), 14px from 768px.
@@ -77,7 +77,7 @@ export function RequestInvite() {
       <Field label="Phone (optional)">
         {(id) => <input id={id} name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} className={control} />}
       </Field>
-      <Field label="Child’s grade (K–6)">
+      <Field label="Child’s grade (K–7)">
         {(id) => (
           <div className="relative">
             <select id={id} name="grade" defaultValue="" required className={`${control} appearance-none pr-10`}>

@@ -5,7 +5,8 @@ import { BookOpen, CalendarPlus, ChevronRight, ClipboardList, ClipboardCheck, Fl
 import { api, useAction, useQuery } from '../../api';
 import { ParentSessionDrawer } from '../../components/sessions/ParentSessionDrawer';
 import { RequestSessionDrawer } from '../../components/sessions/RequestSessionDrawer';
-import { joinOpen, Place } from '../../components/sessions/SessionParts';
+import { joinOpen, openCall, Place, useRefreshAt } from '../../components/sessions/SessionParts';
+import { joinsAnyTime } from '../../../lib/call-window';
 import { GetTheBook } from '../../components/learning/GetTheBook';
 import { InstallPrompt } from '../../../components/pwa/InstallPrompt';
 import { ChildSwitcher } from '../../components/shell/ChildSwitcher';
@@ -36,9 +37,12 @@ function ParentHome() {
   const [selected, setSelected] = useState(null);
   const show = useResultToast();
   const [join] = useAction(api.scheduling.joinCall);
+  // A video session's link arrives only once the join window opens: read again then.
+  const nextVideo = data?.nextSession?.mode === 'VIDEO' && data.nextSession.status === 'CONFIRMED' ? data.nextSession : null;
+  useRefreshAt(nextVideo?.joinOpensAt);
   if (!kid || !data) return <PageLoading />;
   const next = data.nextSession;
-  const canJoin = next && joinOpen(next) && next.meetingUrl;
+  const canJoin = next && joinOpen(next, data.joinOpensMin ?? 15) && next.meetingUrl;
 
   return (
     <>
@@ -77,7 +81,7 @@ function ParentHome() {
             className="px-7"
             onClick={async () => {
               const d = show(await join({ sessionId: next.id }));
-              if (d) window.open(d.meetingUrl, '_blank', 'noopener');
+              if (d) openCall(d.meetingUrl);
             }}
           >
             Join call
@@ -95,7 +99,7 @@ function ParentHome() {
             </div>
             <div className="min-w-0 flex-1 py-0.5">
               <p className="text-small font-medium text-muted-foreground">Next session</p>
-              <p className="mt-1 text-title">
+              <p className="mt-1 font-serif text-title">
                 {isToday(next.startsAt) ? 'Today' : isTomorrow(next.startsAt) ? 'Tomorrow' : fmtDateWith(next.startsAt, { weekday: 'long' })}, {fmtTimeRange(next.startsAt, next.endsAt)}
               </p>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -103,7 +107,7 @@ function ParentHome() {
               </div>
               <div className="mt-3 flex items-center gap-2.5">
                 <Avatar name="Mrs. Elliott" tone="brand" size="sm" />
-                <span className="text-small text-muted-foreground">{next.mode === 'VIDEO' ? `Video call, 1-on-1. Join opens ${data.joinOpensMin ?? 15} minutes before.` : 'With Mrs. Elliott. Tap for details or to change it.'}</span>
+                <span className="text-small text-muted-foreground">{next.mode === 'VIDEO' ? (joinsAnyTime(data.joinOpensMin) ? 'Video call, 1-on-1. Join any time.' : `Video call, 1-on-1. Join opens ${data.joinOpensMin ?? 15} minutes before.`) : 'With Mrs. Elliott. Tap for details or to change it.'}</span>
               </div>
             </div>
             <ChevronRight size={18} strokeWidth={1.75} className="hidden self-center text-subtle-foreground @xl/page:block" aria-hidden />
@@ -195,7 +199,7 @@ function ParentHome() {
           description={`From Mrs. Elliott’s report, shared ${fmtDate(data.latestReport.publishedAt)}`}
           action={<Link href="/parent/progress" className="text-small hit-area font-medium text-brand hover:underline">Full report</Link>}
         >
-          <div className="grid grid-cols-1 gap-x-8 gap-y-3 px-4 py-4 @3xl/page:grid-cols-2 @3xl/page:px-5">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-4 px-4 py-5 @3xl/page:grid-cols-2 @3xl/page:px-5">
             {data.latestReport.ratings.slice(0, 4).map((r) => (
               <div key={r.id} className="flex min-w-0 items-center justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2">
@@ -210,7 +214,7 @@ function ParentHome() {
       )}
 
       <RequestSessionDrawer open={requesting} onClose={() => setRequesting(false)} student={kid} />
-      <ParentSessionDrawer session={selected} onClose={() => setSelected(null)} />
+      <ParentSessionDrawer session={selected && selected.id === next?.id ? next : selected} onClose={() => setSelected(null)} />
     </>
   );
 }

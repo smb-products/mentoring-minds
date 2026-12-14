@@ -96,8 +96,10 @@ test('a preview parent’s restyled screens on a phone are locked: no stats, no 
   await as('tom');
   const downloaded = record(page);
   for (const url of ['/parent/home', '/parent/sessions', '/parent/learning', '/parent/progress', '/parent/learning/sb_mateo_m1']) {
-    await settle(page, url);
+    // Not settle(): Tom has no children, so the Add your child step (J2) takes the page's own heading away.
+    await page.goto(url);
     await expect(main(page), url).toContainText('invite code');
+    await page.waitForLoadState('networkidle');
     await expect(page.getByRole('region', { name: 'Key numbers' }), url).toHaveCount(0);
     await expect(page.getByRole('tablist', { name: 'Choose a child' }), url).toHaveCount(0);
     expect(await fits(page), `${url} scrolls sideways`).toBe(true);

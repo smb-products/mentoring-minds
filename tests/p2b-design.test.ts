@@ -112,12 +112,12 @@ describe("OSA's P1 review nits", () => {
     expect(upNext).not.toMatch(/\bborder-l(-\w+)?\b|absolute inset-y-0 left-0/);
   });
 
-  it('5. Avatar is a soft tinted circle, bg-brand-soft with text-primary initials, never navy', () => {
+  it('5. Avatar is a soft tinted circle, never navy: bg-brand-soft with text-primary, or the person\'s own tint (data-hue, Kids look)', () => {
     const tones = display.match(/const AVATAR_TONES = \{([^}]*)\}/)?.[1] ?? '';
     const soft = display.match(/const AVATAR_SOFT = '([^']*)'/)?.[1] ?? '';
     expect(soft).toMatch(/^bg-brand-soft text-primary\b/);
     for (const tone of ['brand', 'reward', 'good', 'ink', 'neutral', 'sidebar']) expect(tones).toMatch(new RegExp(`\\b${tone}: AVATAR_SOFT\\b`));
     // Its accessible name and initials don't change: still aria-hidden, still initials(name).
-    expect(display).toMatch(/<span aria-hidden className=\{cn\('grid shrink-0 place-items-center rounded-full[^']*', AVATAR_TONES\[tone\][^}]*\}>\s*\{initials\(name\)\}/);
+    expect(display).toMatch(/<span aria-hidden data-hue=\{hue\(name\)\} className=\{cn\('grid shrink-0 place-items-center rounded-full[^']*', AVATAR_TONES\[tone\][^}]*\}>\s*\{initials\(name\)\}/);
   });
 });

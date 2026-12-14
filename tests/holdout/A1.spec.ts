@@ -71,14 +71,14 @@ test('on a phone, the forced new-password screen holds at every address until th
   }
 });
 
-test('wrong input on a 320px phone: one message whether or not the account exists, nothing leaks, nothing scrolls sideways', async ({ page, db }) => {
+test('wrong input on a 320px phone: one message whether or not the account exists, nothing leaks, nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/sign-in');
   expect(await page.content()).not.toMatch(FAMILY);
   expect(await page.content()).not.toMatch(/@example\.com|Ana Mendoza/);
   expect(await fits(page)).toBe(true);
 
-  const email = page.getByLabel('Email', { exact: true });
+  const email = page.getByLabel('Email or username', { exact: true });
   const password = page.getByLabel('Password');
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
   const alert = page.getByRole('alert').filter({ hasText: /\S/ });
@@ -106,17 +106,6 @@ test('wrong input on a 320px phone: one message whether or not the account exist
   await expect(submit).toBeEnabled();
   await expect(password).toHaveAttribute('type', 'password');
 
-  // Creating an account over someone else's email is refused, in the same words as before.
-  const before = await db.user.count();
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await expect(alert).toHaveCount(0);
-  await page.getByLabel('Your name').fill('Somebody Else');
-  await email.fill(USERS.ana.toUpperCase());
-  await password.fill('another-password-1');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(alert).toHaveText(['There’s already an account with that email. Sign in instead.']);
-  await expect(page.getByLabel('Your name')).toHaveValue('Somebody Else');
-  expect(await db.user.count()).toBe(before);
   expect(await fits(page)).toBe(true);
 });
 

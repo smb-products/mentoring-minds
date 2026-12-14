@@ -3,7 +3,10 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { BadgeDollarSign, BookOpen, ClipboardCheck, GraduationCap, type LucideIcon } from 'lucide-react';
 import { LogoMark } from '@/ui/components/brand/Logo';
-import { SITE_NAME, STEP_UP_URL } from './site';
+import { Badge } from '@/components/kids/Badge';
+import { Brainy } from '@/components/kids/Brainy';
+import { FloatingNumbers } from '@/components/kids/FloatingNumbers';
+import { CONTACT_EMAIL, FOOTER_LINE, SITE_NAME, STEP_UP_URL, mailtoTutor } from './site';
 import { RequestInvite } from './RequestInvite';
 // Static imports: served from /_next/static and /_next/image, which src/proxy.ts lets through signed out (L5).
 import oneOnOne from '../../../public/landing/services/one-on-one.jpg';
@@ -18,15 +21,16 @@ import online from '../../../public/landing/services/online.jpg';
  */
 
 type Tone = 'blue' | 'yellow' | 'green' | 'purple';
-const TONE: Record<Tone, { tile: string; ink: string }> = {
-  blue: { tile: 'bg-landing-blue', ink: 'text-landing-blue-ink' },
-  yellow: { tile: 'bg-landing-yellow', ink: 'text-landing-yellow-ink' },
-  green: { tile: 'bg-landing-green', ink: 'text-landing-green-ink' },
-  purple: { tile: 'bg-landing-purple', ink: 'text-landing-purple-ink' },
+// `edge` is the card's chunky bottom edge (docs/DESIGN.md → Kids look).
+const TONE: Record<Tone, { tile: string; ink: string; edge: string }> = {
+  blue: { tile: 'bg-landing-blue', ink: 'text-landing-blue-ink', edge: '[--edge:var(--mm-brand-200)]' },
+  yellow: { tile: 'bg-landing-yellow', ink: 'text-landing-yellow-ink', edge: '[--edge:var(--mm-gold-200)]' },
+  green: { tile: 'bg-landing-green', ink: 'text-landing-green-ink', edge: '[--edge:var(--mm-good-200)]' },
+  purple: { tile: 'bg-landing-purple', ink: 'text-landing-purple-ink', edge: '[--edge:color-mix(in_srgb,var(--landing-purple-ink)_30%,white)]' },
 };
 
 const TRUST: { label: string; icon: LucideIcon; tone: Tone }[] = [
-  { label: 'Grades K–6', icon: GraduationCap, tone: 'blue' },
+  { label: 'Grades K–7', icon: GraduationCap, tone: 'blue' },
   { label: 'Florida B.E.S.T. standards', icon: BookOpen, tone: 'yellow' },
   { label: 'F.A.S.T. test prep', icon: ClipboardCheck, tone: 'green' },
   { label: 'Step Up For Students accepted', icon: BadgeDollarSign, tone: 'purple' },
@@ -54,8 +58,8 @@ const APP_LINES: [string, string][] = [
 const WAYS_TO_PAY = ['Cash', 'Zelle', 'Cash App', 'Apple Pay'];
 
 const STEPS: [string, string][] = [
-  ['Create your account', 'Sign up with your email or Google.'],
-  ['Add your child', 'Their first name and grade.'],
+  ['Message Mrs. Elliott', 'Tell her your child’s grade and what they need.'],
+  ['Get your sign-in', 'She sets up your family and sends it to you.'],
   ['Book your first session', 'Pick a time, and Mrs. Elliott confirms it.'],
 ];
 
@@ -67,14 +71,14 @@ const GRAPH_PAPER: CSSProperties = {
 };
 const HIGHLIGHT: CSSProperties = { backgroundImage: 'linear-gradient(transparent 62%, var(--landing-highlight) 62%)' };
 
-/** J3: sign-up is open. Get started opens the sign-in page in Create account mode (J2). */
-const SIGN_UP = '/sign-in?mode=new';
+/** Mrs. Elliott makes every account (Javaris, 2026-12-09), so Get started goes to the form that messages her. */
+const GET_STARTED = '#request-invite';
 
 const container = 'mx-auto w-full max-w-[1160px] px-6';
 const primaryButton =
-  'inline-flex w-full items-center justify-center rounded-[12px] bg-landing-accent px-[26px] py-[15px] font-semibold text-landing-paper hover:bg-landing-accent-hover hover:text-landing-paper sm:w-auto';
+  'kid-land-btn inline-flex w-full items-center justify-center rounded-[16px] bg-landing-accent px-[26px] py-[15px] font-semibold text-landing-paper hover:bg-landing-accent-hover hover:text-landing-paper sm:w-auto';
 const secondaryButton =
-  'inline-flex w-full items-center justify-center rounded-[12px] border border-landing-control-line bg-landing-paper px-[26px] py-[15px] font-semibold text-landing-ink hover:bg-landing-chip sm:w-auto';
+  'kid-land-btn kid-land-btn-quiet inline-flex w-full items-center justify-center rounded-[16px] border border-landing-control-line bg-landing-paper px-[26px] py-[15px] font-semibold text-landing-ink hover:bg-landing-chip sm:w-auto';
 
 /** A section title: weight 700 with tight tracking (text-headline), ink on white or white on the dark panel. */
 function SectionTitle({ id, children, className = '', onDark = false }: { id: string; children: ReactNode; className?: string; onDark?: boolean }) {
@@ -91,16 +95,16 @@ function LandingHeader() {
       {/* Under 480px only the logo, the name and Sign in: the name shrinks with an ellipsis, and the hero carries the
           call to action (lead amend, approved by Javaris 2026-11-27; holdout L3's 320px check). */}
       <Link href="/" className="flex min-w-0 items-center gap-2.5 rounded-md font-bold tracking-[-0.01em] text-landing-ink">
-        <LogoMark size={32} className="shrink-0" />
+        <LogoMark size={56} className="shrink-0 max-[480px]:size-10" />
         <span className="min-w-0 truncate text-[18px]">{SITE_NAME}</span>
       </Link>
       <nav aria-label="Main" className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 text-[15px] font-medium">
         <a href="#services" className="text-landing-muted hover:text-landing-ink max-[480px]:hidden">Services</a>
         <a href="#rates" className="text-landing-muted hover:text-landing-ink max-[480px]:hidden">Rates</a>
         <Link href="/sign-in" className="text-landing-muted hover:text-landing-ink">Sign in</Link>
-        <Link href={SIGN_UP} className="rounded-[10px] bg-landing-accent px-[18px] py-2.5 font-semibold text-landing-paper hover:bg-landing-accent-hover max-[480px]:hidden">
+        <a href={GET_STARTED} className="kid-land-btn rounded-[12px] bg-landing-accent px-[18px] py-2.5 font-semibold text-landing-paper hover:bg-landing-accent-hover max-[480px]:hidden">
           Get started
-        </Link>
+        </a>
       </nav>
     </header>
   );
@@ -118,35 +122,12 @@ function LandingFooter() {
           </nav>
           <span>© Mentoring Minds Academy</span>
         </div>
+        <p data-footer-line className="w-full text-landing-subtle">
+          {FOOTER_LINE} ·{' '}
+          <a href={mailtoTutor()} className="text-landing-subtle underline underline-offset-4 hover:text-landing-ink">{CONTACT_EMAIL}</a>
+        </p>
       </div>
     </footer>
-  );
-}
-
-/** The dark progress card: static markup, clearly labelled as a sample. 'Ella' is in no family's data, not even the demo seed's,
- * so the leak holdouts that ban seed names on / keep holding (lead edit, CHANGES.md 2026-11-27). */
-function SampleProgress() {
-  const tile = 'rounded-[16px] bg-landing-night-raised p-[18px]';
-  const label = 'text-[13px] text-landing-night-muted';
-  return (
-    <figure data-sample-screen className="m-0 flex min-w-0 flex-[1_1_400px] flex-col gap-3.5 rounded-[28px] bg-landing-night p-7 text-landing-paper">
-      <div className={label}>Progress · Ella, grade 3</div>
-      <div className={tile}>
-        <div className={label}>From Mrs. Elliott</div>
-        <div className="mt-1.5 text-[15px] leading-normal">Much more patient with word problems, and now draws a picture before solving.</div>
-      </div>
-      <div className="grid grid-cols-2 gap-3.5">
-        <div className={tile}>
-          <div className={label}>Average score</div>
-          <div className="text-[30px] font-bold tracking-[-0.02em]">83%</div>
-        </div>
-        <div className={tile}>
-          <div className={label}>Next session</div>
-          <div className="mt-1.5 text-[17px] font-semibold">Mon, 6:30 PM</div>
-        </div>
-      </div>
-      <figcaption className="text-[12px] text-landing-night-faint">Sample screen with demo data.</figcaption>
-    </figure>
   );
 }
 
@@ -158,35 +139,38 @@ export function Landing() {
         <section aria-labelledby="hero-title" className="px-4">
           <div
             data-hero
-            className="mx-auto max-w-[1128px] rounded-[32px] bg-landing-hero px-6 py-[clamp(48px,8vw,96px)] text-center"
+            className="kid-first relative mx-auto max-w-[1128px] rounded-[32px] bg-landing-hero px-6 py-[48px] text-center"
             style={GRAPH_PAPER}
           >
-            <p className="mx-auto inline-block rounded-full border border-landing-pill-line bg-landing-paper px-3.5 py-1.5 text-[13px] font-semibold text-landing-accent">
-              Grades K–6 · Miami-Dade · In person or online
+            <FloatingNumbers count={14} edges className="kid-sky-strong" />
+            <Badge land className="kid-spin mx-auto mb-4 [--w:clamp(136px,13vw,168px)]" />
+            <p className="relative mx-auto inline-block rounded-full border border-landing-pill-line bg-landing-paper px-3.5 py-1.5 text-[13px] font-semibold text-landing-accent">
+              Grades K–7 · Miami-Dade · In person or online
             </p>
-            <h1 id="hero-title" className="mx-auto mt-6 max-w-[820px] text-display text-landing-ink">
+            <h1 id="hero-title" className="relative mx-auto mt-5 max-w-[820px] text-display text-landing-ink">
               Math tutoring that closes the gap and builds{' '}
               <span data-highlight className="px-1" style={HIGHLIGHT}>
                 real confidence
               </span>
             </h1>
-            <p className="mx-auto mt-[22px] max-w-[600px] text-[19px] text-landing-muted">
+            <p className="relative mx-auto mt-[22px] max-w-[600px] text-[19px] text-landing-muted">
               One-on-one and small-group sessions using Florida B.E.S.T. standards and F.A.S.T. test prep.
             </p>
-            <div className="mt-[34px] flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
-              <Link href={SIGN_UP} className={primaryButton}>Get started</Link>
+            <div className="relative mt-[34px] flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
+              <a href={GET_STARTED} className={primaryButton}>Get started</a>
               {/* The price is in the line below, so this one doesn't say it twice (S37). */}
               <a href="#rates" className={secondaryButton}>See rates</a>
             </div>
-            <p data-hero-line className="mx-auto mt-6 max-w-full text-[15px] font-medium text-landing-muted">
+            <p data-hero-line className="relative mx-auto mt-6 max-w-full text-[15px] font-medium text-landing-muted">
               Learn in person and online · $50 an hour
             </p>
+            <span className="pointer-events-none absolute -bottom-3 right-6 hidden w-[132px] lg:block"><Brainy /></span>
           </div>
         </section>
 
-        <ul aria-label="At a glance" className={`${container} grid list-none grid-cols-2 gap-4 pt-10 lg:grid-cols-4`}>
+        <ul aria-label="At a glance" className={`${container} kid-reveal grid list-none grid-cols-2 gap-4 pt-10 lg:grid-cols-4`}>
           {TRUST.map(({ label, icon: Icon, tone }) => (
-            <li key={label} className="flex flex-col items-start gap-3 rounded-[16px] border border-landing-line p-4 sm:flex-row sm:items-center sm:p-[18px]">
+            <li key={label} className={`kid-land-card flex flex-col items-start gap-3 rounded-[16px] border border-landing-line p-4 sm:flex-row sm:items-center sm:p-[18px] ${TONE[tone].edge}`}>
               <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-[12px] ${TONE[tone].tile} ${TONE[tone].ink}`}>
                 <Icon data-icon size={20} strokeWidth={1.75} aria-hidden />
               </span>
@@ -200,9 +184,9 @@ export function Landing() {
             <SectionTitle id="services-title">Ways to learn with confidence</SectionTitle>
             <p className="mx-auto mt-2.5 max-w-[520px] text-landing-muted">Pick what fits your child. Every option includes the parent app.</p>
           </div>
-          <ul className="mt-11 grid list-none grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="kid-reveal mt-11 grid list-none grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {SERVICES.map(({ name, line, photo, alt, tone }) => (
-              <li key={name} className={`overflow-hidden rounded-[24px] ${TONE[tone].tile}`}>
+              <li key={name} className={`kid-land-card kid-zoom overflow-hidden rounded-[24px] ${TONE[tone].tile} ${TONE[tone].edge}`}>
                 <Image src={photo} alt={alt} sizes={SERVICE_PHOTO_SIZES} className="block aspect-[2/1] h-auto w-full object-cover" />
                 <div className="p-[30px]">
                   <h3 className="mb-2 text-[19px] font-bold leading-[1.3] tracking-[-0.01em]">{name}</h3>
@@ -215,31 +199,30 @@ export function Landing() {
 
         {/* About Vienne: its slot. It stays out until Javaris sends the content (docs/DESIGN.md → Landing C). */}
 
-        <section aria-labelledby="app-title" className={`${container} flex flex-wrap items-center gap-12 pt-24`}>
+        <section aria-labelledby="app-title" className={`${container} kid-reveal flex flex-wrap items-center gap-x-12 gap-y-7 pt-24`}>
           <div className="min-w-0 flex-[1_1_400px]">
             <SectionTitle id="app-title">Know exactly how your child is doing</SectionTitle>
             <p className="mt-3.5 text-[17px] text-landing-muted">Every family gets the Mentoring Minds app.</p>
-            <ul className="mt-7 flex list-none flex-col gap-3.5">
-              {APP_LINES.map(([strong, rest]) => (
-                <li key={strong} className="flex gap-3">
-                  <span aria-hidden className="font-bold text-landing-accent">✓</span>
-                  <span>
-                    <strong className="font-semibold">{strong}</strong> <span className="text-landing-muted">{rest}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
           </div>
-          <SampleProgress />
+          <ul className="flex min-w-0 flex-[1_1_400px] list-none flex-col gap-3.5">
+            {APP_LINES.map(([strong, rest]) => (
+              <li key={strong} className="flex gap-3">
+                <span aria-hidden className="font-bold text-landing-accent">✓</span>
+                <span>
+                  <strong className="font-semibold">{strong}</strong> <span className="text-landing-muted">{rest}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section id="rates" aria-labelledby="rates-title" className={`${container} scroll-mt-6 pt-24`}>
+        <section id="rates" aria-labelledby="rates-title" className={`${container} kid-reveal scroll-mt-6 pt-24`}>
           <div data-rates-panel className="flex flex-wrap items-center justify-between gap-10 rounded-[28px] border border-landing-line p-[clamp(28px,5vw,56px)]">
             <div>
               <h2 id="rates-title" className="text-[14px] font-semibold text-landing-accent">Simple pricing</h2>
               <p className="mt-2 text-price">
                 <span>$50</span>
-                <span className="text-[18px] font-medium tracking-normal text-landing-muted">{' '}per hour</span>
+                <span className="font-sans text-[18px] font-medium tracking-normal text-landing-muted">{' '}per hour</span>
               </p>
               <p className="mt-3.5 text-landing-muted">In person or online, whichever works best for your child.</p>
             </div>
@@ -266,9 +249,9 @@ export function Landing() {
 
         <section aria-labelledby="steps-title" className={`${container} pt-24`}>
           <SectionTitle id="steps-title" className="text-center">Getting started takes three steps</SectionTitle>
-          <ol className="mt-11 grid list-none grid-cols-1 gap-4 sm:grid-cols-3">
+          <ol className="kid-reveal mt-11 grid list-none grid-cols-1 gap-4 sm:grid-cols-3">
             {STEPS.map(([title, line], i) => (
-              <li key={title} className="rounded-[20px] border border-landing-line p-7">
+              <li key={title} className="kid-land-card rounded-[20px] border border-landing-line p-7">
                 <span aria-hidden data-step-number className="flex size-9 items-center justify-center rounded-[10px] bg-landing-accent font-bold text-landing-paper">
                   {i + 1}
                 </span>
@@ -284,10 +267,16 @@ export function Landing() {
             <div className="min-w-0 flex-[1_1_300px]">
               <SectionTitle id="request-invite-title" onDark>Questions? Message Mrs. Elliott</SectionTitle>
               <p className="mt-3.5 text-[17px] text-landing-night-text">Send a request and we’ll reply within 48 hours.</p>
+              <p className="mt-3 text-[15px] text-landing-night-muted">
+                Prefer email?{' '}
+                <a href={mailtoTutor('Question about Mentoring Minds')} className="text-landing-night-link underline underline-offset-4 hover:no-underline">
+                  {CONTACT_EMAIL}
+                </a>
+              </p>
               <p className="mt-[22px] text-[15px] text-landing-night-muted">
-                Ready to start?{' '}
-                <Link href={SIGN_UP} className="text-landing-night-link underline underline-offset-4 hover:no-underline">
-                  Create your account
+                Have a sign-in already?{' '}
+                <Link href="/sign-in" className="text-landing-night-link underline underline-offset-4 hover:no-underline">
+                  Sign in
                 </Link>
               </p>
             </div>

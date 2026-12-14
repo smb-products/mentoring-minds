@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, openAs, requires, test, type Who } from '../e2e/support/fixtures';
-import { openAccount } from '../e2e/support/ui';
+import { openAccount, waitingForApproval } from '../e2e/support/ui';
 
 /**
  * R1 holdout: what the restyle looks like in a real browser, and what each person's shell shows. */
@@ -22,7 +22,8 @@ async function sizes(page: Page) {
 }
 
 for (const [device, options, input, title] of [['phone', PHONE, 16, 24], ['desktop', DESKTOP, 14, 28]] as const) {
-  test(`${device}: fields are ${input}px, page titles ${title}px, in Inter`, async ({ browser }) => {
+  test(`${device}: fields are ${input}px, page titles ${title}px, in Inter`, async ({ browser, db }) => {
+    await waitingForApproval(db); // Tom: a preview parent with a child, so the locked app (2026-12-01; with none, the Add your child step)
     const wrong: string[] = [];
     // [who, page, the field that has to be there]
     const visits: [Who, string, string][] = [
@@ -33,6 +34,7 @@ for (const [device, options, input, title] of [['phone', PHONE, 16, 24], ['deskt
     for (const [who, path, field] of visits) {
       const s = await openAs(browser, who, options);
       await s.page.goto(path);
+      if (who === 'tom') await s.page.getByText('Have an invite code?').click(); // folded on the waiting card
       await expect(s.page.locator(field).first()).toBeVisible();
       await expect(s.page.getByRole('heading', { level: 1 })).toBeVisible();
       await s.page.evaluate(() => document.fonts.ready);
@@ -71,7 +73,8 @@ for (const [device, options, input, title] of [['phone', PHONE, 16, 24], ['deskt
   });
 }
 
-test('each parent\'s shell shows the wordmark and only their own family; signed out gets only sign-in', async ({ page, browser }) => {
+test('each parent\'s shell shows the wordmark and only their own family; signed out gets only sign-in', async ({ page, browser, db }) => {
+  await waitingForApproval(db); // Tom: a preview parent with a child, so the locked app (2026-12-01; with none, the Add your child step)
   const families: [Who, RegExp][] = [
     ['ana', /Noah|Grace Kim|Sofia|Jordan/],
     ['grace', /Mateo|Lucia|Ana Mendoza|Sofia|Jordan/],
@@ -85,7 +88,8 @@ test('each parent\'s shell shows the wordmark and only their own family; signed 
       await s.page.waitForLoadState('networkidle');
       await expect(s.page.getByLabel('Main navigation', { exact: true }), `${who} ${device}`).toBeVisible();
       await expect(s.page.getByText('Mentoring Minds', { exact: true }).filter({ visible: true }).first(), `${who} ${device}`).toBeVisible();
-      await expect(s.page.locator('img[src*="logo-"]'), `${who} ${device}: no logo in the app`).toHaveCount(0);
+      // The client asked for a bigger logo inside the app (CHANGES.md 2026-12-09).
+      await expect(s.page.locator('img[src*="logo-"]').filter({ visible: true }).first(), `${who} ${device}: the logo`).toBeVisible();
       const text = await s.page.locator('body').innerText();
       expect(text, `${who} ${device}`).not.toMatch(others);
       expect(s.errors).toEqual([]);

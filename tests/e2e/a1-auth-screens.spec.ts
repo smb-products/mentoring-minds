@@ -11,7 +11,8 @@ requiresSignInWired();
 
 const HEADLINE = 'Welcome back. Your child’s math, all in one place.';
 const FEATURES = ['Book and manage sessions', 'Homework and Mrs. Elliott’s feedback', 'Progress and F.A.S.T. scores'];
-const FORGOT = 'Forgot your password? Message or text Mrs. Elliott and she’ll reset it.';
+const FORGOT = 'Forgot your password? Email Mrs. Elliott at mentoringminds3@gmail.com and she’ll reset it.';
+const FORGOT_HREF = `mailto:mentoringminds3@gmail.com?subject=${encodeURIComponent('Please reset my Mentoring Minds password')}`;
 
 const css = (l: Locator, prop: string) => l.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 const box = async (l: Locator) => (await l.boundingBox())!;
@@ -73,7 +74,7 @@ test.describe('desktop', () => {
     expect(f.y).toBeLessThan(p.y + p.height);
 
     // Fields stay text-field (14px on desktop), in Inter, with no Google Fonts link.
-    for (const name of ['Email', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('14px');
+    for (const name of ['Email or username', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('14px');
     expect(await css(page.locator('body'), 'font-family')).toMatch(/^"?Inter Variable/);
     await expect(page.locator('link[href*="fonts.googleapis"], link[href*="fonts.gstatic"]')).toHaveCount(0);
     expect(await noSidewaysScroll(page)).toBe(true);
@@ -115,11 +116,11 @@ test.describe('desktop', () => {
 
 test('the form: visible labels, the Show toggle, the Forgot line and Request an invite @phone', async ({ page }) => {
   await page.goto('/sign-in');
-  await expectVisibleLabels(page, ['Email', 'Password']);
+  await expectVisibleLabels(page, ['Email or username', 'Password']);
 
   // Labels stay put while typing.
-  await page.getByLabel('Email', { exact: true }).fill('ana@example.com');
-  await expect(page.locator('label', { hasText: /^Email$/ })).toBeVisible();
+  await page.getByLabel('Email or username', { exact: true }).fill('ana@example.com');
+  await expect(page.locator('label', { hasText: /^Email or username$/ })).toBeVisible();
 
   // Show/Hide: flips the field's type and aria-pressed; its name never says "password".
   const password = page.getByLabel('Password');
@@ -140,18 +141,10 @@ test('the form: visible labels, the Show toggle, the Forgot line and Request an 
   await expect(page.getByRole('button', { name: /password/i })).toHaveCount(0);
 
   await expect(page.getByText(FORGOT, { exact: true })).toBeVisible();
-  await expect(page.getByText(/^New family with an invite code\?/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'mentoringminds3@gmail.com' })).toHaveAttribute('href', FORGOT_HREF);
+  await expect(page.getByText('New family? Mrs. Elliott makes your sign-in.')).toBeVisible();
   await expect(page.getByText(/^Questions\? Message Mrs. Elliott$/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
-
-  // Create account mode keeps its names, with a visible label for each field.
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await expectVisibleLabels(page, ['Your name', 'Email', 'Password']);
-  await expect(page.getByRole('button', { name: 'Create account' })).toBeVisible();
-  await expect(page.getByText(/^Already have an account\?/)).toBeVisible();
-  await expect(page.getByText('After you sign up, enter the invite code Mrs. Elliott sent you.')).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
 
   const invite = page.getByRole('link', { name: 'Questions? Message Mrs. Elliott' });
   await expect(invite).toHaveAttribute('href', '/#request-invite');
@@ -179,6 +172,6 @@ test('phone: stacked, logo and headline above the form, no feature rows, full-wi
   const google = page.getByRole('button', { name: 'Continue with Google' });
   if (await google.count()) expect(Math.round((await box(google)).width)).toBe(Math.round(f.width));
 
-  for (const name of ['Email', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('16px');
+  for (const name of ['Email or username', 'Password']) expect(await css(page.getByLabel(name, { exact: true }), 'font-size'), name).toBe('16px');
   expect(await noSidewaysScroll(page)).toBe(true);
 });

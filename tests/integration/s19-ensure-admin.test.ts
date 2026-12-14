@@ -116,7 +116,7 @@ describe('running the seed again for the same admin', () => {
 
   it('the demo’s Vienne (already admin) is left exactly as she is', async () => {
     const before = await db.user.findUniqueOrThrow({ where: { id: 'u_admin' } });
-    await ensureAdmin(db as never, { email: before.email, name: 'Other', password: 'another-password' });
+    await ensureAdmin(db as never, { email: before.email!, name: 'Other', password: 'another-password' });
     expect(await db.user.findUniqueOrThrow({ where: { id: 'u_admin' } })).toEqual(before);
   });
 });

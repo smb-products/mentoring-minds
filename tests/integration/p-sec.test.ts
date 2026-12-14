@@ -68,6 +68,9 @@ const PUBLIC: Record<string, string> = {
 
 /** Exports that take no input (nothing to parse). Each still has its guard; a wrong input is ignored. */
 const NO_INPUT = new Set([
+  'accounts.closeAccount',
+  'accounts.me',
+  'accounts.myVideoCalls',
   'assignments.listAssignments',
   'assignments.gradingQueue',
   'books.listBooks',
@@ -259,8 +262,8 @@ async function expectClean(all: Record<string, R>) {
 }
 
 describe('leaks: what a family can read', () => {
-  it('every family read is called here or in leaks.test.ts', () => {
-    const tests = read('tests/integration/leaks.test.ts') + read('tests/integration/p-sec.test.ts');
+  it('every family read is called here, in leaks.test.ts or (a child’s) in accounts.test.ts', () => {
+    const tests = read('tests/integration/leaks.test.ts') + read('tests/integration/p-sec.test.ts') + read('tests/integration/accounts.test.ts');
     const missing = sourceExports()
       .filter((e) => e.wrapper === 'query' && /require(\w+)\(/.exec(e.body)?.[1] !== 'Admin')
       .map((e) => e.name)
@@ -448,8 +451,6 @@ const REQUEST_KEEP_DAYS = constant('src/server/requests.ts', 'REQUEST_KEEP_DAYS'
 const REQUEST_LIMITS = ['REQUESTS_PER_IP_PER_HOUR', 'REQUESTS_PER_HOUR', 'DUPLICATE_EMAIL_HOURS', 'REQUEST_KEEP_DAYS'];
 /** S36's limits (open sign-up), each reached in tests/integration/s36-open-signup.test.ts, with where it lives. */
 const OPEN_SIGNUP_LIMITS: Record<string, string> = {
-  SIGNUPS_PER_IP_PER_HOUR: 'src/app/(auth)/sign-in/actions.ts',
-  SIGNUPS_PER_HOUR: 'src/app/(auth)/sign-in/actions.ts',
   MAX_CHILDREN_AT_SIGNUP: 'src/server/families.ts',
   OPEN_REQUESTS_PER_FAMILY: 'src/server/scheduling.ts',
   MESSAGES_PER_DAY: 'src/server/messages.ts',
@@ -582,8 +583,6 @@ describe('limits: each named constant is reached', () => {
 
   it('S36: the open sign-up limits are named constants with the approved values', () => {
     expect(Object.fromEntries(Object.entries(OPEN_SIGNUP_LIMITS).map(([name, file]) => [name, constant(file, name)]))).toEqual({
-      SIGNUPS_PER_IP_PER_HOUR: 5,
-      SIGNUPS_PER_HOUR: 30,
       MAX_CHILDREN_AT_SIGNUP: 6,
       OPEN_REQUESTS_PER_FAMILY: 5,
       MESSAGES_PER_DAY: 50,
@@ -591,11 +590,10 @@ describe('limits: each named constant is reached', () => {
     });
   });
 
-  it('S36: SignupAttempt is never returned: no endpoint reads it, and sign-up answers only an error or nothing', () => {
+  it('S36: SignupAttempt is never returned: nothing but the daily clean-up touches it (sign-up closed on 2026-12-09)', () => {
     for (const m of MODULES) expect(read(`${SERVER}/${m}.ts`), m).not.toMatch(/signupAttempt|SignupAttempt/);
     const src = read('src/app/(auth)/sign-in/actions.ts');
-    expect(src.match(/tx\.signupAttempt\.\w+\(/g)?.sort()).toEqual(['tx.signupAttempt.count(', 'tx.signupAttempt.count(', 'tx.signupAttempt.create(']);
-    expect(src).toMatch(/export async function createAccount\(_: FormState, form: FormData\): Promise<FormState>/);
+    expect(src).not.toMatch(/signupAttempt|createAccount/);
     expect(SECRET_KEYS).toContain('ipHash');
   });
 });
@@ -610,6 +608,7 @@ const migrations = () =>
 
 /** Migrations allowed to drop something, each with why no data is lost. */
 const DROPS_ALLOWED: Record<string, string> = {
+  '20261209120000_accounts': 'DROP NOT NULL on User.email only: an account Vienne makes can have a username and no email. No column or row is removed.',
   '20261127120000_remove_ai':
     'S33 (Javaris, 2026-11-27): the AI features were removed before production was ever migrated, so AiDraft and the VOICE/PHOTO sources held nothing. The enum swap drops and re-sets the source columns’ TYPED default.',
 };

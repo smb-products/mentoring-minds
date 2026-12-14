@@ -6,26 +6,28 @@
  */
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireAdmin, requireUser } from '@/lib/guards';
+import { isActing, refuseWhileActing, requireAdmin, requireAnyone, requireUser } from '@/lib/guards';
 import { action, query } from '@/lib/result';
 import { id, parse } from '@/lib/validate';
 import { sendSessionReminders } from '@/lib/jobs';
 
 export const listForUser = query(async () => {
-  const user = await requireUser();
+  const user = await requireAnyone(); // a child’s own sign-in reads its own alerts too (2026-12-12).
   // S23b's studentId / parentId links (and L2's inviteRequestId) are only for deleting: the feed doesn't carry them.
   return db.notification.findMany({ where: { userId: user.id }, omit: { studentId: true, parentId: true, inviteRequestId: true }, orderBy: { createdAt: 'desc' }, take: 100 });
 });
 
 export const markRead = action(async (input: { notificationId: string }) => {
-  const user = await requireUser();
+  const user = await requireAnyone(); // a child’s own sign-in reads its own alerts too (2026-12-12).
   const { notificationId } = parse(z.object({ notificationId: id }), input);
+  if (await isActing()) return null;
   await db.notification.updateMany({ where: { id: notificationId, userId: user.id, readAt: null }, data: { readAt: new Date() } });
   return null;
 });
 
 export const markAllRead = action(async () => {
-  const user = await requireUser();
+  const user = await requireAnyone(); // a child’s own sign-in reads its own alerts too (2026-12-12).
+  if (await isActing()) return null;
   await db.notification.updateMany({ where: { userId: user.id, readAt: null }, data: { readAt: new Date() } });
   return null;
 });
@@ -59,6 +61,7 @@ const subscription = z.object({
 export const savePushSubscription = action(async (input: z.input<typeof subscription>) => {
   const user = await requireUser();
   const v = parse(subscription, input);
+  await refuseWhileActing();
   await db.pushSubscription.upsert({
     where: { endpoint: v.endpoint },
     create: { userId: user.id, endpoint: v.endpoint, p256dh: v.keys.p256dh, auth: v.keys.auth, userAgent: v.userAgent },

@@ -8,7 +8,7 @@
  */
 import { z } from 'zod';
 import { db } from '@/lib/db';
-import { requireAdmin, requireStudentAccess, requireUser } from '@/lib/guards';
+import { requireAdmin, requireAnyone, requireLearnerAccess, requireStudentAccess, requireUser } from '@/lib/guards';
 import { action, found, need, query } from '@/lib/result';
 import { grade as gradeSchema, id, ids, parse, testKey } from '@/lib/validate';
 import { bookItemDTO, bookSummary, testsOf } from '@/lib/dto';
@@ -98,7 +98,7 @@ export const saveAnswerKey = action(
 
 /** Book for a grade (parents see it in the "Get the book" step). */
 export const bookForGrade = query(async (input: { grade: number }) => {
-  await requireUser();
+  await requireAnyone();
   const { grade } = parse(z.object({ grade: gradeSchema }), input);
   return bookSummary(await db.book.findUnique({ where: { grade } }));
 });
@@ -116,7 +116,7 @@ export const setHasBook = action(async (input: { studentId: string; hasBook?: bo
 /** Open redo items, without answers (families see this list). */
 export const listRedo = query(async (input: { studentId: string }) => {
   const { studentId } = parse(z.object({ studentId: id }), input);
-  await requireStudentAccess(studentId);
+  await requireLearnerAccess(studentId);
   const student = found(await db.student.findUnique({ where: { id: studentId } }), 'Student');
   const rows = await db.redoItem.findMany({ where: { studentId, clearedAt: null }, include: { bookItem: { include: { book: true } } } });
   return rows

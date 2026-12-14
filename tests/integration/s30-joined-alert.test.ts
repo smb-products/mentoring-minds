@@ -26,7 +26,7 @@ freshDemo();
 
 const VIENNE = 'https://fcm.googleapis.com/fcm/send/s30-vienne';
 /** Types the tests below make with parentId and no studentId. A new family-only type must be added here and exercised. */
-const COVERED = ['INVITE_REDEEMED', 'MESSAGE_RECEIVED', 'FAMILY_JOINED'];
+const COVERED = ['INVITE_REDEEMED', 'MESSAGE_RECEIVED', 'FAMILY_JOINED', 'ACCOUNT_APPROVED'];
 /** Family-only types whose body is the family's own words (accepted in CHANGES, 2026-11-26). */
 const OWN_WORDS = ['MESSAGE_RECEIVED'];
 
@@ -170,6 +170,20 @@ describe('S30: the open sign-up alert (S36) names no child', () => {
     ok(await families.addMyChildren({ children: [{ firstName: 'Pim', grade: 2 }] }));
     const alert = await db.notification.findFirstOrThrow({ where: { userId: 'u_admin', type: 'FAMILY_JOINED', parentId: parent.id } });
     expect(`${alert.title} ${alert.body}`).not.toMatch(/\bPim\b/);
+  });
+});
+
+describe('S30: the approval notice (2026-12-01) names no child', () => {
+  it('ACCOUNT_APPROVED tells the parent they’re in, and names none of their children', async () => {
+    const parent = await db.user.create({ data: { email: 's30.approve@example.com', name: 'Wren Okafor', role: 'PARENT', status: 'PREVIEW' } });
+    remember(parent.id, ['Juniper']);
+    as(parent.id);
+    ok(await families.addMyChildren({ children: [{ firstName: 'Juniper', grade: 4 }] }));
+    as('u_admin');
+    ok(await families.setParentStatus({ parentId: parent.id, status: 'ACTIVE' }));
+    const notice = await db.notification.findFirstOrThrow({ where: { userId: parent.id, type: 'ACCOUNT_APPROVED' } });
+    expect(notice).toMatchObject({ audience: 'PARENT', parentId: parent.id, studentId: null, title: 'You’re all set', body: 'Mrs. Elliott approved your account. Welcome to Mentoring Minds!' });
+    expect(`${notice.title} ${notice.body}`).not.toMatch(/\bJuniper\b/);
   });
 });
 

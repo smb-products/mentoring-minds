@@ -70,8 +70,8 @@ test('Jordan, an only child, is deleted, then the family: an empty state, and Ke
   await page.waitForURL('**/admin/families');
   await expect(main(page).getByText('Ana Mendoza').first()).toBeVisible();
   await expect(main(page)).not.toContainText('Keisha');
-  await page.getByRole('tab', { name: /Invite codes/ }).click();
-  await expect(main(page)).toContainText('Codes are single-use');
+  await page.getByRole('tab', { name: /^Invites/ }).click(); // renamed with invite links (2026-12-01)
+  await expect(main(page)).toContainText('Invite links work once');
   await expect(main(page)).not.toContainText('Keisha');
   await expect(main(page)).not.toContainText('Jordan');
 

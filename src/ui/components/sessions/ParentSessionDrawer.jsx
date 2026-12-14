@@ -8,7 +8,7 @@ import { Detail, StatusBadge } from '../ui/Display';
 import { Field, Textarea } from '../ui/Form';
 import { Drawer } from '../ui/Overlay';
 import { useResultToast } from '../ui/Toast';
-import { joinOpen, placeLabel } from './SessionParts';
+import { joinOpen, openCall, placeLabel } from './SessionParts';
 
 /** Parent: one session. Cancel is allowed until the cutoff; after that, message Mrs. Elliott. */
 export function ParentSessionDrawer({ session, onClose }) {
@@ -62,7 +62,7 @@ export function ParentSessionDrawer({ session, onClose }) {
                 disabled={!joinOpen(s, settings.joinOpensMin) || !s.meetingUrl}
                 onClick={async () => {
                   const d = show(await join({ sessionId: s.id }));
-                  if (d) window.open(d.meetingUrl, '_blank', 'noopener');
+                  if (d) openCall(d.meetingUrl);
                 }}
               >
                 {joinOpen(s, settings.joinOpensMin) && s.meetingUrl ? 'Join call' : `Join opens at ${fmtTime(s.joinOpensAt)}`}

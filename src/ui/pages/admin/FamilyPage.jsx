@@ -1,15 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { BookCheck, BookX, CalendarCheck, CalendarRange, CalendarX, ClipboardCheck, FileBarChart, KeyRound, Mail, MessageSquare, NotebookText, Pause, Phone, Play, Plus, Trash2 } from 'lucide-react';
+import { BookCheck, BookX, Check, CalendarCheck, CalendarRange, CalendarX, ClipboardCheck, FileBarChart, KeyRound, Mail, MessageSquare, NotebookText, Pause, Pencil, Phone, Play, Plus, Trash2 } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
 import { AdminSessionDrawer } from '../../components/sessions/AdminSessionDrawer';
+import { SignIns } from '../../components/families/SignIns';
 import { Button } from '../../components/ui/Button';
 import { FastResults } from '../../components/fast/FastResults';
 import { Place, sessionBg } from '../../components/sessions/SessionParts';
 import { AreaBars, Avatar, Empty, PageHeader, Row, Section, StatusBadge } from '../../components/ui/Display';
 import { PageLoading } from '../../components/ui/Display';
-import { Field, Input, Textarea } from '../../components/ui/Form';
+import { Field, GRADE_OPTIONS, Input, Select, Textarea } from '../../components/ui/Form';
 import { Drawer } from '../../components/ui/Overlay';
 import { useResultToast, useUndoToast } from '../../components/ui/Toast';
 import { cn } from '../../lib/cn';
@@ -28,6 +29,7 @@ export default function FamilyPage({ params }) {
   const [tempPw, setTempPw] = useState(null);
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(null); // { kind: 'family' } | { kind: 'child', student }
+  const [editing, setEditing] = useState(null); // { kind: 'parent' } | { kind: 'child', student }
   if (data === null) return <Section><Empty title="We couldn’t find that family. It may have been removed." action={<Link href="/admin/families" className="text-small hit-area font-medium text-brand hover:underline">Back to Families</Link>} /></Section>;
   if (!data) return <PageLoading />;
 
@@ -46,9 +48,13 @@ export default function FamilyPage({ params }) {
         actions={
           <>
             {data.conversationId && <Button variant="primary" icon={MessageSquare} onClick={() => navigate(`/admin/messages/${data.conversationId}`)}>Message</Button>}
+            <Button variant="glass" icon={Pencil} onClick={() => setEditing({ kind: 'parent' })}>Edit details</Button>
             <Button variant="glass" icon={KeyRound} onClick={async () => { const d = show(await resetPw({ parentId: p.id })); if (d) setTempPw(d.temporaryPassword); }}>Reset password</Button>
             {p.status === 'ACTIVE' ? (
               <Button variant="glass" icon={Pause} onClick={async () => undoable(await setStatus({ parentId: p.id, status: 'PAUSED' }), 'Account paused', () => setStatus({ parentId: p.id, status: 'ACTIVE' }), 'They can sign in but can’t book or open content.')}>Pause</Button>
+            ) : p.status === 'PREVIEW' ? (
+              // Signed up without an invite link (2026-12-01): approving opens the app to them and tells them.
+              <Button variant="primary" icon={Check} onClick={async () => show(await setStatus({ parentId: p.id, status: 'ACTIVE' }), 'Approved. They’re in.')}>Approve</Button>
             ) : (
               <Button variant="glass" icon={Play} onClick={async () => show(await setStatus({ parentId: p.id, status: 'ACTIVE' }), 'Account is active')}>Make active</Button>
             )}
@@ -59,9 +65,9 @@ export default function FamilyPage({ params }) {
 
       <div className="mb-5">
         <div className="flex flex-wrap gap-2">
-          <a href={`mailto:${p.email}`} className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground transition-colors hover:bg-accent"><Mail size={15} strokeWidth={1.75} aria-hidden />{p.email}</a>
+          <a href={`mailto:${p.email ?? ''}`} hidden={!p.email} className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground transition-colors hover:bg-accent"><Mail size={15} strokeWidth={1.75} aria-hidden />{p.email}</a>
           {p.phone && <span className="inline-flex h-9 @max-3xl/app:h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-small font-medium text-foreground"><Phone size={15} strokeWidth={1.75} aria-hidden />{p.phone}</span>}
-          <StatusBadge status={p.status} className="h-9 px-3" />
+          <StatusBadge status={p.status} className="h-9 px-3 @max-3xl/app:h-10" />
         </div>
         {tempPw && (
           <p className="mt-3 text-body text-muted-foreground">
@@ -69,6 +75,8 @@ export default function FamilyPage({ params }) {
           </p>
         )}
       </div>
+
+      <SignIns parentId={p.id} />
 
       {data.students.length === 0 ? (
         <Section className="mb-5"><Empty title="No children on this account yet">They’re added when the parent enters their invite code.</Empty></Section>
@@ -80,6 +88,7 @@ export default function FamilyPage({ params }) {
               s={s}
               reports={data.reports.filter((r) => r.studentId === s.id)}
               onDelete={() => setDeleting({ kind: 'child', student: s })}
+              onEdit={() => setEditing({ kind: 'child', student: s })}
               onNewReport={async () => {
                 const r = show(await createDraft({ studentId: s.id }));
                 if (r) navigate(`/admin/reports/${r.id}`);
@@ -134,6 +143,8 @@ export default function FamilyPage({ params }) {
         </div>
       </div>
       <AdminSessionDrawer session={selected} onClose={() => setSelected(null)} />
+      {editing?.kind === 'parent' && <ParentDrawer parent={p} onClose={() => setEditing(null)} />}
+      {editing?.kind === 'child' && <StudentDrawer key={editing.student.id} student={editing.student} onClose={() => setEditing(null)} />}
       {deleting && (
         <DeleteDrawer
           key={deleting.kind === 'child' ? deleting.student.id : 'family'}
@@ -148,6 +159,103 @@ export default function FamilyPage({ params }) {
         />
       )}
     </>
+  );
+}
+
+/** The fields of a form that differ from where it started. */
+function changed(form, from) {
+  return Object.fromEntries(Object.entries(form).filter(([k, v]) => v !== from[k]));
+}
+
+/** The drawers' foot: what the server refused (her typing stays), Cancel and Save. */
+function EditFoot({ error, saving, onClose }) {
+  return (
+    <>
+      {error && <p role="alert" className="text-small font-medium text-critical">{error}</p>}
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <Button variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button variant="primary" type="submit" disabled={saving}>Save</Button>
+      </div>
+    </>
+  );
+}
+
+/** S42: Vienne edits the parent's name, email and phone. Only what she changed is sent; an emptied phone clears it. */
+function ParentDrawer({ parent, onClose }) {
+  const show = useResultToast();
+  const [updateParent, saving] = useAction(api.families.updateParent);
+  const [from] = useState(() => ({ name: parent.name, email: parent.email ?? '', phone: parent.phone ?? '' }));
+  const [form, setForm] = useState(from);
+  const [error, setError] = useState(null);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  return (
+    <Drawer open onClose={onClose} title="Edit family details">
+      <form
+        className="space-y-5"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const diff = changed(form, from);
+          if (!Object.keys(diff).length) return onClose();
+          if ('phone' in diff && !diff.phone.trim()) diff.phone = null;
+          const r = await updateParent({ parentId: parent.id, ...diff });
+          if (!r.ok) return setError(r.error);
+          setError(null);
+          show(r, 'Details saved');
+          onClose();
+        }}
+      >
+        <Field label="Name">{(id) => <Input id={id} value={form.name} onChange={set('name')} autoComplete="off" />}</Field>
+        <Field label="Email">{(id) => <Input id={id} inputMode="email" value={form.email} onChange={set('email')} autoComplete="off" />}</Field>
+        <Field label="Phone">{(id) => <Input id={id} type="tel" value={form.phone} onChange={set('phone')} autoComplete="off" />}</Field>
+        <EditFoot error={error} saving={saving} onClose={onClose} />
+      </form>
+    </Drawer>
+  );
+}
+
+/** S42: Vienne edits a child's name, grade, school and the family's goals. Only what she changed is sent. */
+function StudentDrawer({ student, onClose }) {
+  const show = useResultToast();
+  const [updateStudent, saving] = useAction(api.families.updateStudent);
+  const [from] = useState(() => ({ firstName: student.firstName, lastName: student.lastName ?? '', grade: String(student.grade), school: student.school ?? '', goals: student.goals ?? '' }));
+  const [form, setForm] = useState(from);
+  const [error, setError] = useState(null);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  return (
+    <Drawer open onClose={onClose} title={`Edit ${student.firstName}`}>
+      <form
+        className="space-y-5"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const diff = changed(form, from);
+          if (!Object.keys(diff).length) return onClose();
+          if ('grade' in diff) diff.grade = Number(diff.grade);
+          for (const k of ['school', 'goals']) if (k in diff && !diff[k].trim()) diff[k] = null;
+          const r = await updateStudent({ studentId: student.id, ...diff });
+          if (!r.ok) return setError(r.error);
+          setError(null);
+          show(r, 'Saved');
+          onClose();
+        }}
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="First name">{(id) => <Input id={id} value={form.firstName} onChange={set('firstName')} autoComplete="off" />}</Field>
+          <Field label="Last name">{(id) => <Input id={id} value={form.lastName} onChange={set('lastName')} autoComplete="off" />}</Field>
+        </div>
+        <Field label="Grade">
+          {(id) => (
+            <Select id={id} value={form.grade} onChange={set('grade')}>
+              {GRADE_OPTIONS.map((g) => <option key={g.value} value={String(g.value)}>{gradeLabel(g.value)}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field label="School">{(id) => <Input id={id} value={form.school} onChange={set('school')} autoComplete="off" />}</Field>
+        <Field label="Goals from the family">{(id) => <Textarea id={id} value={form.goals} onChange={set('goals')} />}</Field>
+        <EditFoot error={error} saving={saving} onClose={onClose} />
+      </form>
+    </Drawer>
   );
 }
 
@@ -211,7 +319,7 @@ function DeleteDrawer({ parent, kids, student, onClose, onDeleted }) {
 }
 
 /** A child's profile: identity, numbers, goals, private notes, reports. */
-function StudentCard({ s, reports, onNewReport, onDelete }) {
+function StudentCard({ s, reports, onNewReport, onDelete, onEdit }) {
   const show = useResultToast();
   const [updateStudent, saving] = useAction(api.families.updateStudent);
   const [setHasBook] = useAction(api.books.setHasBook);
@@ -228,7 +336,10 @@ function StudentCard({ s, reports, onNewReport, onDelete }) {
             <span className="text-body text-muted-foreground">{gradeLabel(s.grade)}{s.school ? `, ${s.school}` : ''}</span>
           </div>
         </div>
-        <Button size="xs" variant="ghost" icon={Trash2} onClick={onDelete} aria-label={`Delete ${fullName(s)}`} className="self-start">Delete</Button>
+        <div className="flex gap-1 self-start">
+          <Button size="xs" variant="ghost" icon={Pencil} onClick={onEdit} aria-label={`Edit ${fullName(s)}`}>Edit</Button>
+          <Button size="xs" variant="ghost" icon={Trash2} onClick={onDelete} aria-label={`Delete ${fullName(s)}`}>Delete</Button>
+        </div>
       </div>
 
       <dl className="mx-5 grid grid-cols-3 overflow-hidden rounded-md bg-muted/70">
@@ -250,6 +361,7 @@ function StudentCard({ s, reports, onNewReport, onDelete }) {
             {s.hasBook ? <BookCheck size={18} strokeWidth={1.75} className="shrink-0 text-good-soft-foreground" aria-hidden /> : <BookX size={18} strokeWidth={1.75} className="shrink-0 text-warning-soft-foreground" aria-hidden />}
             <p className="min-w-0 flex-1 text-body font-medium">{s.hasBook ? 'Has the grade ' + s.grade + ' book' : 'Hasn’t said they have the book yet'}</p>
             {!s.hasBook && <Button size="xs" onClick={async () => show(await setHasBook({ studentId: s.id }), 'Marked as having the book')}>They have it</Button>}
+            {s.hasBook && <Button size="xs" variant="ghost" onClick={async () => show(await setHasBook({ studentId: s.id, hasBook: false }), 'Marked as not having the book')}>They don’t have it</Button>}
           </div>
         )}
         <FastResults student={s} compact />

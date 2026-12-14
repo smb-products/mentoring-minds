@@ -5,16 +5,18 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from './db';
-import { MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
+import { findLogin, googleMaySignIn, MAX_PASSWORD, refreshToken, secureLinkedAccount } from './auth-rules';
 
 /**
- * One sign-in screen: Google, or email + password. New accounts start as PREVIEW (locked) until
- * they add their children (families.addMyChildren, S36) or enter Vienne's invite code. J2 makes
- * new accounts ACTIVE at sign-up.
- * Kids never have their own login: they use the parent's account.
+ * One sign-in screen: Google, or an email or username + password. Nobody signs up here (Javaris, 2026-12-09): Vienne
+ * makes the accounts (src/server/accounts.ts), or sends an invite link (/join).
+ * A child's own login (role STUDENT) is made by Vienne, with a username (src/server/accounts.ts). It holds an email
+ * only when she adds one for their video-call invites (accounts.setStudentEmail), and Google never signs in to it (S44).
  */
 // Any length is checked (and counted toward the lockout); the 8-character minimum applies when a password is set.
-const credentialsSchema = z.object({ email: z.email(), password: z.string().min(1).max(MAX_PASSWORD) });
+/** What someone types to sign in: an email or a username (findLogin). */
+const loginName = z.string().trim().min(1).max(254).regex(/^\P{Cc}+$/u);
+const credentialsSchema = z.object({ email: loginName, password: z.string().min(1).max(MAX_PASSWORD) });
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
 const DUMMY_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO5O7pZcRcbxTdsHpEJnPdA6O38D4ZGXy';
@@ -27,8 +29,10 @@ export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.A
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: {
     ...adapter,
-    // Google can return no display name; the app needs one.
-    createUser: ({ id: _id, ...data }) => adapter.createUser!({ ...data, id: '', name: data.name?.trim() || data.email.split('@')[0] }),
+    // Google can return no display name; the app needs one. A new Google account comes from an invite link
+    // (lib/google-gate.ts) and starts PREVIEW until the link is claimed, which makes it ACTIVE.
+    createUser: ({ id: _id, ...data }) =>
+      adapter.createUser!({ ...data, id: '', name: data.name?.trim() || data.email.split('@')[0], status: 'PREVIEW' } as Parameters<NonNullable<typeof adapter.createUser>>[0]),
   },
   session: { strategy: 'jwt' }, // required for the Credentials provider
   // Failures (a Google account with an unverified email, a misconfigured provider) come back to
@@ -44,7 +48,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       authorize: async (raw) => {
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
-        const user = await db.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
+        const user = await findLogin(parsed.data.email);
         if (!user?.passwordHash) {
           await bcrypt.compare(parsed.data.password, DUMMY_HASH); // same timing whether or not the email exists
           return null;
@@ -52,7 +56,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (user.lockedUntil && user.lockedUntil > new Date()) return null;
         if (await bcrypt.compare(parsed.data.password, user.passwordHash)) {
           if (user.failedLogins || user.lockedUntil) await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
-          return user;
+          return { id: user.id, name: user.name, email: user.email, image: user.image };
         }
         // 5 wrong passwords in a row lock password sign-in for 15 minutes.
         const failures = user.failedLogins + 1;
@@ -69,15 +73,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async signIn({ account, profile }) {
+      if (account?.provider !== 'google') return true;
       // Only Google addresses Google has verified.
-      if (account?.provider === 'google') return profile?.email_verified === true;
-      return true;
+      if (profile?.email_verified !== true) return false;
+      // Never a child's own sign-in (S44): they use their username and password. Back to sign-in with
+      // OAuthAccountNotLinked, whose message says to use the password instead.
+      if (!(await googleMaySignIn(profile.email, account.providerAccountId))) return '/sign-in?error=OAuthAccountNotLinked';
+      // And only for someone with an account or an invite link (K3).
+      const { mayUseGoogle } = await import('./google-gate');
+      return (await mayUseGoogle(account, profile.email)) || '/sign-in?error=NoAccount';
     },
     // Read fresh on every request: pausing an account or redeeming a code takes effect right away,
     // and a password change or reset signs out every session issued before it (auth-rules.ts).
     jwt: ({ token, user }) => refreshToken(token, user),
     async session({ session, token }) {
-      Object.assign(session.user, { id: token.sub, role: token.role, status: token.status, textSize: token.textSize, mustChangePassword: Boolean(token.mustChangePassword) });
+      Object.assign(session.user, { id: token.sub, role: token.role, status: token.status, email: token.email ?? null, username: token.username ?? null, textSize: token.textSize, mustChangePassword: Boolean(token.mustChangePassword) });
       return session;
     },
   },
@@ -85,7 +95,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
 declare module 'next-auth' {
   interface Session {
-    user: { id: string; name: string; email: string; image?: string | null; role: 'ADMIN' | 'PARENT'; status: 'PREVIEW' | 'ACTIVE' | 'PAUSED'; textSize: 'NORMAL' | 'LARGE' | 'XLARGE'; mustChangePassword: boolean };
+    user: { id: string; name: string; email: string | null; username: string | null; image?: string | null; role: 'ADMIN' | 'PARENT' | 'STUDENT'; status: 'PREVIEW' | 'ACTIVE' | 'PAUSED'; textSize: 'NORMAL' | 'LARGE' | 'XLARGE'; mustChangePassword: boolean };
   }
 }
 

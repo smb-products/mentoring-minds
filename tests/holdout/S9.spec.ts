@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, freshData, openAs, test } from '../e2e/support/fixtures';
-import { main, openAlerts } from '../e2e/support/ui';
+import { main, openAlerts, waitingForApproval } from '../e2e/support/ui';
 
 freshData();
 test.describe.configure({ timeout: 90_000 });
@@ -119,11 +119,12 @@ test('signed out and a preview parent get no thread: nothing of it reaches the b
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(box(page)).toHaveCount(0);
 
+  await waitingForApproval(db); // a preview parent with a child (2026-12-01)
   await as('tom');
   await page.goto('/parent/home');
-  await expect(page.getByText('Enter your invite code').first()).toBeVisible();
+  await expect(page.getByText('You’re almost in.').first()).toBeVisible();
   await nav(page, 'Messages').click();
-  await expect(main(page).getByText('This opens once you enter the invite code from Mrs. Elliott.')).toBeVisible();
+  await expect(main(page).getByText('This opens once Mrs. Elliott approves your account.')).toBeVisible();
   await expect(box(page)).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   const text = await received();

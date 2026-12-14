@@ -26,6 +26,17 @@ export async function chooseChild(page: Page, firstName: string) {
   await expect(tab).toHaveAttribute('aria-selected', 'true');
 }
 
+/**
+ * A PREVIEW parent who has added a child and waits for Vienne's approval (2026-12-01): the locked app with the
+ * waiting card. A PREVIEW parent with no children gets the full-screen Add your child step instead.
+ */
+export async function waitingForApproval(db: { student: { count: (a: { where: { parentId: string } }) => Promise<number>; create: (a: never) => Promise<unknown> } }, parentId = 'u_tom') {
+  if ((await db.student.count({ where: { parentId } })) > 0) return;
+  await db.student.create({
+    data: { parentId, firstName: 'Robin', lastName: '', grade: 2, schoolYear: '2026–27', subjects: { create: [{ subjectId: 'sub_math' }] } },
+  } as never);
+}
+
 /** The toast area. Success and error toasts both appear here. */
 export const toasts = (page: Page) => page.locator('[aria-live=polite]');
 

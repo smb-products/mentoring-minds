@@ -17,7 +17,8 @@ export function visibleTo(
 
 /**
  * Who may open a file: Vienne, anyone; an active parent, a published resource
- * visible to one of their children, or their own children's work.
+ * visible to one of their children, their own children's work, or the photographed pages of an assignment
+ * one of their children has; a child with their own sign-in, the same for themself.
  * Files that haven't finished uploading are never served.
  */
 export async function canReadFile(user: Viewer, fileId: string) {
@@ -26,12 +27,15 @@ export async function canReadFile(user: Viewer, fileId: string) {
   if (user.role === 'ADMIN') return { file, allowed: true } as const;
   if (user.status !== 'ACTIVE') return { file, allowed: false } as const;
 
-  const kids = await db.student.findMany({ where: { parentId: user.id, status: { not: 'ARCHIVED' } }, select: { id: true, grade: true } });
+  const own = user.role === 'STUDENT' ? { loginId: user.id, parent: { status: 'ACTIVE' as const } } : { parentId: user.id };
+  const kids = await db.student.findMany({ where: { ...own, status: { not: 'ARCHIVED' } }, select: { id: true, grade: true } });
   if (!kids.length) return { file, allowed: false } as const;
   const kidIds = kids.map((k) => k.id);
 
-  const subs = await db.submission.findMany({ where: { studentId: { in: kidIds } }, select: { fileId: true, photos: true } });
+  const subs = await db.submission.findMany({ where: { studentId: { in: kidIds } }, select: { fileId: true, photos: true, assignment: { select: { pages: true } } } });
   if (subs.some((s) => s.fileId === fileId || ((s.photos as Photo[]) ?? []).some((p) => p.fileId === fileId))) return { file, allowed: true } as const;
+  // A page Vienne photographed (S45), only while one of their children has that assignment.
+  if (subs.some((s) => pagesHold(s.assignment.pages, fileId))) return { file, allowed: true } as const;
 
   // Their own upload that hasn't been handed in yet (the answer sheet shows it back).
   if (file.uploadedById === user.id) return { file, allowed: true } as const;
@@ -40,7 +44,9 @@ export async function canReadFile(user: Viewer, fileId: string) {
   return { file, allowed: resources.some((r) => kids.some((k) => visibleTo(r, k))) } as const;
 }
 
-/** Every `fileId` value anywhere inside a Json column (photos, drafts, answers, resource bodies). */
+const pagesHold = (pages: unknown, fileId: string) => Array.isArray(pages) && pages.some((p) => (p as { fileId?: unknown })?.fileId === fileId);
+
+/** Every `fileId` value anywhere inside a Json column (photos, drafts, answers, resource bodies, pages). */
 function collectFileIds(value: unknown, out: Set<string>) {
   if (Array.isArray(value)) for (const v of value) collectFileIds(v, out);
   else if (value && typeof value === 'object') {
@@ -54,7 +60,7 @@ function collectFileIds(value: unknown, out: Set<string>) {
 /**
  * The ids of every file something still points at: resources (in the bin too) and their
  * thumbnails, a submission's uploaded work, and any file id kept in a Json column
- * (a submission's photos, draft or answers, a resource's body).
+ * (a submission's photos, draft or answers, a resource's body, an assignment's pages).
  * The daily clean-up never removes a file in this set.
  */
 export async function fileIdsInUse(client: Tx = db) {
@@ -67,6 +73,9 @@ export async function fileIdsInUse(client: Tx = db) {
   }
   const subs = await client.submission.findMany({ select: { fileId: true, photos: true, draft: true, answers: true } });
   for (const id of fileIdsOf(subs)) used.add(id);
+  // The pages Vienne photographed (S45), while their assignment exists.
+  const assignments = await client.assignment.findMany({ select: { pages: true } });
+  for (const a of assignments) collectFileIds(a.pages, used);
   return used;
 }
 

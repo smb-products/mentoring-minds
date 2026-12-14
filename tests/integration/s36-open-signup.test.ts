@@ -12,7 +12,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { as, db, fails, freshDemo, ok } from './helpers';
 import { MAX_UPLOADS_PER_DAY } from '@/lib/storage';
 import { cleanUp } from '@/lib/jobs';
-import { createAccount } from '@/app/(auth)/sign-in/actions';
 import * as content from '@/server/content';
 import * as families from '@/server/families';
 import * as invites from '@/server/invites';
@@ -51,25 +50,15 @@ const constant = (file: string, name: string) => {
   if (!m) throw new Error(`${name} moved or changed shape in ${file}`);
   return Number(m[1]);
 };
-const ACTIONS = 'src/app/(auth)/sign-in/actions.ts';
-const SIGNUPS_PER_IP_PER_HOUR = constant(ACTIONS, 'SIGNUPS_PER_IP_PER_HOUR');
-const SIGNUPS_PER_HOUR = constant(ACTIONS, 'SIGNUPS_PER_HOUR');
 const MAX_CHILDREN_AT_SIGNUP = constant('src/server/families.ts', 'MAX_CHILDREN_AT_SIGNUP');
 const OPEN_REQUESTS_PER_FAMILY = constant('src/server/scheduling.ts', 'OPEN_REQUESTS_PER_FAMILY');
 const MESSAGES_PER_DAY = constant('src/server/messages.ts', 'MESSAGES_PER_DAY');
 
 const DAY = 86400000;
 const VIENNE = 'https://fcm.googleapis.com/fcm/send/s36-vienne';
-const TOO_MANY = 'Too many new accounts from here. Try again in an hour, or sign in if you already have one.';
 const ALREADY = /^Your children are already on your account\. Message Mrs\. Elliott to add another\.$/;
 
-const form = (fields: Record<string, string>) => {
-  const f = new FormData();
-  for (const [k, v] of Object.entries(fields)) f.set(k, v);
-  return f;
-};
 let n = 0;
-const signUp = (email = `s36.signup.${(n += 1)}@example.com`) => createAccount(undefined, form({ name: 'New Parent', email, password: 'a-good-password' }));
 
 /** A parent who signed up without a code, as J2 will make them: ACTIVE, no children. */
 const newParent = (name = `S36 Parent ${(n += 1)}`) => db.user.create({ data: { email: `s36.parent.${(n += 1)}@example.com`, name, role: 'PARENT', status: 'ACTIVE' } });
@@ -96,21 +85,21 @@ beforeEach(async () => {
   ip.current = null;
 });
 
-/* ── §1. Sign-up status: ACTIVE since J2 (the switch moved to J2, CHANGES 2026-11-27) ── */
+/* ── §1. Sign-up status: PREVIEW until Vienne approves, or an invite link (CHANGES 2026-12-01; was ACTIVE since J2) ── */
 
-describe('S36 §1: sign-up makes an ACTIVE parent (J2’s switch)', () => {
-  it('email sign-up (createAccount) makes an ACTIVE parent', async () => {
-    const email = 's36.email@example.com';
-    expect(await signUp(email)).toBeUndefined();
-    expect(await db.user.findUniqueOrThrow({ where: { email } })).toMatchObject({ role: 'PARENT', status: 'ACTIVE', name: 'New Parent' });
+describe('S36 §1: sign-up makes a PREVIEW parent, waiting for approval (2026-12-01)', () => {
+  it('nobody can sign up: the sign-in page’s actions make no account (2026-12-09)', () => {
+    const src = read('src/app/(auth)/sign-in/actions.ts');
+    expect([...src.matchAll(/^export async function (\w+)/gm)].map((m) => m[1])).toEqual(['signInWithGoogle', 'signInWithPassword', 'signOutNow']);
+    expect(src).not.toMatch(/db\.user|user\.create/);
   });
 
-  it('Google sign-up (the adapter, the column default) makes an ACTIVE parent, and isn’t counted', async () => {
+  it('Google from an invite link (the adapter) makes a PREVIEW parent, and isn’t counted', async () => {
     await vi.importActual<typeof import('@/lib/auth')>('@/lib/auth');
     const createUser = authConfig.current?.adapter.createUser;
     expect(createUser, 'the adapter in lib/auth.ts').toBeTypeOf('function');
     const made = await createUser!({ id: 'ignored', email: 's36.google@example.com', name: 'Google Parent', emailVerified: new Date(), image: null });
-    expect(await db.user.findUniqueOrThrow({ where: { id: made.id } })).toMatchObject({ role: 'PARENT', status: 'ACTIVE' });
+    expect(await db.user.findUniqueOrThrow({ where: { id: made.id } })).toMatchObject({ role: 'PARENT', status: 'PREVIEW' });
     expect(await db.signupAttempt.count()).toBe(0);
   });
 
@@ -137,11 +126,11 @@ describe('S36 §1: sign-up makes an ACTIVE parent (J2’s switch)', () => {
     ]);
   });
 
-  it('guards don’t change: a PREVIEW parent (an old row) is still refused with the same message', async () => {
+  it('a PREVIEW parent is refused, with the waiting-for-approval message (2026-12-01)', async () => {
     const old = await db.user.create({ data: { email: 's36.old@example.com', name: 'Old Preview', role: 'PARENT', status: 'PREVIEW' } });
     as(old.id);
-    fails(await scheduling.cancelSession({ sessionId: 'sess_none' }), 'NOT_ACTIVE', /^Enter your invite code to unlock this\.$/);
-    fails(await messages.getThread({}), 'NOT_ACTIVE', /^Enter your invite code to unlock this\.$/);
+    fails(await scheduling.cancelSession({ sessionId: 'sess_none' }), 'NOT_ACTIVE', /^Mrs\. Elliott approves new families first\. You can do this once she does\.$/);
+    fails(await messages.getThread({}), 'NOT_ACTIVE', /^Mrs\. Elliott approves new families first\. You can do this once she does\.$/);
     expect(await db.conversation.count({ where: { parentId: old.id } })).toBe(0);
   });
 });
@@ -171,21 +160,21 @@ describe('S36 §2: addMyChildren', () => {
     const alerts = await db.notification.findMany({ where: { type: 'FAMILY_JOINED', parentId: parent.id } });
     expect(alerts.map((a) => a.userId).sort()).toEqual([...admins].sort());
     for (const a of alerts) {
-      expect(a).toMatchObject({ audience: 'ADMIN', title: 'New family joined: Marisol Quintero', body: '2 children added. They signed up without an invite code.', href: '/admin/families', studentId: null });
+      expect(a).toMatchObject({ audience: 'ADMIN', title: 'Marisol Quintero is waiting for your approval', body: '2 children added. They signed up without an invite link. Approve them on their family page.', href: `/admin/families/${parent.id}`, studentId: null });
       expect(`${a.title} ${a.body}`).not.toMatch(/Tomasz|Elowen/);
     }
     const [push] = await pushes(1);
-    expect(push).toMatchObject({ title: 'New family joined: Marisol Quintero', body: '2 children added. They signed up without an invite code.' });
+    expect(push).toMatchObject({ title: 'Marisol Quintero is waiting for your approval', body: '2 children added. They signed up without an invite link. Approve them on their family page.' });
     expect(JSON.stringify(push)).not.toMatch(/Tomasz|Elowen/);
   });
 
-  it('one child: "1 child added."; a PREVIEW parent becomes ACTIVE', async () => {
+  it('one child: "1 child added."; a PREVIEW parent stays PREVIEW until Vienne approves (2026-12-01)', async () => {
     const old = await db.user.create({ data: { email: 's36.preview@example.com', name: 'Ruth Preview', role: 'PARENT', status: 'PREVIEW' } });
     as(old.id);
     ok(await families.addMyChildren({ children: [{ firstName: 'Adaeze', grade: 3 }] }));
-    expect((await db.user.findUniqueOrThrow({ where: { id: old.id } })).status).toBe('ACTIVE');
+    expect((await db.user.findUniqueOrThrow({ where: { id: old.id } })).status).toBe('PREVIEW');
     const alert = await db.notification.findFirstOrThrow({ where: { type: 'FAMILY_JOINED', parentId: old.id } });
-    expect(alert.body).toBe('1 child added. They signed up without an invite code.');
+    expect(alert.body).toBe('1 child added. They signed up without an invite link. Approve them on their family page.');
   });
 
   it('a second call, or a parent who already has children (by code), is CONFLICT and adds nothing', async () => {
@@ -229,7 +218,7 @@ describe('S36 §2: wrong input and refusals store nothing', () => {
     ['a control character', { children: [kid({ firstName: 'Zebulonx\u0007' })] }],
     ['a line break', { children: [kid({ firstName: 'Zebulonx\nQuill' })] }],
     ['grade −1', { children: [kid({ grade: -1 })] }],
-    ['grade 7', { children: [kid({ grade: 7 })] }],
+    ['grade 8', { children: [kid({ grade: 8 })] }],
     ['grade 2.5', { children: [kid({ grade: 2.5 })] }],
     ['a grade as text', { children: [kid({ grade: '3' })] }],
   ];
@@ -304,58 +293,7 @@ describe('S36 §4: the code path and booking don’t change', () => {
 
 /* ── §3. Limits ──────────────────────────────────────────── */
 
-describe('S36 §3: sign-up limits', () => {
-  it(`SIGNUPS_PER_IP_PER_HOUR (${SIGNUPS_PER_IP_PER_HOUR}): the next from that IP is refused, another IP still gets through`, async () => {
-    expect(SIGNUPS_PER_IP_PER_HOUR).toBe(5);
-    ip.current = '203.0.113.7';
-    for (let i = 1; i < SIGNUPS_PER_IP_PER_HOUR; i++) expect(await signUp()).toBeUndefined();
-    // A taken email counts too.
-    expect(await signUp((await db.user.findUniqueOrThrow({ where: { id: 'u_ana' } })).email)).toEqual({
-      error: 'There’s already an account with that email. Sign in instead.',
-    });
-    const email = 's36.over.ip@example.com';
-    expect(await signUp(email)).toEqual({ error: TOO_MANY });
-    expect(await db.user.findUnique({ where: { email } })).toBeNull();
-    expect(await db.signupAttempt.count()).toBe(SIGNUPS_PER_IP_PER_HOUR);
-
-    ip.current = '203.0.113.8';
-    expect(await signUp('s36.other.ip@example.com')).toBeUndefined();
-    // An attempt over an hour old doesn't count.
-    await db.signupAttempt.updateMany({ data: { createdAt: new Date(Date.now() - 61 * 60000) } });
-    ip.current = '203.0.113.7';
-    expect(await signUp()).toBeUndefined();
-  });
-
-  it('stores only the hashed IP, under pg_advisory_xact_lock(7_300_530_003)', async () => {
-    ip.current = '192.0.2.44';
-    expect(await signUp()).toBeUndefined();
-    const [row] = await db.signupAttempt.findMany();
-    expect(Object.keys(row).sort()).toEqual(['createdAt', 'id', 'ipHash']);
-    expect(row.ipHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(row.ipHash).not.toContain('192.0.2.44');
-    const src = read(ACTIONS);
-    expect(src).toMatch(/const SIGNUPS_LOCK = 7_300_530_003;/);
-    expect(src).toMatch(/pg_advisory_xact_lock\(\$\{SIGNUPS_LOCK\}\)/);
-  });
-
-  it(`past SIGNUPS_PER_HOUR (${SIGNUPS_PER_HOUR}) everyone is refused, and Vienne gets one alert an hour`, async () => {
-    expect(SIGNUPS_PER_HOUR).toBe(30);
-    await db.notification.deleteMany({ where: { type: 'SIGNUPS_PAUSED' } });
-    await db.signupAttempt.createMany({ data: Array.from({ length: SIGNUPS_PER_HOUR - 1 }, (_, i) => ({ ipHash: `s36-${i}`, createdAt: new Date(Date.now() - 60000) })) });
-    ip.current = '198.51.100.1';
-    expect(await signUp()).toBeUndefined();
-    for (const addr of ['198.51.100.2', '198.51.100.3']) {
-      ip.current = addr;
-      const email = `s36.paused.${addr}@example.com`;
-      expect(await signUp(email)).toEqual({ error: TOO_MANY });
-      expect(await db.user.findUnique({ where: { email } })).toBeNull();
-    }
-    const alerts = await db.notification.findMany({ where: { type: 'SIGNUPS_PAUSED' } });
-    expect(alerts.map((a) => a.userId).sort()).toEqual((await adminIds()).sort());
-    expect(alerts[0]).toMatchObject({ title: 'New sign-ups are paused for an hour', audience: 'ADMIN' });
-    await pushes(alerts.length);
-  });
-
+describe('S36 §3: the old sign-up attempts (sign-up closed on 2026-12-09)', () => {
   it('the daily job deletes attempts older than a day, and nothing else', async () => {
     await db.signupAttempt.createMany({ data: [{ ipHash: 'old', createdAt: new Date(Date.now() - DAY - 60000) }, { ipHash: 'new', createdAt: new Date(Date.now() - DAY + 60000) }] });
     const users = await db.user.count();
