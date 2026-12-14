@@ -3,16 +3,23 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
-## 2026-12-12: Homework from a photo (S45–S48, new feature)
+## 2026-12-12: Homework from a photo, and worksheet hand-in (S45–S49, new feature)
 - **What changes:** a third kind of assignment, PHOTO. On New assignment, "From a photo": Vienne takes or chooses
   photos of the pages, adds a title, a note, a due date and the students, and assigns it from one screen. The pages
   are private to the assigned families. The child works on paper, and the parent (or the child's own sign-in) hands
   in photos of the finished work. The hand-in lands in her "To grade" list, and she gives 1–3 stars, an optional
   score and a note, or sends it back. New server functions: `assignments.createPhotoAssignment`, `submitPhotoWork`,
   `gradePhotoWork`; `Assignment.pages` and `AssignmentKind.PHOTO` (one additive migration, Zero's to shape).
+- **Worksheet hand-in (2026-12-13):** a library worksheet assigned as Practice can be marked "Needs hand-in"
+  (`Assignment.needsHandIn`, in the same migration). The family opens and prints it, then hands in photos or a PDF
+  of the finished pages through the same `submitPhotoWork`, and Vienne checks it in the same drawer. Off by default:
+  a plain practice keeps its Done button. Hand-ins take PDFs as well as photos. S49 (phase 2) adds "Write on it":
+  the worksheet opens in the app (pdf.js, a new dependency) with pen, eraser, 3 colours and text, a draft kept on
+  the device, and each page handed in as a photo.
 - **Tests edited:** none. Book and practice assignments behave as before.
 - **Why, and who approved:** Javaris, 2026-12-12 (via OSA): "an upload feature where she can take a picture of a
-  paper with assignments or content and have students assigned to do the work."
+  paper with assignments or content and have students assigned to do the work." The worksheet hand-in and
+  "Write on it": Javaris, 2026-12-13 (via OSA).
 ## 2026-12-12: Paste a link on a new practice assignment
 - **What changes:** New assignment → "A link or resource" has a **Link (optional)** box. A pasted https link is saved
   as a published link in her library, shared with exactly the chosen students, and opens from their homework. The
