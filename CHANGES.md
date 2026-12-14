@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-13: A Zoom Start link is saved and sent as its Join link (S50)
+- **What changes:** a Zoom Start link (…/s/<id>, or the web client's …/wc/<id>/start) pasted into Settings or a
+  session's own link is saved as its Join link (…/j/<id>), and Zoom's zak parameter is dropped. Links saved before this
+  reach families, /call/<id> and the session email only as their Join link (lib/validate.ts, joinLink and meetingFor).
+  Every other link is still saved as she pastes it (#238).
+- **Why, and who approved:** Javaris, 2026-12-13 (via OSA), from Zero's review of #239: a Start link carries her own
+  Zoom sign-in, so a family who opened it would start the meeting as her.
+
 ## 2026-12-09: K3, sign-up is closed
 - **What changes:** Mrs. Elliott makes every account (K2), so /sign-in only signs in. This replaces J2's open sign-up. Google
   signs in someone who has an account, and makes one only from her invite link (src/lib/google-gate.ts). Invite links and
