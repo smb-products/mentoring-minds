@@ -4,7 +4,7 @@ import { api, useAction, useQuery } from '../../api';
 import { cn } from '../../lib/cn';
 import { fromDateTimeInput, fullName, gradeLabel, toDateInput } from '../../lib/format';
 import { Button } from '../ui/Button';
-import { Field, Input, Segmented, Select } from '../ui/Form';
+import { CheckBox, Field, Input, Segmented, Select } from '../ui/Form';
 import { Drawer } from '../ui/Overlay';
 import { useResultToast } from '../ui/Toast';
 import { LOCATION_ICON, firstPlace } from './SessionParts';
@@ -104,8 +104,13 @@ export function AddSessionDrawer({ open, onClose, defaultDate }) {
             {other && (
               <div>
                 <Field label="Where">{(id) => <Input id={id} autoFocus value={form.address} maxLength={80} onChange={(e) => set({ address: e.target.value })} placeholder="Name of the place" />}</Field>
-                <label className="mt-2 flex min-h-10 items-center gap-2.5 text-body">
-                  <input type="checkbox" checked={form.keep} onChange={(e) => set({ keep: e.target.checked })} className="size-4 accent-primary" />
+                {/* CheckRow's 18px box (R6, P-ui D7): the native box is invisible, laid over the drawn one so a click
+                    or a tap lands on it, and its focus ring shows on the box. */}
+                <label className="mt-2 flex min-h-10 cursor-pointer items-center gap-2.5 text-body">
+                  <span className="relative grid shrink-0">
+                    <input type="checkbox" checked={form.keep} onChange={(e) => set({ keep: e.target.checked })} className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0" />
+                    <CheckBox checked={form.keep} />
+                  </span>
                   Keep it on my list of locations
                 </label>
               </div>

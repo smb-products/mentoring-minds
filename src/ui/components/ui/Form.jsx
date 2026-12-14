@@ -2,9 +2,11 @@ import { forwardRef, useId } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
-// Inputs, selects and textareas: 6px corners, text-field (16px on phones, so iOS doesn't zoom on focus).
+// Inputs, selects and textareas: 10px corners, text-field (16px on phones, so iOS doesn't zoom on focus).
+// R6 (P-ui D1–D4): a lighter placeholder, a 3:1 border at rest, one focus ring (the border plus a soft 3px ring,
+// no outline), and a disabled field that looks disabled.
 const control =
-  'w-full rounded-md border border-input/70 bg-card px-3 text-field text-foreground placeholder:text-subtle-foreground transition-colors hover:border-input focus-visible:border-ring';
+  'w-full rounded-md border border-input/80 bg-card px-3 text-field text-foreground placeholder:text-placeholder transition-[color,background-color,border-color,box-shadow] hover:border-input focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:border-input/40 disabled:bg-muted disabled:text-muted-foreground';
 
 export function Field({ label, hint, error, children, className }) {
   const id = useId();
@@ -21,23 +23,33 @@ export function Field({ label, hint, error, children, className }) {
   );
 }
 
-export const Input = forwardRef(function Input({ className, ...props }, ref) {
-  // iPhones draw date and time boxes wider than their column unless told not to.
-  const dateLike = props.type === 'date' || props.type === 'time';
-  return <input ref={ref} className={cn(control, 'h-10', dateLike && 'min-w-0 appearance-none', className)} {...props} />;
+export const Input = forwardRef(function Input({ className, inputMode, ...props }, ref) {
+  // iPhones draw date and time boxes wider than their column unless told not to, and Safari centres their value
+  // and can draw them shorter than the fields beside them (P-ui T10).
+  const dateLike = props.type === 'date' || props.type === 'time' || props.type === 'datetime-local';
+  // A number field opens the number keyboard on a tablet or phone (P-ui T4), unless the caller says otherwise.
+  const mode = inputMode ?? (props.type === 'number' ? (Number(props.step) < 1 ? 'decimal' : 'numeric') : undefined);
+  return (
+    <input
+      ref={ref}
+      inputMode={mode}
+      className={cn(control, 'h-10', dateLike && 'min-h-10 min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left', className)}
+      {...props}
+    />
+  );
 });
 
 export const Textarea = forwardRef(function Textarea({ className, rows = 3, ...props }, ref) {
-  return <textarea ref={ref} rows={rows} className={cn(control, 'resize-y py-2.5 leading-relaxed [field-sizing:content] min-h-[5.5rem] max-h-[18rem]', className)} {...props} />;
+  return <textarea ref={ref} rows={rows} className={cn(control, 'resize-y pointer-coarse:resize-none py-2.5 leading-relaxed [field-sizing:content] min-h-[5.5rem] max-h-[18rem]', className)} {...props} />;
 });
 
 export const Select = forwardRef(function Select({ className, children, ...props }, ref) {
   return (
     <div className={cn('relative', className)}>
-      <select ref={ref} className={cn(control, 'h-10 appearance-none pr-9')} {...props}>
+      <select ref={ref} className={cn(control, 'peer h-10 appearance-none pr-9')} {...props}>
         {children}
       </select>
-      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground peer-disabled:opacity-50" aria-hidden />
     </div>
   );
 });
@@ -57,7 +69,8 @@ export function Segmented({ options, value, onChange, label, className, size = '
             onClick={() => onChange(o.value)}
             className={cn(
               'flex shrink-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm font-medium transition-colors',
-              size === 'sm' ? 'h-7 px-2.5 text-small @max-3xl/app:h-10' : 'h-[34px] px-3 text-body @max-3xl/app:h-10',
+              // 44px by touch (P-ui T3; not h-11, which is 41.25px on the 15px root), today's sizes for a mouse.
+              size === 'sm' ? 'h-7 px-2.5 text-small @max-3xl/app:h-10 pointer-coarse:h-[44px]' : 'h-[34px] px-3 text-body @max-3xl/app:h-10 pointer-coarse:h-[44px]',
               selected ? 'bg-card text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -92,7 +105,7 @@ export function Chip({ selected, onClick, children }) {
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 @max-3xl/app:h-10 @max-3xl/app:px-3 text-small font-medium transition-colors',
+        'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 @max-3xl/app:h-10 @max-3xl/app:px-3 pointer-coarse:h-[44px] text-small font-medium transition-colors',
         selected ? 'border-primary bg-brand-soft text-brand-soft-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground',
       )}
     >
@@ -102,20 +115,33 @@ export function Chip({ selected, onClick, children }) {
   );
 }
 
+/**
+ * The app's checkbox: an 18px box drawn after a `peer` native checkbox that's hidden (sr-only, or transparent over
+ * the box), which takes the clicks, Space and the focus ring (shown on the box). CheckRow uses it, and any lone
+ * checkbox (Add session's "Keep it", R6 D7).
+ */
+export function CheckBox({ checked, className }) {
+  return (
+    <span
+      aria-hidden
+      data-checkbox
+      className={cn(
+        'grid size-[18px] shrink-0 place-items-center rounded-sm border transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
+        checked ? 'border-primary bg-primary text-primary-foreground' : 'border-input/80 bg-card',
+        className,
+      )}
+    >
+      {checked && <Check size={13} strokeWidth={2.5} />}
+    </span>
+  );
+}
+
 /** Checkbox row for lists (question picker, student picker). */
 export function CheckRow({ checked, onChange, children, meta }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 px-4 py-2.5 hover:bg-muted/60">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span
-        aria-hidden
-        className={cn(
-          'mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-sm border transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
-          checked ? 'border-primary bg-primary text-primary-foreground' : 'border-input/70 bg-card',
-        )}
-      >
-        {checked && <Check size={13} strokeWidth={2.5} />}
-      </span>
+      <CheckBox checked={checked} className="mt-0.5" />
       <span className="min-w-0 flex-1 text-body text-foreground">{children}</span>
       {meta && <span className="shrink-0 text-small text-muted-foreground">{meta}</span>}
     </label>

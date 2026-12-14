@@ -94,7 +94,7 @@ export function Thread({ conversationId, className, header }) {
             }
           }}
           placeholder={user.role === 'ADMIN' ? `Message ${firstName(data.parent.name)}` : `Message ${TUTOR}`}
-          className="max-h-40 min-h-10 flex-1 resize-none rounded-md border border-input/70 bg-background px-3 py-2 text-field placeholder:text-subtle-foreground focus-visible:border-ring"
+          className="max-h-40 min-h-10 flex-1 resize-none rounded-md border border-input/80 bg-card px-3 py-2 text-field text-foreground placeholder:text-placeholder transition-[border-color,box-shadow] hover:border-input focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
         />
         <Button type="submit" variant="primary" icon={SendHorizontal} disabled={sending || !body.trim()}>
           Send

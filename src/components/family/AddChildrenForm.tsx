@@ -1,6 +1,8 @@
 'use client';
 
 import { useId, useState, useTransition } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { authField, authSelect, selectChevron } from '@/components/auth/field';
 import { api } from '@/ui/api';
 
 /** S36's limit (families.ts MAX_CHILDREN_AT_SIGNUP): more children later go through Vienne. */
@@ -12,7 +14,7 @@ const GRADES = [
 
 type Row = { key: number; firstName: string; grade: string };
 
-const input = 'h-12 w-full min-w-0 rounded-[12px] border border-input/70 bg-card px-3.5 text-field text-foreground';
+const input = authField;
 const label = 'block text-body font-medium text-foreground';
 
 /**
@@ -59,16 +61,19 @@ export function AddChildrenForm({ onAlreadyAdded }: { onAlreadyAdded?: () => voi
             </div>
             <div className="w-[88px] shrink-0 space-y-1.5">
               <label htmlFor={`${id}-${row.key}-grade`} className={label}>Grade</label>
-              <select id={`${id}-${row.key}-grade`} required value={row.grade} onChange={(e) => set(row.key, { grade: e.target.value })} className={input}>
-                <option value="" disabled>
-                  –
-                </option>
-                {GRADES.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {g.label}
+              <div className="relative">
+                <select id={`${id}-${row.key}-grade`} required value={row.grade} onChange={(e) => set(row.key, { grade: e.target.value })} className={authSelect}>
+                  <option value="" disabled>
+                    –
                   </option>
-                ))}
-              </select>
+                  {GRADES.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={16} className={selectChevron} aria-hidden />
+              </div>
             </div>
           </fieldset>
         ))}
@@ -90,7 +95,7 @@ export function AddChildrenForm({ onAlreadyAdded }: { onAlreadyAdded?: () => voi
       <button
         type="submit"
         disabled={pending || !ready}
-        className="mt-5 flex h-12 w-full items-center justify-center rounded-[12px] bg-primary text-body font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+        className="mt-5 flex h-12 w-full items-center justify-center rounded-md bg-primary text-body font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
       >
         Continue
       </button>
