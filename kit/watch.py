@@ -13,6 +13,8 @@
                       WATCH_STALE_MIN (30) with unread inbox (FYI messages don't count) → OSA (osa's own → ops).
                       A seat idle at its prompt isn't frozen: the wake above handles it, and it's reported only
                       if it's still idle with that inbox WATCH_STALE_MIN after the wake.
+                      Time the host spent asleep doesn't count: a gap over WATCH_SLEPT_MIN (10) between two
+                      passes means it slept, and these timers start again from the wake.
 
 Each alert fires once per episode (state in .git/avel/watch.json). Seat checks need the seats' tmux
 sessions on this machine, so the guard on a MIOSA workspace skips them; on the laptop run
@@ -144,7 +146,23 @@ def wake(memo, seat, all_msgs):
     memo["sent"][key] = int(time.time())
 
 
+def awake_s(memo):
+    """Seconds since the host last woke from sleep (main() notes it), or forever if it hasn't slept. A laptop
+    that slept 21 hours left every transcript 21 hours old: that's sleep, not a frozen seat (2026-12-14)."""
+    since = memo.get("awake_since")
+    return time.time() - since if since else float("inf")
+
+
+def note_pass(memo):
+    """Once per guard pass. Passes are about a minute apart, so a longer gap means the host slept."""
+    now, last = time.time(), memo.get("pass")
+    if last and now - last > minutes("WATCH_SLEPT_MIN", 10):
+        memo["awake_since"] = now
+    memo["pass"] = now
+
+
 def seats(memo):
+    up = awake_s(memo)
     names = words(ENV.get("LEADS", "")) + words(ENV.get("OPS", "")) + ["osa"]
     here = [s for s in names if has_seat(s)]
     if not here:
@@ -156,7 +174,7 @@ def seats(memo):
         text = unsent(seat)
         first = memo["unsent"].get(seat)
         if text and first and first["text"] == text:
-            if time.time() - first["at"] >= minutes("WATCH_UNSENT_MIN", 5):
+            if min(time.time() - first["at"], up) >= minutes("WATCH_UNSENT_MIN", 5):
                 once(memo, f"unsent:{seat}:{first['at']}", to,
                      f"{seat}: a prompt has sat unsent in its seat for {int((time.time() - first['at']) // 60)} min: "
                      f"\"{text[:80]}\". Press Enter there, or clear it.")
@@ -165,6 +183,7 @@ def seats(memo):
         else:
             memo["unsent"].pop(seat, None)
         age, todo = transcript_age(seat), waiting(seat, all_msgs)
+        age = None if age is None else min(age, up)
         stale = minutes("WATCH_STALE_MIN", 30)
         if age is None or age < stale or not todo:
             continue
@@ -174,7 +193,7 @@ def seats(memo):
                  "frozen: restart it and re-brief from its inbox.")
             continue
         woke = memo["sent"].get(f"wake:{seat}:{todo[-1]['id']}")  # idle, not frozen: wake() typed into it
-        if woke and time.time() - woke >= stale:
+        if woke and min(time.time() - woke, up) >= stale:
             once(memo, f"woken:{seat}:{woke}", to,
                  f"{seat}: idle at its prompt with {len(todo)} unread messages, {int((time.time() - woke) // 60)} min "
                  "after the guard woke it. Look at its pane.")
@@ -239,6 +258,7 @@ def main(a):
     memo = read_json(MEMO, {})
     memo.setdefault("sent", {})
     memo.setdefault("unsent", {})
+    note_pass(memo)
     if "--lanes" in a:
         lanes(memo)
     if "--seats" in a:

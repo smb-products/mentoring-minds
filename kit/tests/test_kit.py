@@ -738,6 +738,32 @@ class Kit(unittest.TestCase):
         self.assertIn("osa: no transcript write for 60 min with 1 unread messages. Seat may be frozen",
                       self.kit("msg.py", "inbox", "atlas").stdout)  # looks busy but writes nothing: frozen
 
+    def test_a_host_that_slept_doesnt_make_a_seat_look_frozen(self):
+        (self.tmp / "bin" / "tmux").write_text(FAKE_SEAT_TMUX)
+        (self.tmp / "bin" / "tmux").chmod(0o755)
+        panes = self.tmp / "panes"
+        panes.mkdir()
+        for seat in ("axis", "zero", "atlas", "osa"):
+            (panes / seat).write_text("✻ Working… (esc to interrupt)\n❯ \n")  # busy, so not woken instead
+        self.kit("msg.py", "send", "osa", "lane soap stuck", env={"AVEL_AGENT": "guard"})
+        # The laptop slept 21 hours: the last pass and every transcript are that old.
+        code = textwrap.dedent("""\
+            import sys, time; sys.path.insert(0, 'kit'); import watch
+            watch.transcript_age = lambda seat: 21 * 3600
+            memo = {"sent": {}, "unsent": {}, "pass": time.time() - 21 * 3600}
+            watch.note_pass(memo)
+            watch.seats(memo)
+            if sys.argv[1] == "later":  # 40 min awake and still nothing written: that's frozen
+                memo["awake_since"] -= 40 * 60
+                watch.seats(memo)
+            """)
+        env = {**self.env, "PANES": str(panes), "KEYS_LOG": str(self.tmp / "keys.log")}
+        run([sys.executable, "-c", code, "now"], self.repo, env)
+        self.assertNotIn("frozen", self.kit("msg.py", "inbox", "atlas").stdout)
+        run([sys.executable, "-c", code, "later"], self.repo, env)
+        self.assertIn("osa: no transcript write for 40 min with 1 unread messages. Seat may be frozen",
+                      self.kit("msg.py", "inbox", "atlas").stdout)
+
     def test_fyi_messages_never_make_a_seat_look_frozen(self):
         self.kit("msg.py", "send", "atlas", "FYI #2 is queued", env={"AVEL_AGENT": "axis"})
         self.kit("msg.py", "send", "atlas", "zero: fyi, plan merged", env={"AVEL_AGENT": "zero"})
