@@ -93,7 +93,9 @@ export default function AdminMessagesPage({ params = {} }) {
   return (
     <>
       <PageHeader title="Messages" subtitle="One conversation per family." />
-      <section className="grid h-[calc(100dvh-10rem)] min-h-[30rem] grid-cols-[18rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-border bg-card shadow-card @5xl/page:grid-cols-[21rem_minmax(0,1fr)]">
+      {/* A tablet's inbox column is narrower, so the open thread gets the room. By mode, like the compact rail: a
+          1280px desktop at Large text is also below @4xl/page, and its column stays 18rem. */}
+      <section className={cn('grid h-[calc(100dvh-10rem)] min-h-[30rem] overflow-hidden rounded-lg border border-border bg-card shadow-card @4xl/page:grid-cols-[18rem_minmax(0,1fr)] @5xl/page:grid-cols-[21rem_minmax(0,1fr)]', mode === 'tablet' ? 'grid-cols-[15rem_minmax(0,1fr)]' : 'grid-cols-[18rem_minmax(0,1fr)]')}>
         <div className="min-h-0 overflow-y-auto border-r border-border">{inbox}</div>
         {active ? (
           <Thread key={active.id} conversationId={active.id} header={threadHeader} className="h-full" />
