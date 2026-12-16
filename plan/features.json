@@ -2717,6 +2717,32 @@
       ]
     },
     {
+      "id": "R13",
+      "title": "Messages fills the screen: the thread scrolls inside, and the composer is always in view and grows to about 4 lines (urgent: Vienne works on a tablet)",
+      "spec": "tests/e2e/r13-messages-height.spec.ts (new)",
+      "deps": [
+        "R10"
+      ],
+      "touches": [
+        "src/ui/pages/admin/MessagesPage.jsx",
+        "src/ui/pages/parent/MessagesPage.jsx",
+        "src/ui/components/messages/Thread.jsx",
+        "tests/e2e/r13-messages-height.spec.ts",
+        "plan/reports/R13.md"
+      ],
+      "checks": [
+        "OSA (2026-12-16, from R10's screenshots; urgent): at Large text Vienne's composer is below the fold on first load at 820×1180 and 1280×800, because the Messages section is h-[calc(100dvh-10rem)] and the app is zoomed 1.125 (1.25 at Extra large), so it's taller than the screen. On every width and text size, Messages (Vienne's and a parent's) fills the screen's height and no more: the page doesn't scroll, the thread (role log 'Messages') scrolls inside, and the composer (label 'Message') and Send are fully in view on first load, with the newest message visible above them.",
+        "The composer grows with what's typed, from one line up to about 4 lines (then it scrolls inside), and the thread above shrinks to make room: a two-line reply at 768 is never clipped. After Send it goes back to one line. Enter sends and Shift+Enter adds a line, as today.",
+        "It sizes from the space the shell gives the page, not from a fixed rem offset, so it holds at Normal, Large and Extra large text, in landscape, and when R11 removes the phone bottom bar. On a phone the on-screen keyboard doesn't hide the composer (it stays above it).",
+        "Look only otherwise (AGENTS.md rule 10): the list column widths from R10, the quick replies, labels and wording stay. tests/e2e/r4-spacing.spec.ts, r10-messages-tablet.spec.ts and the w-specs pass unchanged.",
+        "Tests: tests/e2e/r13-messages-height.spec.ts, on a production build, with the test fixture. As vienne (Large text, as seeded) at 820×1180, 1180×820, 768×1024 and 1280×800, and at Normal and Extra large at 820×1180, with a thread of 30 messages (made with db): the composer's and Send's boxes are inside the viewport on first load, the document doesn't scroll (scrollHeight ≤ innerHeight + 1), and the last message is visible. Typing 2 lines and then 6 lines at 768: the composer is taller each time up to its cap, nothing of it is cut (its bottom inside the viewport), and Send is in view. As a parent at 390×844 and 820×1180, the same first-load checks. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots Messages at 820×1180, 1180×820, 768 and 1280 at Large text, and at 390 as a parent, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Next for a lane (it sits before the markup tickets in the plan). R10 fixed the list column; this is the height. The phone branch already corrects for zoom with [[data-text=LARGE]_&]; a flex column that fills the page's own height (h-full / min-h-0 down from the page container) avoids the zoom arithmetic altogether."
+      ]
+    },
+    {
       "id": "S53",
       "held": "zero",
       "title": "Markup, server: her marks on each handed-in page, saved as a separate layer (new table; families see them once she has checked it)",
@@ -2788,8 +2814,9 @@
       "title": "Markup, the family's side: her marked pages in Result, labelled as hers, with a 'Show her marks' toggle",
       "spec": "tests/e2e/s55-marked-result.spec.ts (new)",
       "deps": [
+        "S47",
         "S54",
-        "S47"
+        "S57"
       ],
       "touches": [
         "src/ui/pages/parent/AssignmentItemPage.jsx",
@@ -2879,7 +2906,7 @@
     },
     {
       "id": "S57",
-      "title": "Small fixes: Home calls a photo assignment 'On paper', and the Needs hand-in hint has room at 390",
+      "title": "Small fixes: Home calls a photo assignment 'On paper', 'Handed in on <date>', the hand-in page's back link is 44px on touch, and the Needs hand-in hint has room at 390",
       "spec": "tests/e2e/s57-small-fixes.spec.ts (new)",
       "deps": [
         "S47",
@@ -2888,17 +2915,39 @@
       "touches": [
         "src/ui/pages/parent/HomePage.jsx",
         "src/ui/pages/admin/NewAssignmentPage.jsx",
+        "src/ui/pages/parent/AssignmentItemPage.jsx",
         "tests/e2e/s57-small-fixes.spec.ts",
         "plan/reports/S57.md"
       ],
       "checks": [
         "Parent Home's 'To do' list (HomePage.jsx) names each assignment as Learning does: a PHOTO assignment 'On paper', a PRACTICE with needsHandIn 'Practice, hand in', and a plain PRACTICE 'Practice' and a book one as today (Fantem, from S47's report). Same for a child's own Home if it uses the same list.",
         "New assignment (S52's hint): at 390 the 'Needs hand-in' hint has the page's usual gap (space-y or mt as the fields around it) above 'Note for the family', not tight against it (OSA, from S52's screenshots). Nothing else on the page moves at 820 or 1280.",
+        "On a hand-in's page (AssignmentItemPage.jsx), the SUBMITTED line reads 'Handed in on <date>. Mrs. Elliott will look at it.' (OSA, from S47's screenshots), and its back link to Learning is at least 44px tall on a touch screen (pointer-coarse, as R7). A book answer sheet's SUBMITTED text stays exactly as it is (AGENTS.md rule 10).",
         "Look and wording only otherwise (AGENTS.md rule 10). Screen only: no src/server or src/lib edits.",
-        "Tests: tests/e2e/s57-small-fixes.spec.ts, on a production build, with the test fixture: a parent with a PHOTO assignment, a hand-in practice and a plain practice (made with db) sees 'On paper', 'Practice, hand in' and 'Practice' on Home; as vienne at 390 with Needs hand-in ticked, the hint's bottom is at least 12px above the note's label. The whole browser suite passes."
+        "Tests: tests/e2e/s57-small-fixes.spec.ts, on a production build, with the test fixture: a parent with a PHOTO assignment, a hand-in practice and a plain practice (made with db) sees 'On paper', 'Practice, hand in' and 'Practice' on Home; as vienne at 390 with Needs hand-in ticked, the hint's bottom is at least 12px above the note's label. A SUBMITTED hand-in shows 'Handed in on'; in a hasTouch context at 390 its back link is at least 44px tall. The whole browser suite passes."
       ],
       "hints": [
         "Two one-line fixes found in S47's report and OSA's S52 screenshots. Learning's labels are in LearningPage.jsx: reuse them rather than writing them again."
+      ]
+    },
+    {
+      "id": "R14",
+      "title": "Touch targets, round 3: PhotoPicker's Remove and arrows, and the shared tabs, are 44px on touch",
+      "spec": "tests/e2e/r14-touch-picker-tabs.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/learning/PhotoPicker.jsx",
+        "src/ui/components/ui/Tabs.jsx",
+        "tests/e2e/r14-touch-picker-tabs.spec.ts",
+        "plan/reports/R14.md"
+      ],
+      "checks": [
+        "OSA (2026-12-16, from S47's screenshots): on a touch screen (pointer: coarse), PhotoPicker's Remove (41px) and its Move earlier / Move later arrows (38–39px wide) are at least 44×44px, and so are the shared Tabs (src/ui/components/ui/Tabs.jsx; Learning's To do / Redo / Done are 38px tall). With a mouse they keep today's sizes. Use pointer-coarse: as R7 did, h-[44px] and min-w-[44px] (the root is 15px, so h-11 is only 41px).",
+        "Look only (AGENTS.md rule 10): labels, order and wording stay; tests/e2e/r7-touch.spec.ts, s46 and s47 specs and the design tests pass unchanged.",
+        "Tests: tests/e2e/r14-touch-picker-tabs.spec.ts, on a production build, with the test fixture. In a hasTouch context at 390×844 and 820×1180, as a parent on a hand-in with two photos added (tests/e2e/files/page.png) and on Learning: each Remove, Move earlier and Move later button and each Learning tab is at least 44px tall and wide; at 1280×800 with a mouse they keep today's height. The whole browser suite passes."
+      ],
+      "hints": [
+        "R12 (Button md) is already being built; this is its sibling for two components R12 doesn't touch."
       ]
     }
   ]
