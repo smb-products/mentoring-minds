@@ -11,6 +11,7 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   secrets, entered by Javaris. The manual steps stay as the fallback.
 - **Why, and who approved:** so Javaris never types or pastes the production database URL again (it reached a
   chat). D5 holds: no production migration runs without his approval. Javaris (option A, 2026-12-16, via OSA).
+
 ## 2026-12-16: R13, Messages fills the screen (urgent); R14, picker and tabs 44px by touch; S57 grows
 - **What changes:** new R13, next for a lane: Messages (Vienne's and a parent's) fills the screen's height at every
   text size, with the thread scrolling inside and the composer always in view, growing to about 4 lines. Today at
