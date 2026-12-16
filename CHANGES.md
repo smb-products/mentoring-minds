@@ -12,6 +12,14 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Why, and who approved:** so Javaris never types or pastes the production database URL again (it reached a
   chat). D5 holds: no production migration runs without his approval. Javaris (option A, 2026-12-16, via OSA).
 
+## 2026-12-16: R10's list column on tablets only; R11 keeps the page when a phone turns; S57, two small fixes
+- **What changes:** R10 check 1 narrows the Messages list column to 15rem on tablets only (768–1023px); a desktop
+  keeps 18rem and 21rem, as its other checks say (Soap's amend). R11 adds a check: the page stays in one tree at
+  every width, so turning a phone sideways no longer remounts it and drops chosen photos or typed text (Fantem,
+  from S47's report; S46 has it too). New S57: Home names a photo assignment 'On paper' as Learning does, and the
+  Needs hand-in hint gets the usual gap above the note at 390 (OSA, from S52's screenshots).
+- **Tests edited:** none.
+- **Why, and who approved:** Axis (lead), from the builders' reports and OSA's review; no change of scope.
 ## 2026-12-16: T1, k2-accounts "two tabs" waits out a navigation the app already started
 - **Tests edited:** tests/e2e/k2-accounts.spec.ts, the last step of "two tabs": the focus event it sends after
   bringToFront() now accepts that the page is already navigating to Today (the acting bar reacts to
