@@ -25,6 +25,18 @@ KIT = Path(__file__).resolve().parent
 ROOT = root()
 
 
+def kit_sig():
+    """The kit code this process runs. A lane loads it once, so a kit fix merged while it runs (#272's sweep,
+    2026-12-14) never reached lanes started on 2026-12-13 until they restarted."""
+    h = hashlib.sha1()
+    for f in sorted(KIT.glob("*.py")):
+        h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()
+
+
+KIT_SIG = kit_sig()
+
+
 def log(agent, text):
     print(f"{time.strftime('%H:%M')} [{agent}] {text}", flush=True)
 
@@ -486,6 +498,10 @@ def main(a):
                 return 1
             time.sleep(int(ENV.get("LANE_PULL_RETRY_S", "60")))
             continue
+        if kit_sig() != KIT_SIG:  # main brought new kit code: start again on it, between features
+            log(agent, "kit changed on main: lane restarting on it")
+            sys.stdout.flush()
+            os.execv(sys.executable, [sys.executable, str(KIT / "lane.py"), *a])
         code, out = sh([sys.executable, str(KIT / "plan.py"), "claim", "--agent", agent, "--role", role], cwd=ROOT)
         ids = out.split()
         if code or not ids:
