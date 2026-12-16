@@ -19,10 +19,11 @@ import { db } from '@/lib/db';
 import { requireAdmin, requireLearner, requireLearnerAccess } from '@/lib/guards';
 import { action, ApiError, found, need, query } from '@/lib/result';
 import { httpsUrl, id, ids, instant, optText, parse, testKey, text } from '@/lib/validate';
-import { bookItemDTO, bookSummary, familyResourceInclude, photoFiles, resourceForFamily, submissionDTO, submissionDTOs, submissionInclude, testsOf, type Photo, type ScoredAnswer } from '@/lib/dto';
+import { bookItemDTO, bookSummary, familyResourceInclude, handedInFiles, MARKABLE, markupFor, photoFiles, resourceForFamily, submissionDTO, submissionDTOs, submissionInclude, testsOf, type Photo, type ScoredAnswer } from '@/lib/dto';
 import { itemsFor } from '@/lib/book-results';
 import { visibleTo } from '@/lib/files';
 import { scoreSheet, starsFor, type KeyItem } from '@/lib/grading';
+import { markCount, markupPage, marksSchema, type Marks } from '@/lib/markup';
 import { notify, notifyAdmins } from '@/lib/notify';
 import { HANDIN_TYPES, handedInWithPhotos, MAX_ASSIGNMENT_PAGES, MAX_HANDIN_PHOTOS, MAX_PHOTO_SCORE, PAGE_TYPES, pageFiles, pagesDTO } from '@/lib/photo-work';
 
@@ -85,7 +86,9 @@ export const getAssignment = query(async (input: { assignmentId: string }) => {
     areas.set(it.area.id, row);
   }
   const { submissions, book, ...rest } = a;
-  return { ...rest, pages: pagesDTO(a, await pageFiles([a])), book: bookSummary(book), items: perItem, areas: [...areas.values()], submissions: await submissionDTOs(submissions) };
+  const markup = await markupFor(submissions, { admin: true });
+  const subs = (await submissionDTOs(submissions)).map((s) => ({ ...s, markup: markup.get(s.id) ?? [] }));
+  return { ...rest, pages: pagesDTO(a, await pageFiles([a])), book: bookSummary(book), items: perItem, areas: [...areas.values()], submissions: subs };
 });
 
 async function assignees(studentIds: string[]) {
@@ -246,11 +249,12 @@ export const listForStudent = query(async (input: { studentId: string }) => {
   const subs = await db.submission.findMany({ where: { studentId }, include: { ...submissionInclude, assignment: { include: { book: true, resource: { include: familyResourceInclude } } } } });
   const files = await photoFiles(subs);
   const pages = await pageFiles(subs.map((s) => s.assignment));
+  const markup = await markupFor(subs, { admin: false });
   const out = await Promise.all(
     subs.map(async (s) => {
       const { book, resource, ...a } = s.assignment;
       const slots = (await itemsFor(a)).map((it) => bookItemDTO(it, { grade: student.grade, withAnswer: false }));
-      return { ...submissionDTO(s, files), assignment: { ...a, pages: pagesDTO(a, pages), book: bookSummary(book), resource: resource && !resource.deletedAt ? resourceForFamily(resource) : null, slots } };
+      return { ...submissionDTO(s, files), markup: markup.get(s.id) ?? [], assignment: { ...a, pages: pagesDTO(a, pages), book: bookSummary(book), resource: resource && !resource.deletedAt ? resourceForFamily(resource) : null, slots } };
     }),
   );
   return out.sort((a, b) => (a.assignment.dueAt?.toISOString() ?? '').localeCompare(b.assignment.dueAt?.toISOString() ?? ''));
@@ -500,6 +504,27 @@ export const gradePhotoWork = action(async (input: { submissionId: string; stars
   });
   const [dto] = await submissionDTOs([await db.submission.findUniqueOrThrow({ where: { id: sub.id }, include: submissionInclude })]);
   return dto;
+});
+
+/**
+ * Vienne's marks on one handed-in page (S53), saved as she goes and kept apart from the child's photo or file.
+ * No marks clears the page. Nobody is notified: the family hears when she saves her check or sends it back.
+ */
+export const saveMarkup = action(async (input: { submissionId: string; fileId: string; page: number; marks: Partial<Marks> }) => {
+  await requireAdmin();
+  const v = parse(z.object({ submissionId: id, fileId: id, page: markupPage, marks: marksSchema }), input);
+  const sub = found(await db.submission.findUnique({ where: { id: v.submissionId } }), 'Assignment');
+  need(MARKABLE.includes(sub.status), 'This hasn’t been handed in yet');
+  const file = handedInFiles(sub).includes(v.fileId) ? await db.fileAsset.findUnique({ where: { id: v.fileId } }) : null;
+  need(file, 'That page isn’t part of this hand-in. Refresh and try again.', 'FORBIDDEN');
+  need(v.page === 1 || file.mimeType === 'application/pdf', 'A photo has only one page', 'FORBIDDEN');
+  const key = { submissionId: sub.id, fileId: file.id, page: v.page };
+  if (!markCount(v.marks)) {
+    await db.photoMarkup.deleteMany({ where: key });
+    return { fileId: file.id, page: v.page, updatedAt: new Date() };
+  }
+  const { updatedAt } = await db.photoMarkup.upsert({ where: { submissionId_fileId_page: key }, create: { ...key, marks: v.marks }, update: { marks: v.marks } });
+  return { fileId: file.id, page: v.page, updatedAt };
 });
 
 /** Sends work back to redo, keeping the child's answers as the starting point. */
