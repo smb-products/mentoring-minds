@@ -154,7 +154,7 @@ scale, corners and colours above. It's decoration: nothing a person reads or tap
   (`color` in `src/ui/config/nav.js`), gold counts, and a white account card. The selected link is a white pill with
   blue text. The pill is the link's own background, so it always ends where the link does. On a short screen the logo
   shrinks and the links scroll, so Alerts and Account stay in view.
-- **Compact rail (tablet, 768–1023px wide; Javaris, 2026-12-13):** the same blue panel, about 88px (5.5rem) wide.
+- **Compact rail (tablet, 768–1023px wide; Javaris, 2026-12-13):** the same blue panel, about 83px (5.5rem on the 15px root; it grows with the text size) wide.
   Each link is its coloured icon tile with its own label under it at caption size, and its gold count on the tile's
   corner. The logo is the 56px disc without the name. Alerts and Account are icons (the account is its avatar), and
   their names stay for screen readers. The selected link is the same white pill. From 1024px the full sidebar
