@@ -47,7 +47,8 @@
 @keyframes kid-turn { to { rotate: 360deg; } }
 @keyframes kid-in { from { opacity: 0; transform: translateY(26px) scale(.97); } }
 @keyframes kid-pop-in { from { opacity: 0; transform: scale(.82); } }
-@keyframes kid-fade { from { opacity: 0; } }
+@keyframes kid-menu-in { from { transform: translateX(-100%); } }
+@keyframes kid-fade{ from { opacity: 0; } }
 @keyframes kid-wiggle { 25% { transform: rotate(-14deg) scale(1.12); } 60% { transform: rotate(11deg) scale(1.12); } }
 @keyframes kid-tick { 0%, 84%, 100% { transform: none; } 90% { transform: scale(1.28) rotate(-10deg); } 95% { transform: rotate(8deg); } }
 @keyframes kid-drift { from { transform: translateY(12px) rotate(-10deg); } to { transform: translateY(-16px) rotate(12deg); } }
@@ -191,10 +192,10 @@ button.kid-lift:active, a.kid-lift:active { transform: translateY(3px); box-shad
 .kid-rail[data-compact] .kid-account-peek { display: none; }
 @media (hover: hover) { .kid-rail[data-compact] .kid-link:hover { transform: none; } }
 
-/* The phone's navigation bar */
-.kid-tab-icon { transition: transform .4s var(--spring), background-color .2s, color .2s; }
-[aria-current='page'] > .kid-tab-icon { transform: translateY(-2px) scale(1.12); }
-.kid-tab:active .kid-tab-icon { transform: scale(.88); }
+/* The phone's menu: the full sidebar slid in from the left. The sidebar narrows when 85% of the screen is less than it
+   needs (Largest text on a small phone), and keeps clear of the notch and the home bar. */
+.kid-menu { padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); animation: kid-menu-in .26s cubic-bezier(.2, .8, .2, 1); }
+.kid-menu .kid-rail { flex-shrink: 1; }
 
 /* ── Stars and celebration ── */
 .kid-star { animation: kid-star .8s calc(.15s + var(--k, 0) * .17s) var(--spring) backwards; transform-box: fill-box; transform-origin: center; }
@@ -241,6 +242,7 @@ html:is([data-opening='full'], [data-opening='short'])::before { content: ""; po
   *, *::before, *::after { animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-delay: 0s !important; }
   .kid-reveal > * { animation: none; }
   .kid-confetti { display: none; }
+  .kid-menu { animation: none; }
 }
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
   .kid-btn:hover, .kid-lift:hover, .kid-chip:hover, .kid-link:hover, .kid-home:hover, .kid-account:hover, .kid-land-btn:hover, .kid-land-card:hover { transform: none !important; }
