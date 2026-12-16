@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Check, FileImage, FileText, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, FileImage, X } from 'lucide-react';
 import { api, useAction, useQuery } from '../../api';
+import { CheckView } from '../../components/markup/CheckView';
 import { Button } from '../../components/ui/Button';
 import { AreaBars, AreaTag, Avatar, Empty, Figures, PageHeader, PageLoading, Section, Stars, StatusBadge } from '../../components/ui/Display';
-import { Field, Input, Textarea } from '../../components/ui/Form';
+import { Textarea } from '../../components/ui/Form';
 import { Drawer } from '../../components/ui/Overlay';
 import { useResultToast, useToast } from '../../components/ui/Toast';
 import { cn } from '../../lib/cn';
@@ -15,19 +16,28 @@ import { Link } from '../../lib/router';
 /**
  * /admin/assignments/[assignmentId] — who's done, results per question number,
  * results by FAST area, and checking written answers. A hand-in (a PHOTO assignment, or a
- * practice worksheet that needs one) is checked with stars, an optional score and a note (S48).
- * Data: assignments.getAssignment · Writes: gradeSubmission, gradePhotoWork, returnSubmission
+ * practice worksheet that needs one) is checked in one full-screen view: she marks up the pages and gives stars,
+ * an optional score and a note (S48, S54: components/markup/CheckView).
+ * Data: assignments.getAssignment · Writes: gradeSubmission, gradePhotoWork, returnSubmission, saveMarkup
  */
 export default function AssignmentPage({ params }) {
   const { data: a } = useQuery(() => api.assignments.getAssignment({ assignmentId: params.assignmentId }).catch((e) => { if (e?.code === 'NOT_FOUND' || e?.code === 'INVALID') return null; throw e; }) /* no such id, or one the server refuses (garbled, too long) */, [params.assignmentId]);
   const [grading, setGrading] = useState(null);
   const [answersFor, setAnswersFor] = useState(null);
   const [photosFor, setPhotosFor] = useState(null);
+  // A hand-in she just checked or sent back, shown over the assignment it was read from until the fresh one is here:
+  // the row never says "To check" for a moment after Save.
+  const [checked, setChecked] = useState({ over: null, sub: null });
+  const latest = useRef(a);
+  latest.current = a;
+  // Her marks as the view left them, by submission: opened again before the refresh lands, they're all there.
+  const marks = useRef({});
   if (a === null) return <Section><Empty title="We couldn’t find that assignment. It may have been removed." action={<Link href="/admin/assignments" className="text-small hit-area font-medium text-brand hover:underline">Back to Assignments</Link>} /></Section>;
   if (!a) return <PageLoading />;
 
   const order = { SUBMITTED: 0, RETURNED: 1, ASSIGNED: 2, GRADED: 3 };
-  const subs = [...a.submissions].sort((x, y) => order[x.status] - order[y.status]);
+  const subs = a.submissions.map((s) => (checked.over === a && checked.sub.id === s.id ? { ...s, ...checked.sub } : s)).sort((x, y) => order[x.status] - order[y.status]);
+  const toCheck = subs.filter((s) => s.status === 'SUBMITTED').length;
   const graded = subs.filter((s) => s.status === 'GRADED' && s.maxScore);
   const avg = graded.length ? Math.round((graded.reduce((n, s) => n + s.score / s.maxScore, 0) / graded.length) * 100) : null;
   const handIn = a.kind === 'PHOTO' || (a.kind === 'PRACTICE' && a.needsHandIn);
@@ -42,7 +52,7 @@ export default function AssignmentPage({ params }) {
         items={[
           { label: 'Assigned', value: subs.length },
           { label: 'Done', value: subs.filter((s) => (handIn ? s.status === 'SUBMITTED' : s.answers) || s.status === 'GRADED').length },
-          { label: 'To check', value: subs.filter((s) => s.status === 'SUBMITTED').length, highlight: subs.some((s) => s.status === 'SUBMITTED'), note: handIn ? 'Photos to check' : 'Written answers' },
+          { label: 'To check', value: toCheck, highlight: toCheck > 0, note: !handIn ? 'Written answers' : toCheck ? 'Photos to check' : null },
           { label: 'Average', value: avg != null ? `${avg}%` : '—', note: hardest.length ? `Most missed: #${hardest.map((h) => h.number).join(', #')}` : null },
         ]}
       />
@@ -115,7 +125,19 @@ export default function AssignmentPage({ params }) {
 
       <GradeDrawer submission={grading} assignment={a} onClose={() => setGrading(null)} />
       <AnswersDrawer submission={answersFor} assignment={a} onClose={() => setAnswersFor(null)} />
-      {photosFor && <PhotoDrawer key={photosFor.id} submission={photosFor} onClose={() => setPhotosFor(null)} />}
+      {photosFor && (
+        <CheckView
+          key={photosFor.id}
+          submission={photosFor}
+          markup={marks.current[photosFor.id] ?? photosFor.markup}
+          onKeep={(kept) => (marks.current[photosFor.id] = kept)}
+          onSaved={(sub) => {
+            setChecked({ over: latest.current, sub });
+            setPhotosFor(null);
+          }}
+          onClose={() => setPhotosFor(null)}
+        />
+      )}
     </>
   );
 }
@@ -190,81 +212,6 @@ function GradeDrawer({ submission, assignment, onClose }) {
         })}
         <label className="block">
           <span className="text-small font-medium">A note for the family (optional)</span>
-          <Textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} className="mt-1.5" placeholder="Great work showing every step!" />
-        </label>
-      </div>
-    </Drawer>
-  );
-}
-
-const STAR_NAMES = ['1 star', '2 stars', '3 stars'];
-/** A typed number, or null for an empty box. */
-const numberOrNull = (v) => (v.trim() === '' ? null : Number(v));
-
-/** Vienne checks a hand-in (S48): the photos or file, stars, an optional score and a note. Reopened, it starts filled in. */
-function PhotoDrawer({ submission: s, onClose }) {
-  const show = useResultToast();
-  const graded = s.status === 'GRADED';
-  const [stars, setStars] = useState(graded && s.stars ? s.stars : 0);
-  const [score, setScore] = useState(graded && s.score != null ? String(s.score) : '');
-  const [maxScore, setMaxScore] = useState(graded && s.maxScore != null ? String(s.maxScore) : '');
-  const [feedback, setFeedback] = useState(graded ? (s.feedback ?? '') : '');
-  const [grade, saving] = useAction(api.assignments.gradePhotoWork);
-  const [returnIt, returning] = useAction(api.assignments.returnSubmission);
-  const name = s.student.firstName;
-  const photos = [...s.photos].sort((x, y) => x.number - y.number).filter((p) => p.file);
-  const n = photos.length;
-
-  return (
-    <Drawer
-      open
-      onClose={onClose}
-      title={`Check ${name}’s work`}
-      subtitle={`Sent ${fmtLongDay(s.submittedAt)}. ${n} ${n === 1 ? 'photo' : 'photos'}.`}
-      footer={
-        <>
-          <Button variant="ghost" disabled={returning} className="mr-auto" onClick={async () => show(await returnIt({ submissionId: s.id, feedback }), 'Sent back for a redo', 'The family can hand it in again.') && onClose()}>
-            Send back
-          </Button>
-          <Button variant="primary" disabled={saving || !stars} onClick={async () => show(await grade({ submissionId: s.id, stars, score: numberOrNull(score), maxScore: numberOrNull(maxScore), feedback }), 'Checked', 'The family can see the result.') && onClose()}>
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-5">
-        <ol className="space-y-3">
-          {photos.map((p, i) => (
-            <li key={p.number}>
-              {p.file.mimeType === 'application/pdf' ? (
-                <a href={p.file.url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center gap-3 rounded-lg border border-border px-4 py-3 text-body font-medium text-brand hover:bg-muted">
-                  <FileText size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                  <span className="min-w-0 break-words">Open {p.file.filename}</span>
-                </a>
-              ) : (
-                <a href={p.file.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-border bg-muted hover:opacity-90">
-                  <img src={p.file.url} alt={`${name}’s photo ${i + 1}`} className="h-auto max-h-[70vh] w-full object-contain" />
-                </a>
-              )}
-            </li>
-          ))}
-        </ol>
-        <div>
-          <p id={`stars-${s.id}`} className="text-small font-medium">Stars</p>
-          <div className="mt-1.5 grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby={`stars-${s.id}`}>
-            {[1, 2, 3].map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={stars === k} aria-label={STAR_NAMES[k - 1]} onClick={() => setStars(k)} className={cn('flex h-[48px] items-center justify-center rounded-md border-2 transition-colors', stars === k ? 'border-primary bg-brand-soft' : 'border-border hover:bg-muted')}>
-                <Stars count={stars === k ? k : 0} max={k} size={17} />
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Score">{(id) => <Input id={id} type="number" inputMode="numeric" min={0} value={score} onChange={(e) => setScore(e.target.value)} />}</Field>
-          <Field label="Out of">{(id) => <Input id={id} type="number" inputMode="numeric" min={1} value={maxScore} onChange={(e) => setMaxScore(e.target.value)} />}</Field>
-        </div>
-        <label className="block">
-          <span className="text-small font-medium">Note for the family (optional)</span>
           <Textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} className="mt-1.5" placeholder="Great work showing every step!" />
         </label>
       </div>
