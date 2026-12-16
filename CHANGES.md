@@ -11,6 +11,19 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   secrets, entered by Javaris. The manual steps stay as the fallback.
 - **Why, and who approved:** so Javaris never types or pastes the production database URL again (it reached a
   chat). D5 holds: no production migration runs without his approval. Javaris (option A, 2026-12-16, via OSA).
+## 2026-12-16: R13, Messages fills the screen (urgent); R14, picker and tabs 44px by touch; S57 grows
+- **What changes:** new R13, next for a lane: Messages (Vienne's and a parent's) fills the screen's height at every
+  text size, with the thread scrolling inside and the composer always in view, growing to about 4 lines. Today at
+  Large text the composer starts below the fold on a tablet and a laptop, and a two-line reply clips at 768. New R14:
+  PhotoPicker's Remove and arrow buttons and the shared Tabs are 44px on touch (R12 is already being built, so it
+  isn't widened). S57 also says 'Handed in on <date>.' and makes the hand-in page's back link 44px on touch; S55 now
+  waits for S57, since both edit that page.
+  S53 check 5 now says a lead adds the docs/CONTRACT.md lines, since builders can't edit it (Kade's amend; done on #291).
+  R11 check 2 (Soap's questions): the phone top row keeps the bell and account as today, beside the new menu button,
+  and Messages' height is R13's, so R11 doesn't edit the Messages pages.
+- **Tests edited:** none.
+- **Why, and who approved:** OSA's review of S47 and R10 (2026-12-16); the Messages fix is urgent because Vienne
+  works on a tablet. Axis (lead).
 
 ## 2026-12-16: R10's list column on tablets only; R11 keeps the page when a phone turns; S57, two small fixes
 - **What changes:** R10 check 1 narrows the Messages list column to 15rem on tablets only (768–1023px); a desktop

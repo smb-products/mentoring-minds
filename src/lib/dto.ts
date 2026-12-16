@@ -2,6 +2,7 @@ import 'server-only';
 import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import { areaFor, skillArea } from './best';
+import type { Marks } from './markup';
 import type { AppSettings } from './settings';
 import { meetingFor } from './validate';
 
@@ -198,6 +199,31 @@ export function submissionDTO(s: SubmissionRow, files: Map<string, Prisma.FileAs
 export async function submissionDTOs(subs: SubmissionRow[]) {
   const files = await photoFiles(subs);
   return subs.map((s) => submissionDTO(s, files));
+}
+
+/** The photos and files handed in with a submission, as they are now (a new hand-in replaces them). */
+export const handedInFiles = (s: { photos: Json; fileId: string | null }) => [...((s.photos as Photo[]) ?? []).map((p) => p.fileId), ...(s.fileId ? [s.fileId] : [])];
+
+/** When Vienne can mark a hand-in, and see her marks. */
+export const MARKABLE: readonly string[] = ['SUBMITTED', 'GRADED', 'RETURNED'];
+/** When a family sees her marks: once she has checked it or sent it back, never while she may still be marking. */
+const MARKS_SHARED: readonly string[] = ['GRADED', 'RETURNED'];
+
+const markupDTO = (r: { fileId: string; page: number; marks: Json; updatedAt: Date }) => ({ fileId: r.fileId, page: r.page, marks: r.marks as Marks, updatedAt: r.updatedAt });
+
+/**
+ * Vienne's marks (S53) for these submissions, by submission id: only on files that are still handed in, so marks
+ * on photos a new hand-in replaced stay out. `admin` false is the family's view.
+ */
+export async function markupFor(subs: { id: string; status: string; photos: Json; fileId: string | null }[], { admin }: { admin: boolean }) {
+  const open = subs.filter((s) => (admin ? MARKABLE : MARKS_SHARED).includes(s.status));
+  const rows = open.length ? await db.photoMarkup.findMany({ where: { submissionId: { in: open.map((s) => s.id) } }, orderBy: { page: 'asc' } }) : [];
+  return new Map(
+    open.map((s) => {
+      const mine = rows.filter((r) => r.submissionId === s.id);
+      return [s.id, [...new Set(handedInFiles(s))].flatMap((fileId) => mine.filter((r) => r.fileId === fileId).map(markupDTO))] as const;
+    }),
+  );
 }
 
 /* ── Reports ────────────────────────────────────────────── */

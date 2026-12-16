@@ -435,6 +435,7 @@ model FileAsset {
   uploadedBy   User         @relation(fields: [uploadedById], references: [id])
   resources    Resource[]
   submissions  Submission[]
+  markup       PhotoMarkup[]
 }
 
 model Tag {
@@ -571,8 +572,23 @@ model Submission {
   submittedBy   User?            @relation("SubmittedBy", fields: [submittedById], references: [id])
   file          FileAsset?       @relation(fields: [fileId], references: [id])
   redoItems     RedoItem[]
+  markup        PhotoMarkup[]
 
   @@unique([assignmentId, studentId])
+}
+
+/// Vienne's marks on one handed-in page (S53). The child's photo or file is never changed.
+model PhotoMarkup {
+  id           String     @id @default(cuid())
+  submissionId String
+  fileId       String // the handed-in photo or file
+  page         Int        @default(1) // the page within a PDF; 1 for a photo
+  marks        Json // { strokes, texts, stamps } in 0–1 page coordinates (lib/markup.ts)
+  updatedAt    DateTime   @updatedAt
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  file         FileAsset  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, fileId, page])
 }
 
 /// Book questions a student should try again, until Vienne clears them.

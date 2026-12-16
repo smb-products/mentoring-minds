@@ -2718,6 +2718,32 @@
       "held": "zero"
     },
     {
+      "id": "R13",
+      "title": "Messages fills the screen: the thread scrolls inside, and the composer is always in view and grows to about 4 lines (urgent: Vienne works on a tablet)",
+      "spec": "tests/e2e/r13-messages-height.spec.ts (new)",
+      "deps": [
+        "R10"
+      ],
+      "touches": [
+        "src/ui/pages/admin/MessagesPage.jsx",
+        "src/ui/pages/parent/MessagesPage.jsx",
+        "src/ui/components/messages/Thread.jsx",
+        "tests/e2e/r13-messages-height.spec.ts",
+        "plan/reports/R13.md"
+      ],
+      "checks": [
+        "OSA (2026-12-16, from R10's screenshots; urgent): at Large text Vienne's composer is below the fold on first load at 820×1180 and 1280×800, because the Messages section is h-[calc(100dvh-10rem)] and the app is zoomed 1.125 (1.25 at Extra large), so it's taller than the screen. On every width and text size, Messages (Vienne's and a parent's) fills the screen's height and no more: the page doesn't scroll, the thread (role log 'Messages') scrolls inside, and the composer (label 'Message') and Send are fully in view on first load, with the newest message visible above them.",
+        "The composer grows with what's typed, from one line up to about 4 lines (then it scrolls inside), and the thread above shrinks to make room: a two-line reply at 768 is never clipped. After Send it goes back to one line. Enter sends and Shift+Enter adds a line, as today.",
+        "It sizes from the space the shell gives the page, not from a fixed rem offset, so it holds at Normal, Large and Extra large text, in landscape, and when R11 removes the phone bottom bar. On a phone the on-screen keyboard doesn't hide the composer (it stays above it).",
+        "Look only otherwise (AGENTS.md rule 10): the list column widths from R10, the quick replies, labels and wording stay. tests/e2e/r4-spacing.spec.ts, r10-messages-tablet.spec.ts and the w-specs pass unchanged.",
+        "Tests: tests/e2e/r13-messages-height.spec.ts, on a production build, with the test fixture. As vienne (Large text, as seeded) at 820×1180, 1180×820, 768×1024 and 1280×800, and at Normal and Extra large at 820×1180, with a thread of 30 messages (made with db): the composer's and Send's boxes are inside the viewport on first load, the document doesn't scroll (scrollHeight ≤ innerHeight + 1), and the last message is visible. Typing 2 lines and then 6 lines at 768: the composer is taller each time up to its cap, nothing of it is cut (its bottom inside the viewport), and Send is in view. As a parent at 390×844 and 820×1180, the same first-load checks. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots Messages at 820×1180, 1180×820, 768 and 1280 at Large text, and at 390 as a parent, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Next for a lane (it sits before the markup tickets in the plan). R10 fixed the list column; this is the height. The phone branch already corrects for zoom with [[data-text=LARGE]_&]; a flex column that fills the page's own height (h-full / min-h-0 down from the page container) avoids the zoom arithmetic altogether."
+      ]
+    },
+    {
       "id": "S53",
       "held": "zero",
       "title": "Markup, server: her marks on each handed-in page, saved as a separate layer (new table; families see them once she has checked it)",
@@ -2741,7 +2767,7 @@
         "marks is vectors in 0–1 page coordinates, so they scale to any screen and stay editable: { strokes: [{ tool: 'pen' | 'highlighter', color, width, points: [[x, y, pressure]] }], texts: [{ x, y, text, color }], stamps: [{ x, y, kind: 'check' | 'x' | 'star' | 'great' }] }. src/lib/markup.ts (import 'server-only' where it reads the db) holds the zod schema and the named caps MARKUP_MAX_POINTS (points across a page's strokes), MARKUP_MAX_ITEMS (strokes + texts + stamps per page) and MARKUP_MAX_TEXT (characters per text box), MARKUP_MAX_PAGES (50, a PDF's highest markable page), and colours from a fixed list (MARKUP_COLORS: red, blue, black, plus the highlighter's yellow). Over a cap: INVALID with a plain message ('That page has too many marks to save. Undo some and try again.').",
         "assignments.saveMarkup({ submissionId, fileId, page, marks }) is requireAdmin, then parse(). It refuses (FORBIDDEN, as checkPhotos does) a fileId that isn't one of that submission's handed-in photos or files, and a page beyond the file's pages (a photo has 1; a PDF's page is an int from 1 to MARKUP_MAX_PAGES, 50, its own named cap in src/lib/markup.ts, not MAX_HANDIN_PHOTOS, which counts photos). It works while the submission is SUBMITTED, GRADED or RETURNED, and upserts that page's marks (an empty marks object deletes the row). It returns { fileId, page, updatedAt }. No notification: the family hears when she saves her check (gradePhotoWork) or sends it back, as today.",
         "Reads: Vienne's getAssignment gives each SUBMITTED, GRADED or RETURNED submission markup: [{ fileId, page, marks, updatedAt }]. A family's reads (listForStudent and the submission DTO the homework page reads) give the same markup only once the submission is GRADED or RETURNED, never while it's SUBMITTED (she may still be drafting), through a DTO in src/lib/dto.ts. leaks.test.ts adds the case: a parent and a child's own sign-in get no markup for a SUBMITTED submission, and another family never gets it. Every read (hers and the family's) returns only markup whose fileId is one of the submission's current handed-in photos or files: after Send back and a new hand-in with new files, the old pages' marks aren't returned.",
-        "docs/CONTRACT.md's assignments row gets saveMarkup and the markup field. The migration is additive; tell OSA before it queues, because production needs Javaris's migrate (docs/DEPLOY.md → Releasing).",
+        "A lead adds saveMarkup and the markup field to docs/CONTRACT.md's assignments row (builders can't edit it), from the text in the report (amended 2026-12-16, Kade). The migration is additive; tell OSA before it queues, because production needs Javaris's migrate (docs/DEPLOY.md → Releasing).",
         "Tests: tests/integration/s53-markup.test.ts with as() against Postgres: Vienne saves, updates and clears a page's marks (photo, and page 2 of a PDF hand-in); a parent, a child's own sign-in, a signed-out caller and a PREVIEW account are refused; a fileId from another submission is FORBIDDEN; over each cap is INVALID with the message; deleting the submission or the file removes its marks; page 0 and page 51 are INVALID; after returnSubmission and a re-hand-in with a new photo, neither Vienne nor the family gets the old photo's marks; the family sees marks only after gradePhotoWork or returnSubmission. npm run typecheck, npm test and npm run test:contract are green."
       ],
       "hints": [
@@ -2789,8 +2815,9 @@
       "title": "Markup, the family's side: her marked pages in Result, labelled as hers, with a 'Show her marks' toggle",
       "spec": "tests/e2e/s55-marked-result.spec.ts (new)",
       "deps": [
+        "S47",
         "S54",
-        "S47"
+        "S57"
       ],
       "touches": [
         "src/ui/pages/parent/AssignmentItemPage.jsx",
@@ -2847,7 +2874,7 @@
       ],
       "checks": [
         "Below 768px (phone mode), for every role, the bottom bar goes away. The top row (PhoneTop) gets a menu button at top-left ('Open menu', 44px) that slides the full sidebar in from the left: the same Rail as on a desktop (logo, the same links in the same order, their colour tiles and gold counts, Settings, Alerts and the Account card), over a scrim, at most 85% of the screen's width. It closes when a link is picked, on a tap on the scrim, on Escape and on its own 'Close menu' button, and focus returns to 'Open menu'. While open it traps focus and is a dialog named 'Menu', and the page behind doesn't scroll. With prefers-reduced-motion it appears without sliding (docs/DESIGN.md → Kids look → Phone).",
-        "The bell and the account stay reachable on a phone through the slid-in sidebar's Alerts and Account (their popovers open inside it or as a sheet). Tablet (the compact rail, R9) and desktop are unchanged. The space the bottom bar took goes back to the page: the thread on Messages (R4) and the Check view (S54) size from the screen with no bar.",
+        "The phone top row keeps the bell and the account button where they are today (PhoneTop), with the menu button added at its left; the slid-in sidebar also has Alerts and Account, as the Rail does. tests/e2e/support/ui.ts's openAccount and openAlerts work unchanged (amended 2026-12-16, Soap's question). Tablet (the compact rail, R9) and desktop are unchanged. The space the bottom bar took goes back to the page: the shell gives the page the full height. Messages' own sizing is R13's (it sizes from the page's space, not a fixed offset), so R11 doesn't edit MessagesPage.jsx or assert Messages' height; the Check view (S54) is S54's.",
         "One tree for every width (Fantem, from S47's report): today AppShell.jsx renders the page in a different tree below 768px (Body is <main> beside PhoneNav) than above it (<div> inside the Rail's <main>), so turning a phone sideways (390 → 844) or an iPad mini (744 → 1133) remounts the page and loses what's on it: photos chosen in PhotoPicker (S46, S47), text typed and not saved. With the bottom bar gone, the page keeps the same element and position in the tree at every width; only the sidebar's form (slide-in, compact rail, full) changes around it. Test: at 390×844 as a parent, choose a photo in a hand-in's PhotoPicker and type in a text field on another page, resize to 844×390 and back, and both are still there; the same as vienne on New assignment → From a photo.",
         "Locked tests that read the bottom bar change only through a lead (RULES.md → Tests): tests/e2e/p1-app-shell.spec.ts, r4-spacing.spec.ts and s10-paused-while-signed-in.spec.ts, tests/r1-design.test.ts and heading-font-design.test.ts, and the holdouts tests/holdout/R4.spec.ts and A1.spec.ts (R7's, which check there's no bottom bar at 768, keep passing). Don't edit them: for each assertion that fails, put an amend line in the PR naming the test, the line and what it should check now (for example 'the menu button opens the sidebar' instead of 'the bottom bar is visible'). Axis updates those tests on this branch, with a CHANGES.md line, before it queues.",
         "Look only otherwise: every link, label and page stays (AGENTS.md rule 10). No touches shared with the markup tickets (S53–S56) or S49.",
@@ -2900,6 +2927,26 @@
       ],
       "hints": [
         "Two one-line fixes found in S47's report and OSA's S52 screenshots. Learning's labels are in LearningPage.jsx: reuse them rather than writing them again."
+      ]
+    },
+    {
+      "id": "R14",
+      "title": "Touch targets, round 3: PhotoPicker's Remove and arrows, and the shared tabs, are 44px on touch",
+      "spec": "tests/e2e/r14-touch-picker-tabs.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/learning/PhotoPicker.jsx",
+        "src/ui/components/ui/Tabs.jsx",
+        "tests/e2e/r14-touch-picker-tabs.spec.ts",
+        "plan/reports/R14.md"
+      ],
+      "checks": [
+        "OSA (2026-12-16, from S47's screenshots): on a touch screen (pointer: coarse), PhotoPicker's Remove (41px) and its Move earlier / Move later arrows (38–39px wide) are at least 44×44px, and so are the shared Tabs (src/ui/components/ui/Tabs.jsx; Learning's To do / Redo / Done are 38px tall). With a mouse they keep today's sizes. Use pointer-coarse: as R7 did, h-[44px] and min-w-[44px] (the root is 15px, so h-11 is only 41px).",
+        "Look only (AGENTS.md rule 10): labels, order and wording stay; tests/e2e/r7-touch.spec.ts, s46 and s47 specs and the design tests pass unchanged.",
+        "Tests: tests/e2e/r14-touch-picker-tabs.spec.ts, on a production build, with the test fixture. In a hasTouch context at 390×844 and 820×1180, as a parent on a hand-in with two photos added (tests/e2e/files/page.png) and on Learning: each Remove, Move earlier and Move later button and each Learning tab is at least 44px tall and wide; at 1280×800 with a mouse they keep today's height. The whole browser suite passes."
+      ],
+      "hints": [
+        "R12 (Button md) is already being built; this is its sibling for two components R12 doesn't touch."
       ]
     }
   ]
