@@ -253,7 +253,7 @@ function PhotoDrawer({ submission: s, onClose }) {
           <p id={`stars-${s.id}`} className="text-small font-medium">Stars</p>
           <div className="mt-1.5 grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby={`stars-${s.id}`}>
             {[1, 2, 3].map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={stars === k} aria-label={STAR_NAMES[k - 1]} onClick={() => setStars(k)} className={cn('flex h-12 items-center justify-center rounded-md border-2 transition-colors', stars === k ? 'border-primary bg-brand-soft' : 'border-border hover:bg-muted')}>
+              <button key={k} type="button" role="radio" aria-checked={stars === k} aria-label={STAR_NAMES[k - 1]} onClick={() => setStars(k)} className={cn('flex h-[48px] items-center justify-center rounded-md border-2 transition-colors', stars === k ? 'border-primary bg-brand-soft' : 'border-border hover:bg-muted')}>
                 <Stars count={stars === k ? k : 0} max={k} size={17} />
               </button>
             ))}
