@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn';
 import { fmtAgo, fmtDue, fullName, gradeLabel } from '../../lib/format';
 import { useRouter } from '../../lib/router';
 
-const KIND = { BOOK: 'Book', PRACTICE: 'Practice' };
+const KIND = { BOOK: 'Book', PRACTICE: 'Practice', PHOTO: 'Photo' };
 
 /** Data: assignments.listAssignments, assignments.gradingQueue */
 export default function AssignmentsPage() {
@@ -81,9 +81,9 @@ export default function AssignmentsPage() {
                   <button type="button" onClick={() => navigate(`/admin/assignments/${a.id}`)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 text-left transition-colors hover:bg-muted/60 @4xl/page:grid-cols-[minmax(0,1fr)_7rem_9rem_9rem_5rem] @4xl/page:px-5">
                     <div className="min-w-0">
                       <p className="line-clamp-2 text-body font-medium leading-snug @4xl/page:truncate">{a.title}</p>
-                      <p className="truncate text-small text-muted-foreground">{a.book ? `${gradeLabel(a.book.grade)} book` : 'Link or resource'}</p>
+                      <p className="truncate text-small text-muted-foreground">{a.book ? `${gradeLabel(a.book.grade)} book` : a.kind === 'PHOTO' ? 'Photo homework' : 'Link or resource'}</p>
                     </div>
-                    <span className="text-small text-muted-foreground">{KIND[a.kind]}{a.kind === 'BOOK' && `, ${a.questionCount} Qs`}</span>
+                    <span className="text-small text-muted-foreground">{KIND[a.kind]}{a.kind === 'BOOK' && `, ${a.questionCount} Qs`}{a.kind === 'PRACTICE' && a.needsHandIn && ', hand-in'}</span>
                     <span className={cn('text-small', late ? 'font-medium text-serious' : 'text-muted-foreground')}>{fmtDue(a.dueAt)}</span>
                     <span className="flex items-center gap-2.5">
                       <span className="flex gap-1.5" aria-hidden>
