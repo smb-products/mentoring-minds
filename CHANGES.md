@@ -3,6 +3,15 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-16: Releasing, production migrations run from the Migrate production workflow
+- **Docs and CI:** `docs/DEPLOY.md` → Releasing. A merge with a migration now starts **Actions → Migrate
+  production** (`.github/workflows/migrate-production.yml`), which waits for Javaris's approval in the
+  `production-migrate` environment, then runs `prisma migrate status`, `prisma migrate deploy`, `status` again,
+  and redeploys production through a Vercel deploy hook. The database URL and the hook are that environment's
+  secrets, entered by Javaris. The manual steps stay as the fallback.
+- **Why, and who approved:** so Javaris never types or pastes the production database URL again (it reached a
+  chat). D5 holds: no production migration runs without his approval. Javaris (option A, 2026-12-16, via OSA).
+
 ## 2026-12-16: T1, k2-accounts "two tabs" waits out a navigation the app already started
 - **Tests edited:** tests/e2e/k2-accounts.spec.ts, the last step of "two tabs": the focus event it sends after
   bringToFront() now accepts that the page is already navigating to Today (the acting bar reacts to
