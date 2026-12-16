@@ -86,7 +86,9 @@ test('each parent\'s shell shows the wordmark and only their own family; signed 
       await s.page.goto('/parent/home');
       await expect(s.page.getByRole('heading', { level: 1 })).toBeVisible();
       await s.page.waitForLoadState('networkidle');
-      await expect(s.page.getByLabel('Main navigation', { exact: true }), `${who} ${device}`).toBeVisible();
+      // R11: a phone has no bottom bar; its way into the sidebar is the 'Open menu' button.
+      const way = device === 'phone' ? s.page.getByRole('button', { name: 'Open menu' }) : s.page.getByLabel('Main navigation', { exact: true });
+      await expect(way, `${who} ${device}`).toBeVisible();
       await expect(s.page.getByText('Mentoring Minds', { exact: true }).filter({ visible: true }).first(), `${who} ${device}`).toBeVisible();
       // The client asked for a bigger logo inside the app (CHANGES.md 2026-12-09).
       await expect(s.page.locator('img[src*="logo-"]').filter({ visible: true }).first(), `${who} ${device}: the logo`).toBeVisible();

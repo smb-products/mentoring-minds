@@ -12,8 +12,12 @@ requires('families', 'dashboard', 'scheduling', 'assignments');
 const PAUSED = 'Your account is paused. Message Mrs. Elliott to turn it back on.';
 const LOCKED = 'This opens again when Mrs. Elliott turns your account back on.';
 
-/** A rail (desktop) or bottom-bar (phone) link. Its badge count can come first ("2 Learning"). */
-const nav = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^(\\d+ ?)?${name}`) }).first();
+/** Follows a sidebar link. Its badge count can come first ("2 Learning"). On a phone the sidebar is in the menu (R11). */
+async function nav(page: Page, name: string) {
+  const open = page.getByRole('button', { name: 'Open menu' });
+  if (await open.isVisible()) await open.click();
+  await page.getByRole('link', { name: new RegExp(`^(\\d+ ?)?${name}`) }).first().click();
+}
 
 async function settled(page: Page) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
@@ -68,19 +72,21 @@ test('Vienne pauses Daniel while he is signed in: his next page is the paused on
 
   // Learning's reads are refused: the shell re-reads the account and the locked page takes over.
   // (Not Sessions first: its read, scheduling.listSessions, isn't refused for a paused parent. See the S10 report.)
-  await nav(page, 'Learning').click();
+  await nav(page, 'Learning');
   await expect(page).toHaveURL(/\/parent\/learning$/);
   await expectPaused(page, 'learning');
   // Moving on keeps the locked pages, still without a reload.
-  await nav(page, 'Sessions').click();
+  await nav(page, 'Sessions');
   await expect(page).toHaveURL(/\/parent\/sessions$/);
   await expectPaused(page, 'sessions');
-  await nav(page, 'Home').click();
+  await nav(page, 'Home');
   await expect(page).toHaveURL(/\/parent\/home$/);
   await expectPaused(page, 'home');
   await loads.notReloaded();
-  // One refresh, on the first refused page; the locked pages after it make no more.
-  expect(loads.pages.filter((p) => p === '/parent/learning')).toHaveLength(2);
+  // One refresh, on the first refused read; the locked pages after it make no more. Three moves and that one
+  // refresh. On a desktop the first refused read is Learning's; on a phone it can be the menu's counts, which load
+  // when the menu opens, so the refresh can come on Home, just before the move to Learning (R11).
+  expect(loads.pages).toHaveLength(4);
   expect(new Set(loads.pages).size).toBe(loads.pages.length - 1);
   expect(loads.documents).toEqual([]);
   expect(errors.filter((e) => e.startsWith('page error:'))).toEqual([]);
@@ -88,7 +94,7 @@ test('Vienne pauses Daniel while he is signed in: his next page is the paused on
   // Vienne turns him back on: the next load shows the normal pages again.
   await vienne.page.getByRole('button', { name: 'Make active' }).click();
   await expect.poll(async () => (await db.user.findUniqueOrThrow({ where: { id: 'u_daniel' } })).status).toBe('ACTIVE');
-  await nav(page, 'Sessions').click();
+  await nav(page, 'Sessions');
   await expect(page).toHaveURL(/\/parent\/sessions$/);
   await page.reload();
   await settled(page);
@@ -129,7 +135,7 @@ for (const who of ['vienne', 'ana'] as const) {
     await settled(page);
     const loads = await watchLoads(page);
     for (const name of routes) {
-      await nav(page, name).click();
+      await nav(page, name);
       await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}$`));
       await settled(page);
       await expect(page.getByText(PAUSED)).toHaveCount(0);

@@ -25,7 +25,8 @@ test('on a phone, the forced new-password screen holds at every address until th
       await page.goto(url);
       await expect(page.getByRole('button', { name: 'Save new password' }), url).toBeVisible();
       await page.waitForLoadState('networkidle');
-      await expect(page.getByRole('navigation', { name: 'Main navigation' }), url).toHaveCount(0);
+      // R11: on a phone the app's navigation is the 'Open menu' button; it isn't there on this screen.
+      await expect(page.getByRole('button', { name: 'Open menu' }), url).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^(Account|Notifications)/ }), url).toHaveCount(0);
       expect(await page.content(), url).not.toMatch(FAMILY);
     }
@@ -63,7 +64,7 @@ test('on a phone, the forced new-password screen holds at every address until th
 
     await fresh.fill('a-brand-new-password-1');
     await save.click();
-    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible(); // R11: the phone's way into the app
     await expect(save).toHaveCount(0);
     expect((await db.user.findUniqueOrThrow({ where: { id: 'u_ana' } })).mustChangePassword).toBe(false);
   } finally {

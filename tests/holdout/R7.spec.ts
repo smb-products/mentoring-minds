@@ -9,7 +9,8 @@ import { main, waitingForApproval } from '../e2e/support/ui';
 freshData();
 
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Main navigation' });
-const phoneNav = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' });
+// R11: below 768 the phone's navigation is the 'Open menu' button (the sidebar slides in from it).
+const phoneNav = (page: Page) => page.getByRole('button', { name: 'Open menu' });
 
 async function settle(page: Page, url: string) {
   await page.goto(url);

@@ -154,20 +154,23 @@ test('dark mode keeps working: the sidebar and page turn dark, and the title sta
   expect(await css(selected, 'color')).not.toBe(BLUE);
 });
 
-test('phone: the bottom nav is light, the selected tab soft blue, no navy anywhere, and nothing scrolls sideways @phone', async ({ page, as }) => {
+test('phone: no bottom nav; the menu slides in the sidebar with its white selected link, no navy anywhere, and nothing scrolls sideways @phone', async ({ page, as }) => {
   // The phone project's own size (Pixel 7), in both projects.
   await page.setViewportSize({ width: 412, height: 839 });
   await as('ana');
   for (const url of ['/parent/home', '/parent/messages']) {
     await settle(page, url);
-    const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    await expect(nav).toBeVisible();
-    expect(await css(nav, 'background-color')).toBe(WHITE);
-    expect(await css(nav, 'border-top-width')).toBe('1px');
-    const tab = nav.locator('a[aria-current="page"]');
+    // R11 (Javaris, option A): no bottom bar; 'Open menu' slides in the sidebar, whose selected link is white with blue text.
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await expect(menu).toBeVisible();
+    const tab = menu.locator('a[aria-current="page"]');
     await expect(tab).toHaveCount(1);
-    expect(await css(tab.locator('span').first(), 'background-color')).toBe(SOFT_BLUE);
-    expect(await css(tab.locator('span').first(), 'color')).toBe(BLUE);
+    await expect(tab).toHaveCSS('background-color', WHITE);
+    await expect(tab).toHaveCSS('color', BLUE);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
     expect(await darkBehindTitle(page)).toEqual([]);
     await expect(page.locator(SHELL_NAVY)).toHaveCount(0);
     const widths = await page.evaluate(() => {
