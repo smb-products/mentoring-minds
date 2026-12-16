@@ -3,6 +3,13 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-16: S52, New assignment's From switch on a phone, and the hand-in note hint
+- **What changes:** new S52, after S46. Below @md/page the three From choices stack, so none is cut on a 390 phone, and
+  the note's placeholder says to hand in a photo when 'Needs hand-in' is ticked, not 'tap Mark done'.
+- **Tests edited:** none.
+- **Why, and who approved:** OSA's screenshots of #276 (S46 round 2) found both. OSA queued S46 and asked for a
+  follow-up instead of a round 3, so S47 and Javaris's demo aren't held up. Axis (lead), 2026-12-16.
+
 ## 2026-12-14: OSA's cases from R6's screenshots: Settings' dates fit a phone (R8), Messages on a tablet (R10); R6's checkbox amend
 - **What changes:** R8 round 2 also keeps Settings' FAST testing dates whole on a 390 phone at every text size (the
   window's name goes above its two dates). New R10, after R9: on a tablet, Messages' list column is narrower below
