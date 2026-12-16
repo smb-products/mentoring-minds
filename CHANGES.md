@@ -3,6 +3,20 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-16: Mrs. Elliott marks up handed-in work as she grades (S53–S56, new feature), and phones get the sidebar (R11)
+- **What changes:** checking a hand-in becomes one full-screen view where she marks up each page (pen, highlighter,
+  text, stamps, eraser, undo and redo; smooth ink with Apple Pencil pressure and palm rejection) and gives stars, a
+  score and a note in the same view. Her marks are a separate layer saved as she goes (a new table, PhotoMarkup;
+  `assignments.saveMarkup`), and the family sees her marked pages in Result with a 'Show her marks' toggle once she
+  has checked it or sent it back. One shared annotation canvas serves her markup and S49 (the child writes on a
+  worksheet), so S49 now follows S54 and S55, and pdf.js moves to S54. S56 is one browser spec for the whole flow.
+  Order: S53 (server, Zero) → S54 (her view) → S55 (the family's view) → S49 → S56. Phones (R11, after R10): the
+  bottom bar goes, and a menu button slides the full sidebar in. docs/DESIGN.md gains both.
+- **Tests edited:** none yet. R11 changes the locked tests that read the bottom bar; Axis updates them on R11's branch
+  and logs it here.
+- **Why, and who approved:** Javaris, 2026-12-16 (via OSA): high priority, tablet-first, marking up is part of
+  grading, and option A for phones. Zero shaped the data side.
+
 ## 2026-12-16: S52, New assignment's From switch on a phone, and the hand-in note hint
 - **What changes:** new S52, after S46. Below @md/page the three From choices stack, so none is cut on a 390 phone, and
   the note's placeholder says to hand in a photo when 'Needs hand-in' is ticked, not 'tap Mark done'.

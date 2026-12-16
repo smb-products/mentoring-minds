@@ -159,7 +159,15 @@ scale, corners and colours above. It's decoration: nothing a person reads or tap
   corner. The logo is the 56px disc without the name. Alerts and Account are icons (the account is its avatar), and
   their names stay for screen readers. The selected link is the same white pill. From 1024px the full sidebar
   returns.
-- **Phone:** the logo (56px) and name in the top row. The bottom bar stays white, and the selected icon hops up.
+- **Phone (Javaris, 2026-12-16, option A):** the logo (56px) and name in the top row, with a menu button at top-left.
+  There's no bottom bar: the menu button slides the full sidebar in from the left (the same links, colour tiles, gold
+  counts, Alerts and Account) over a scrim. It closes when a link is picked, on a scrim tap and on Escape, and traps
+  focus while open. With less motion it appears without sliding.
+- **Marking up handed-in work (Javaris, 2026-12-16):** checking a hand-in is one full-screen view where she marks up
+  and grades: the page as large as the screen allows, a page strip with Previous/Next, one compact floating toolbar
+  (44px tools, three colours: red by default, blue and black, plus a yellow highlighter) and the grading panel (a side
+  column in landscape, a bottom sheet in portrait). Her marks are a separate layer; the child's page is never changed.
+  The saved state is calm: a small 'Saved' with a check, and a dot on each marked page. Tablet first.
 - **Buttons and cards:** a chunky bottom edge. Buttons and tappable cards rise on hover and sink on press. Ghost
   buttons stay flat. A stat card's edge is its icon's colour.
 - **Pages:** pale blue with soft colour in the corners and numbers drifting behind. Content springs in.
