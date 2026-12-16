@@ -2924,7 +2924,7 @@
       ],
       "checks": [
         "Parent Home's 'To do' list (HomePage.jsx) names each assignment as Learning does: a PHOTO assignment 'On paper', a PRACTICE with needsHandIn 'Practice, hand in', and a plain PRACTICE 'Practice' and a book one as today (Fantem, from S47's report). Same for a child's own Home if it uses the same list.",
-        "New assignment (S52's hint): at 390 the 'Needs hand-in' hint has the page's usual gap (space-y or mt as the fields around it) above 'Note for the family', not tight against it (OSA, from S52's screenshots). Nothing else on the page moves at 820 or 1280.",
+        "New assignment (S52's hint): the 'Needs hand-in' hint has the page's usual gap (20px, as between the form's other fields) above 'Note for the family' at every width, not tight against it (OSA, from S52's screenshots; amended 2026-12-16: the gap was 0px at 820 and 1280 too, so Kade fixed it everywhere). Without a hand-in worksheet chosen, nothing on the page moves.",
         "Look and wording only otherwise (AGENTS.md rule 10). Screen only: no src/server or src/lib edits.",
         "Tests: tests/e2e/s57-small-fixes.spec.ts, on a production build, with the test fixture: a parent with a PHOTO assignment, a hand-in practice and a plain practice (made with db) sees 'On paper', 'Practice, hand in' and 'Practice' on Home; as vienne at 390 with Needs hand-in ticked, the hint's bottom is at least 12px above the note's label. The whole browser suite passes."
       ],
@@ -2972,6 +2972,29 @@
       ],
       "hints": [
         "Button.jsx already supports as=\"a\" (see its comment). One element in TodayPage.jsx."
+      ]
+    },
+    {
+      "id": "T2",
+      "role": "lead",
+      "owner": "axis",
+      "status": "ready",
+      "held": "zero",
+      "title": "Flake seen once in S57's full run: r6-fields 'Keep it on my list of locations' (lead ticket, RULES.md → Tests)",
+      "spec": "tests/e2e/r6-fields.spec.ts",
+      "deps": [],
+      "touches": [
+        "tests/e2e/r6-fields.spec.ts",
+        "plan/reports/T2.md",
+        "changes/2026-12-16-t2-r6-fields-colour.md"
+      ],
+      "checks": [
+        "S57's builder (2026-12-16) saw tests/e2e/r6-fields.spec.ts:167 fail once in the full suite and pass on rerun, with two other lanes testing. Its reading: line 190 reads the drawn box's background colour once, right after the click, and the box has a colour transition, so the old colour can still be there.",
+        "Run it with --repeat-each 30 on a production build, alone and beside the lanes' suites, no retries, traces kept, and read the failures. If it's the transition, the read waits for the change (expect.poll on the colour, or toHaveCSS against the unchecked colour) and asserts the same thing; nothing else in the test changes. If it's something in the app (the box doesn't change, or changes late after a real delay), it becomes an S ticket instead and the test stays as it is.",
+        "Done when 60 runs pass after the fix (30 alone, 30 beside the lanes), the whole r6-fields file passes, and the change is logged in changes/ with the runs in plan/reports/T2.md."
+      ],
+      "hints": [
+        "As T1 did for k2-accounts 'two tabs'. r6-fields.spec.ts isn't an acceptance spec (not w*), but it's merged, so only a lead edits it."
       ]
     }
   ]
