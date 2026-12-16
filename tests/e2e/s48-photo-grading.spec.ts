@@ -88,10 +88,8 @@ test('Vienne checks photo homework from Today: stars, 8 out of 10 and a note; th
   await expect(save).toBeDisabled();
   const stars = drawer.getByRole('radiogroup', { name: 'Stars' });
   await expect(stars.getByRole('radio')).toHaveCount(3);
-  for (const name of ['1 star', '2 stars', '3 stars']) {
-    const box = await stars.getByRole('radio', { name, exact: true }).boundingBox();
-    expect(box!.height).toBe(48);
-  }
+  // The CSS height: her Large text zooms what's drawn by 1.125.
+  for (const name of ['1 star', '2 stars', '3 stars']) await expect(stars.getByRole('radio', { name, exact: true })).toHaveCSS('height', '48px');
   await stars.getByRole('radio', { name: '2 stars' }).click();
   await expect(save).toBeEnabled();
   await expect(stars.getByRole('radio', { name: '2 stars' })).toHaveAttribute('aria-checked', 'true');
