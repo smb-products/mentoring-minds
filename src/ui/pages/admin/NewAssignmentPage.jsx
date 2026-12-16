@@ -81,7 +81,7 @@ export default function NewAssignmentPage() {
         <Section title="What to do">
           <div className="space-y-5 p-4 @3xl/page:p-5">
             <Field label="From">
-              <Segmented label="Assignment type" value={form.kind} onChange={(kind) => set({ kind, studentIds: [] })} className="w-full @max-md/page:[&>button]:px-2 @max-md/page:[&>button]:text-small" options={[{ value: 'BOOK', label: 'The book' }, { value: 'PRACTICE', label: 'A link or resource' }, { value: 'PHOTO', label: 'From a photo' }]} />
+              <Segmented label="Assignment type" value={form.kind} onChange={(kind) => set({ kind, studentIds: [] })} className="w-full @max-md/page:flex-col @max-md/page:[&>button]:h-[44px] @max-md/page:[&>button]:flex-none" options={[{ value: 'BOOK', label: 'The book' }, { value: 'PRACTICE', label: 'A link or resource' }, { value: 'PHOTO', label: 'From a photo' }]} />
             </Field>
 
             {form.kind === 'BOOK' ? (
@@ -149,7 +149,7 @@ export default function NewAssignmentPage() {
                 )}
               </>
             )}
-            <Field label="Note for the family (optional)">{(id) => <Textarea id={id} rows={2} value={form.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder={form.kind === 'BOOK' ? 'Do these in your book, then fill in your answers here.' : form.kind === 'PHOTO' ? 'Do these pages on paper, then hand in a photo of your work.' : 'Open the link, do the work, then tap Mark done.'} />}</Field>
+            <Field label="Note for the family (optional)">{(id) => <Textarea id={id} rows={2} value={form.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder={form.kind === 'BOOK' ? 'Do these in your book, then fill in your answers here.' : form.kind === 'PHOTO' ? 'Do these pages on paper, then hand in a photo of your work.' : canHandIn && form.needsHandIn ? 'Open the worksheet, do it on paper, then hand in a photo of your work.' : 'Open the link, do the work, then tap Mark done.'} />}</Field>
             <Field label="Due">{(id) => <Input id={id} type="date" value={form.dueAt} onChange={(e) => set({ dueAt: e.target.value })} />}</Field>
           </div>
         </Section>
