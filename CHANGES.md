@@ -12,6 +12,8 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   worksheet), so S49 now follows S54 and S55, and pdf.js moves to S54. S56 is one browser spec for the whole flow.
   Order: S53 (server, Zero) → S54 (her view) → S55 (the family's view) → S49 → S56. Phones (R11, after R10): the
   bottom bar goes, and a menu button slides the full sidebar in. docs/DESIGN.md gains both.
+  Also: S54 fixes OSA's two S48 leftovers on the same page ('Photos to check' at 0, and 'To check' showing for a
+  moment after Send back), and R12 makes the default Button 44px on touch screens.
 - **Tests edited:** none yet. R11 changes the locked tests that read the bottom bar; Axis updates them on R11's branch
   and logs it here.
 - **Why, and who approved:** Javaris, 2026-12-16 (via OSA): high priority, tablet-first, marking up is part of

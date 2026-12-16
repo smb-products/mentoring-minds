@@ -2773,6 +2773,7 @@
         "One compact floating toolbar, movable to either side, every tool at least 44px with an aria-label: Pen (default, red), Highlighter (yellow, see-through), Text, Stamps (Check, X, Star, 'Great job!'), Eraser (removes the mark it touches), Undo and Redo (per page), and three colours (red, blue, black) for the pen and text. The chosen tool and colour read as selected. It never covers the page's top-left corner on a phone, and on a tablet it stays in reach of her hand (a vertical bar at the side in landscape, a bar at the bottom in portrait).",
         "Smooth ink, tablet-first: strokes are smoothed (perfect-freehand), and an Apple Pencil's pressure changes the width (pointerType 'pen'). Palm rejection: once a pen has touched the page, a touch pointer never draws in that view; it pans and pinches instead. With no pen, one finger draws and two fingers pan and pinch-zoom; a two-finger gesture never leaves a mark. Pinch-zoom up to 4×, and a double-tap resets it. Drawing uses pointer events with touch-action: none on the canvas, so the page doesn't scroll under the pen. A mouse draws on a desktop.",
         "Saves as she goes: after each change, a debounced saveMarkup (about 1 second) for that page, and at once on page change and Done. The toolbar's status reads 'Saving…', then 'Saved' (calm: a small check, no toast, nothing that moves). A failed save says 'Not saved yet. Check your connection.' with 'Try again', keeps her marks, and Done asks before leaving unsaved marks. Her marks are a separate layer: the child's original page is never changed.",
+        "Two leftovers from OSA's S48 review, in the same page: (a) the 'To check' figure's note ('Photos to check…') shows only when there's something to check, not at 0; (b) after Save or Send back, the row shows its new status at once (wait for the refreshed assignment before closing, or update the row optimistically and roll back on a refusal), never 'To check' for a moment.",
         "Look: the app's tokens and docs/DESIGN.md, dark mode for the chrome (the page stays white paper). Tablet-first at 820×1180 and 1180×820, and it still works at 390×844 and 1280×800 with nothing scrolling sideways. Everything else in the Check drawer reads and works as after S48 (AGENTS.md rule 10).",
         "Tests: tests/e2e/s54-markup.spec.ts, on a production build, with the test fixture (it fails on console errors), signed in as vienne. Each test creates its own family, child and a SUBMITTED hand-in with db (a seeded image, and a one-page demo PDF in tests/e2e/files/). At 820×1180 with hasTouch: a pen-type pointer stroke (page.dispatchEvent PointerEvents with pointerType 'pen' and pressure) adds a mark, and db shows it in PhotoMarkup within 3 seconds with the status 'Saved'; after a pen stroke a touch drag adds nothing; a two-finger touch pinch adds nothing; Text, a Check stamp, Highlighter, Eraser, Undo and Redo each change the marks as named; Next goes to page 2 (the PDF) and its marks save under page 1 of that file. At 1180×820 the toolbar and the grading panel are at the sides; she marks page 1, picks 2 stars, 8 out of 10 and a note, and Save gives GRADED with the marks kept, in one view. At 820×1180 the grading sheet lowers and raises, and Send back with a note gives RETURNED. At 1280×800 a mouse stroke saves. At 390×844 it opens and saves. Reload and reopen: the marks are back. No pdf.worker request before the view opens. The whole browser suite passes.",
         "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots the check view (marking and grading) at 820×1180, 1180×820, 390 and 1280, then asks a lead to queue it."
@@ -2853,6 +2854,26 @@
       ],
       "hints": [
         "Javaris chose option A (2026-12-16, via OSA). It follows R10 so the shell's tablet work is in first. The Rail already has every link and the Account and Alerts controls: reuse it inside the slide-in panel rather than building a second sidebar."
+      ]
+    },
+    {
+      "id": "R12",
+      "title": "Polish: the shared Button's default size is 44px on touch screens too (R7 covered only xs and sm)",
+      "spec": "tests/e2e/r12-button-touch.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/ui/Button.jsx",
+        "tests/e2e/r12-button-touch.spec.ts",
+        "plan/reports/R12.md"
+      ],
+      "checks": [
+        "OSA (2026-12-16, from S48's screenshots): the shared Button's default size (md) is about 42px on a touch screen (Save and Send back in the Check drawer), because R7's pointer-coarse:h-[44px] covers only xs and sm. md gets pointer-coarse:h-[44px] too; lg is already taller. IconButton is unchanged (R7 did it). A mouse keeps today's sizes.",
+        "Look only (AGENTS.md rule 10): no label, layout or wording changes. tests/r7-touch.test.ts, tests/e2e/r7-touch.spec.ts and the design tests pass unchanged.",
+        "Tests: tests/e2e/r12-button-touch.spec.ts, on a production build, with the test fixture. In a hasTouch context at 390×844 and 820×1180 as vienne (her Large text) and as a parent, every visible default-size button on Today, Settings and a family page is at least 44px tall; with a mouse at 1280×800 they keep today's height (h-10). The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390 and 820×1180, then asks a lead to queue it."
+      ],
+      "hints": [
+        "One class in Button.jsx's md size. Nothing else in the plan touches Button.jsx, so it runs beside everything."
       ]
     }
   ]
