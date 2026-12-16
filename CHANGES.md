@@ -11,6 +11,8 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
   isn't widened). S57 also says 'Handed in on <date>.' and makes the hand-in page's back link 44px on touch; S55 now
   waits for S57, since both edit that page.
   S53 check 5 now says a lead adds the docs/CONTRACT.md lines, since builders can't edit it (Kade's amend; done on #291).
+  R11 check 2 (Soap's questions): the phone top row keeps the bell and account as today, beside the new menu button,
+  and Messages' height is R13's, so R11 doesn't edit the Messages pages.
 - **Tests edited:** none.
 - **Why, and who approved:** OSA's review of S47 and R10 (2026-12-16); the Messages fix is urgent because Vienne
   works on a tablet. Axis (lead).
