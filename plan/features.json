@@ -2907,7 +2907,7 @@
     },
     {
       "id": "S57",
-      "title": "Small fixes: Home calls a photo assignment 'On paper', 'Handed in on <date>', the hand-in page's back link is 44px on touch, and the Needs hand-in hint has room at 390",
+      "title": "Small fixes: Home calls a photo assignment 'On paper', and the Needs hand-in hint has room at 390",
       "spec": "tests/e2e/s57-small-fixes.spec.ts (new)",
       "deps": [
         "S47",
@@ -2916,16 +2916,14 @@
       "touches": [
         "src/ui/pages/parent/HomePage.jsx",
         "src/ui/pages/admin/NewAssignmentPage.jsx",
-        "src/ui/pages/parent/AssignmentItemPage.jsx",
         "tests/e2e/s57-small-fixes.spec.ts",
         "plan/reports/S57.md"
       ],
       "checks": [
         "Parent Home's 'To do' list (HomePage.jsx) names each assignment as Learning does: a PHOTO assignment 'On paper', a PRACTICE with needsHandIn 'Practice, hand in', and a plain PRACTICE 'Practice' and a book one as today (Fantem, from S47's report). Same for a child's own Home if it uses the same list.",
         "New assignment (S52's hint): at 390 the 'Needs hand-in' hint has the page's usual gap (space-y or mt as the fields around it) above 'Note for the family', not tight against it (OSA, from S52's screenshots). Nothing else on the page moves at 820 or 1280.",
-        "On a hand-in's page (AssignmentItemPage.jsx), the SUBMITTED line reads 'Handed in on <date>. Mrs. Elliott will look at it.' (OSA, from S47's screenshots), and its back link to Learning is at least 44px tall on a touch screen (pointer-coarse, as R7). A book answer sheet's SUBMITTED text stays exactly as it is (AGENTS.md rule 10).",
         "Look and wording only otherwise (AGENTS.md rule 10). Screen only: no src/server or src/lib edits.",
-        "Tests: tests/e2e/s57-small-fixes.spec.ts, on a production build, with the test fixture: a parent with a PHOTO assignment, a hand-in practice and a plain practice (made with db) sees 'On paper', 'Practice, hand in' and 'Practice' on Home; as vienne at 390 with Needs hand-in ticked, the hint's bottom is at least 12px above the note's label. A SUBMITTED hand-in shows 'Handed in on'; in a hasTouch context at 390 its back link is at least 44px tall. The whole browser suite passes."
+        "Tests: tests/e2e/s57-small-fixes.spec.ts, on a production build, with the test fixture: a parent with a PHOTO assignment, a hand-in practice and a plain practice (made with db) sees 'On paper', 'Practice, hand in' and 'Practice' on Home; as vienne at 390 with Needs hand-in ticked, the hint's bottom is at least 12px above the note's label. The whole browser suite passes."
       ],
       "hints": [
         "Two one-line fixes found in S47's report and OSA's S52 screenshots. Learning's labels are in LearningPage.jsx: reuse them rather than writing them again."

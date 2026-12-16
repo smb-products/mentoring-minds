@@ -16,7 +16,8 @@ import { fmtBytes, fmtDate, fmtDue } from '../../lib/format';
 import { useRouter } from '../../lib/router';
 import { KIND_META } from '../admin/ContentPage';
 
-const KIND = { BOOK: 'In the book', PRACTICE: 'Practice' };
+const KIND = { BOOK: 'In the book', PRACTICE: 'Practice', PHOTO: 'On paper' };
+const kindLabel = (a) => (a.kind === 'PRACTICE' && a.needsHandIn ? 'Practice, hand in' : KIND[a.kind]);
 
 /** /parent/learning — data: assignments.listForStudent, content.listResourcesForStudent */
 export default function ParentLearningPage() {
@@ -80,7 +81,7 @@ function ParentLearning() {
                       {w.status === 'RETURNED' && <StatusBadge status="RETURNED" />}
                     </div>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted-foreground">
-                      <span>{KIND[w.assignment.kind]}{w.assignment.kind === 'BOOK' && `, ${w.assignment.slots.length} questions`}</span>
+                      <span>{kindLabel(w.assignment)}{w.assignment.kind === 'BOOK' && `, ${w.assignment.slots.length} questions`}</span>
                       {w.draft?.length > 0 && <span className="text-brand">{w.draft.filter((d) => d.value).length} answered so far</span>}
                       <span className={cn(late && 'text-serious')}>{fmtDue(w.assignment.dueAt)}</span>
                     </div>
