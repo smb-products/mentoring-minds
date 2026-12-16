@@ -15,7 +15,8 @@ on:
     branches: [main]
     paths: ['prisma/migrations/**']
 
-# One at a time, and a waiting run is never cancelled by a newer one.
+# One at a time, never cancelled once it runs. GitHub keeps one pending run per group, so a newer run replaces an
+# older one still waiting for approval. That's harmless: the newer one checks out a later main with every migration.
 concurrency:
   group: migrate-production
   cancel-in-progress: false
@@ -55,10 +56,10 @@ jobs:
 
       # The commit the run started on, even if main moves while it waits for approval: what Javaris approved
       # is what runs.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0, pinned: this job holds the production URL
         with: { ref: '${{ github.sha }}' }
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0, pinned
         with: { node-version: 22, cache: npm }
 
       - run: npm ci
