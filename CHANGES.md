@@ -1,7 +1,11 @@
 # Changes to the spec
 
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
-behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
+behaviour: date, feature id, what changed, why, who approved.
+
+**New entries go in `changes/`, one file each** (`changes/README.md`; since 2026-12-16, Axis). Two queued PRs that
+both added an entry at the top of this file collided in the merge queue, which ignores `merge=union`. The entries
+below stay here as the record up to that day. Never edit them.
 
 ## 2026-12-16: Releasing, production migrations run from the Migrate production workflow
 - **Docs and CI:** `docs/DEPLOY.md` → Releasing. A merge with a migration now starts **Actions → Migrate

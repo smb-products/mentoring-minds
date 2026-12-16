@@ -56,7 +56,7 @@ Javaris clicked it through as Vienne and as a parent.
 - **A lead's small fix** skips the separate plan PR. It's on `f/<id>`, in the lead's own paths, and the same PR
   adds its plan entry with `"status": "review"` and real `checks`, plus `plan/reports/<id>.md`. When lint asks
   for `held` (a `PROTECT_MERGE` touch), it names the other lead. It opens `--draft` like any lead PR, and a spec
-  change still gets its `CHANGES.md` line. No lane claims it, and the checker takes it once it merges. Screens
+  change still gets its `changes/` entry. No lane claims it, and the checker takes it once it merges. Screens
   and pages (`src/ui`, `src/components`, `src/app` outside `api`) are feature code, so they stay a ready entry
   for a lane. `kit/plan.py lint` checks the entry.
 - An audit ticket (`"role": "audit"`, the production phase after W8) is run by the seat in its `"owner"`, not a
@@ -86,4 +86,4 @@ details of a security problem that isn't fixed yet. Name the ticket and say "det
 - Force pushes, pushes to `main`, merging your own PR.
 - Irreversible ops by an agent (destroy, prod migrate or seed, deleting data). Javaris runs them.
 - Claude trailers in commits or PRs (Co-Authored-By, Claude-Session, "Generated with").
-- Silent spec changes. They go in `CHANGES.md` with a date, a reason and who approved.
+- Silent spec changes. Each gets a file in `changes/` with a date, a reason and who approved.
