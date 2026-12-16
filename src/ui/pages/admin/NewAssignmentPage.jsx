@@ -140,7 +140,7 @@ export default function NewAssignmentPage() {
                   )}
                 </Field>
                 {canHandIn && (
-                  <div className="-mx-4 -my-2.5">
+                  <div className="-mx-4 -mt-2.5 mb-2.5">
                     <CheckRow checked={form.needsHandIn} onChange={(on) => set({ needsHandIn: on })}>
                       Needs hand-in
                       <span className="block text-small text-muted-foreground">The family hands in photos or a file of the finished pages, and you check them.</span>

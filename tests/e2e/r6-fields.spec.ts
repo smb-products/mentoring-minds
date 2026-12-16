@@ -178,8 +178,11 @@ test('Add session: "Keep it on my list of locations" is the app’s box, by clic
   // The native box is there for the screen reader, the keyboard and the click, but not drawn: it's invisible,
   // laid over the drawn box (amend: not sr-only, so places.spec's uncheck() still reaches it).
   expect(await css(keep, 'opacity')).toBe('0');
-  const [k, b] = [await keep.boundingBox(), await box.boundingBox()];
-  expect(Math.abs(k!.x - b!.x) + Math.abs(k!.y - b!.y) + Math.abs(k!.width - b!.width)).toBeLessThan(1);
+  // The drawer slides in, and the two boxes are measured one after the other, so wait until it has settled (T2).
+  await expect.poll(async () => {
+    const [k, b] = [await keep.boundingBox(), await box.boundingBox()];
+    return Math.abs(k!.x - b!.x) + Math.abs(k!.y - b!.y) + Math.abs(k!.width - b!.width);
+  }).toBeLessThan(1);
   await expect(keep).toBeChecked();
   const on = await css(box, 'background-color');
 
@@ -187,7 +190,9 @@ test('Add session: "Keep it on my list of locations" is the app’s box, by clic
   const at = (await box.boundingBox())!;
   await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
   await expect(keep).not.toBeChecked();
-  expect(await css(box, 'background-color')).not.toBe(on);
+  // The box fades its colour (transition-colors), and a read in the same frame as the change still gets the old
+  // one, so wait for it (T2).
+  await expect.poll(() => css(box, 'background-color')).not.toBe(on);
 
   // Space, from the keyboard: the ring shows on the box.
   await dialog.getByLabel('Where').focus();

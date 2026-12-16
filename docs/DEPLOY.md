@@ -105,22 +105,47 @@ Decision D5 (Javaris, 2026-11-26): production migrations are run by Javaris, nev
   stays on the last good deployment. Every later merge fails the same way until the migration is applied.
 - Vercel emails the team about a failed production deployment, and OSA sees it on the board.
 
-A merge without a migration needs nothing: it's live a few minutes later. For a merge **with** a migration:
+A merge without a migration needs nothing: it's live a few minutes later. For a merge **with** a migration
+(since 2026-12-16, Javaris: the **Migrate production** workflow, so he never types the database URL):
 
 1. Its production build fails with **PRODUCTION DATABASE NOT UP TO DATE**. The live site is unchanged.
-2. Javaris migrates, from the fresh clone in `PRODUCTION_SETUP.md` Part 6:
-   ```bash
-   cd ~/mm-prod-ops && git pull && npm ci
-   read -rsp 'Neon main (production) DIRECT url: ' DIRECT_URL && echo && export DIRECT_URL DATABASE_URL="$DIRECT_URL"
-   npx prisma migrate status     # lists the new migration(s) as not yet applied
-   npx prisma migrate deploy
-   unset DIRECT_URL DATABASE_URL
-   ```
-   The live (older) code keeps working, because migrations here only add (see **Changing the database later**).
-3. **Vercel → Deployments**, the newest failed Production deployment, **⋯ → Redeploy**. This time the check
-   passes, and it goes live when it's ready.
+2. The same merge starts **Actions → Migrate production** (`.github/workflows/migrate-production.yml`), which
+   waits for Javaris. GitHub emails him and shows it in the GitHub app: **Review deployments →
+   production-migrate → Approve and deploy** (a phone works). Nothing touches production before he approves.
+3. Once approved, it runs from the commit that started it: `prisma migrate status` (lists what's missing),
+   `prisma migrate deploy`, `prisma migrate status` again (must say up to date), then calls the Vercel deploy
+   hook. That builds main again; the check passes and it goes live when it's ready. The live (older) code keeps
+   working meanwhile, because migrations here only add (see **Changing the database later**).
+
+D5 holds: every run waits for Javaris, and the workflow never seeds, resets, pushes the schema or runs
+`migrate dev`. To run it by hand (say, after a failed run): **Actions → Migrate production → Run workflow**
+on main, then approve it. A run that fails before `migrate deploy` changed nothing; read its log, fix, run again.
 
 A transient database error fails a production build the same way. Redeploy it; nothing went live.
+
+**One-time setup (Javaris).** Atlas created the `production-migrate` environment (Settings → Environments):
+Javaris is its only required reviewer, admins can't bypass it, and only `main` can deploy to it. Its two
+secrets are entered by Javaris and never seen by an agent:
+
+- `PROD_DIRECT_URL`: Neon → the production project → **Connect** → the main branch, **Connection pooling off**
+  (the direct URL; the workflow refuses a `-pooler` host). Reset the role's password first if it was ever
+  pasted anywhere, then also update `DATABASE_URL` and `DIRECT_URL` in Vercel (**1. Neon** above, step 4).
+- `VERCEL_DEPLOY_HOOK`: Vercel → the project → **Settings → Git → Deploy Hooks**, name `migrate-production`,
+  branch `main`, **Create Hook**, copy the URL.
+
+Both go in **Settings → Environments → production-migrate → Environment secrets → Add environment secret**.
+The repo is public, so its Action logs are too: the workflow masks the database host, user and password
+before any step prints them.
+
+**Without the workflow** (GitHub down, say), Javaris migrates from the fresh clone in `PRODUCTION_SETUP.md`
+Part 6, then redeploys the newest failed Production deployment (**Vercel → Deployments → ⋯ → Redeploy**):
+```bash
+cd ~/mm-prod-ops && git pull && npm ci
+read -rsp 'Neon main (production) DIRECT url: ' DIRECT_URL && echo && export DIRECT_URL DATABASE_URL="$DIRECT_URL"
+npx prisma migrate status     # lists the new migration(s) as not yet applied
+npx prisma migrate deploy
+unset DIRECT_URL DATABASE_URL
+```
 
 ## Rollback
 

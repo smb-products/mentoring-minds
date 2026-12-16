@@ -1,0 +1,93 @@
+name: Migrate production
+
+# Applies new migrations to the production database, then redeploys production (docs/DEPLOY.md → Releasing).
+# Decision D5 holds: nothing touches production until Javaris approves the run. The job uses the
+# `production-migrate` environment, which waits for its one required reviewer (Javaris) and only deploys from
+# main. Its two secrets are entered by Javaris in Settings → Environments → production-migrate; no agent sees them.
+#   PROD_DIRECT_URL      Neon's direct (unpooled) URL for the production branch
+#   VERCEL_DEPLOY_HOOK   a Vercel deploy hook on main (Settings → Git → Deploy Hooks)
+# This workflow only runs `prisma migrate status` and `prisma migrate deploy`. Never seed, reset, db push or
+# migrate dev here: those can lose data, and they stay Javaris's to run by hand.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['prisma/migrations/**']
+
+# One at a time, never cancelled once it runs. GitHub keeps one pending run per group, so a newer run replaces an
+# older one still waiting for approval. That's harmless: the newer one checks out a later main with every migration.
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    # Only from main (the environment allows only main too). A run started from another branch is skipped.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-migrate
+    steps:
+      - name: Check the secrets and hide the database host in the log
+        # The repo is public, so its logs are too. Prisma prints the host; mask it (and the user and password)
+        # before any step can print them.
+        env:
+          URL: ${{ secrets.PROD_DIRECT_URL }}
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          [ -n "$URL" ] || { echo "::error::PROD_DIRECT_URL isn't set in the production-migrate environment."; exit 1; }
+          [ -n "$HOOK" ] || { echo "::error::VERCEL_DEPLOY_HOOK isn't set in the production-migrate environment."; exit 1; }
+          python3 - <<'EOF'
+          import os
+          from urllib.parse import urlsplit, unquote
+          u = urlsplit(os.environ["URL"])
+          for part in {u.hostname, u.username, u.password and unquote(u.password), u.password}:
+              if part and len(part) >= 4:  # a tiny value would blank that text all over the log
+                  print(f"::add-mask::{part}")
+          if u.scheme not in ("postgres", "postgresql") or not u.hostname:
+              raise SystemExit("::error::PROD_DIRECT_URL isn't a postgres:// URL.")
+          if "-pooler" in u.hostname:
+              raise SystemExit("::error::PROD_DIRECT_URL is Neon's pooled URL. Migrations need the direct one (no -pooler in the host).")
+          EOF
+
+      # The commit the run started on, even if main moves while it waits for approval: what Javaris approved
+      # is what runs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0, pinned: this job holds the production URL
+        with: { ref: '${{ github.sha }}' }
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0, pinned
+        with: { node-version: 22, cache: npm }
+
+      - run: npm ci
+
+      - name: "Before: what production is missing"
+        # Exits non-zero while a migration is pending, which is the usual reason for this run.
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: |
+          npx prisma migrate status || echo "Pending migrations above (expected). Applying them next."
+
+      - name: Apply the migrations
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: npx prisma migrate deploy
+
+      - name: "After: production is up to date"
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: npx prisma migrate status
+
+      - name: Redeploy production
+        # Builds main again. Its migration check now passes, so it goes live (auto-assign is on).
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          curl -fsS -X POST "$HOOK" -o /dev/null
+          echo "Production redeploy started from main. It's live in a few minutes: Vercel → Deployments."

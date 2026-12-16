@@ -2,12 +2,12 @@
 """kit/heal.py: a lane PR that conflicts with main heals itself.
 
 GitHub calls a PR CONFLICTING (mergeable_state "dirty") when its own merge fails, even where git's
-union driver (.gitattributes: CHANGES.md, progress.md) would merge cleanly. For an f/* or h/* PR:
+union driver (.gitattributes: progress.md) would merge cleanly. For an f/* or h/* PR:
 merge origin/main into the branch in a temporary detached worktree, rerun the fast checks
 (WT_SETUP_CMD, TYPECHECK_CMD, with LANE_ENV), and push without force. A real conflict, a failing
 check, or a PROTECT_MERGE file changed on both sides goes to OSA and the leads instead.
 Held plan/* and ops/* PRs heal the same way, but only when every file both sides changed is a union
-file (CHANGES.md, progress.md); anything else stays with the lead who owns the PR.
+file (.gitattributes: progress.md); anything else stays with the lead who owns the PR.
 Each (branch head, main) pair is tried once.
 
   heal.py            heal every conflicting open f/*, h/*, plan/* and ops/* PR (refresh does this too)

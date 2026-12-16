@@ -1,8 +1,43 @@
 # Changes to the spec
 
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
-behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
+behaviour: date, feature id, what changed, why, who approved.
 
+**New entries go in `changes/`, one file each** (`changes/README.md`; since 2026-12-16, Axis). Two queued PRs that
+both added an entry at the top of this file collided in the merge queue, which ignores `merge=union`. The entries
+below stay here as the record up to that day. Never edit them.
+
+## 2026-12-16: Releasing, production migrations run from the Migrate production workflow
+- **Docs and CI:** `docs/DEPLOY.md` → Releasing. A merge with a migration now starts **Actions → Migrate
+  production** (`.github/workflows/migrate-production.yml`), which waits for Javaris's approval in the
+  `production-migrate` environment, then runs `prisma migrate status`, `prisma migrate deploy`, `status` again,
+  and redeploys production through a Vercel deploy hook. The database URL and the hook are that environment's
+  secrets, entered by Javaris. The manual steps stay as the fallback.
+- **Why, and who approved:** so Javaris never types or pastes the production database URL again (it reached a
+  chat). D5 holds: no production migration runs without his approval. Javaris (option A, 2026-12-16, via OSA).
+
+## 2026-12-16: R13, Messages fills the screen (urgent); R14, picker and tabs 44px by touch; S57 grows
+- **What changes:** new R13, next for a lane: Messages (Vienne's and a parent's) fills the screen's height at every
+  text size, with the thread scrolling inside and the composer always in view, growing to about 4 lines. Today at
+  Large text the composer starts below the fold on a tablet and a laptop, and a two-line reply clips at 768. New R14:
+  PhotoPicker's Remove and arrow buttons and the shared Tabs are 44px on touch (R12 is already being built, so it
+  isn't widened). S57 also says 'Handed in on <date>.' and makes the hand-in page's back link 44px on touch; S55 now
+  waits for S57, since both edit that page.
+  S53 check 5 now says a lead adds the docs/CONTRACT.md lines, since builders can't edit it (Kade's amend; done on #291).
+  R11 check 2 (Soap's questions): the phone top row keeps the bell and account as today, beside the new menu button,
+  and Messages' height is R13's, so R11 doesn't edit the Messages pages.
+- **Tests edited:** none.
+- **Why, and who approved:** OSA's review of S47 and R10 (2026-12-16); the Messages fix is urgent because Vienne
+  works on a tablet. Axis (lead).
+
+## 2026-12-16: R10's list column on tablets only; R11 keeps the page when a phone turns; S57, two small fixes
+- **What changes:** R10 check 1 narrows the Messages list column to 15rem on tablets only (768–1023px); a desktop
+  keeps 18rem and 21rem, as its other checks say (Soap's amend). R11 adds a check: the page stays in one tree at
+  every width, so turning a phone sideways no longer remounts it and drops chosen photos or typed text (Fantem,
+  from S47's report; S46 has it too). New S57: Home names a photo assignment 'On paper' as Learning does, and the
+  Needs hand-in hint gets the usual gap above the note at 390 (OSA, from S52's screenshots).
+- **Tests edited:** none.
+- **Why, and who approved:** Axis (lead), from the builders' reports and OSA's review; no change of scope.
 ## 2026-12-16: T1, k2-accounts "two tabs" waits out a navigation the app already started
 - **Tests edited:** tests/e2e/k2-accounts.spec.ts, the last step of "two tabs": the focus event it sends after
   bringToFront() now accepts that the page is already navigating to Today (the acting bar reacts to

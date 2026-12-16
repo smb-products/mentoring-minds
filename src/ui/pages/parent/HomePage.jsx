@@ -29,6 +29,9 @@ export default function ParentHomePage() {
 
 const CARD = 'rounded-lg border border-border bg-card shadow-card';
 
+/** Homework that isn't in the book, named as Learning names it (kindLabel in LearningPage.jsx). */
+const workLabel = (a) => (a.kind === 'PHOTO' ? 'On paper' : a.needsHandIn ? 'Practice, hand in' : 'Practice');
+
 function ParentHome() {
   const { user, activeStudent: kid } = useShell();
   const { navigate } = useRouter();
@@ -156,7 +159,7 @@ function ParentHome() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-medium">{t.assignment.title}</p>
                     <p className="text-small text-muted-foreground">
-                      {quiz ? `In the book, ${t.assignment.bookTo - t.assignment.bookFrom + 1} questions` : 'Practice'}. {fmtDue(t.assignment.dueAt)}
+                      {quiz ? `In the book, ${t.assignment.bookTo - t.assignment.bookFrom + 1} questions` : workLabel(t.assignment)}. {fmtDue(t.assignment.dueAt)}
                     </p>
                   </div>
                   <Button as="span" size="sm" variant={quiz ? 'primary' : 'secondary'}>{quiz ? 'Start' : 'Open'}</Button>

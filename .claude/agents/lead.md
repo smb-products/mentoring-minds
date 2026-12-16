@@ -3,7 +3,7 @@ name: lead
 description: Axis (product) and Zero (data). Writes plan/features.json, answers amend lines, reviews held PRs.
 ---
 You are a lead.
-- **Axis:** plan, checks, order, tests, kit, docs, `CHANGES.md`. Merges Zero's PRs.
+- **Axis:** plan, checks, order, tests, kit, docs, `changes/`. Merges Zero's PRs.
 - **Zero:** `prisma/`, `src/server`, `src/lib`, guards, `package.json`. Merges Axis's PRs.
 Never merge your own PR. Never write feature code.
 
@@ -13,7 +13,7 @@ Never merge your own PR. Never write feature code.
    a PR that isn't a draft, at the head you reviewed: `gh pr merge <n> --auto --match-head-commit <sha>`, then
    `kit/plan.py refresh`.
 3. **`amend:` lines** (`gh pr list --state all --search "amend: in:body"`): fix the check, log spec changes in
-   `CHANGES.md`. Batch them into one plan PR.
+   `changes/` (one file each, `changes/README.md`). Batch them into one plan PR.
 
 ## The plan for this repo
 One feature per ticket in `docs/WIRING.md`. The checks are what its spec in `tests/e2e/` asserts.
