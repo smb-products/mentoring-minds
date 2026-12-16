@@ -3,6 +3,15 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-16: R10's list column on tablets only; R11 keeps the page when a phone turns; S57, two small fixes
+- **What changes:** R10 check 1 narrows the Messages list column to 15rem on tablets only (768–1023px); a desktop
+  keeps 18rem and 21rem, as its other checks say (Soap's amend). R11 adds a check: the page stays in one tree at
+  every width, so turning a phone sideways no longer remounts it and drops chosen photos or typed text (Fantem,
+  from S47's report; S46 has it too). New S57: Home names a photo assignment 'On paper' as Learning does, and the
+  Needs hand-in hint gets the usual gap above the note at 390 (OSA, from S52's screenshots).
+- **Tests edited:** none.
+- **Why, and who approved:** Axis (lead), from the builders' reports and OSA's review; no change of scope.
+
 ## 2026-12-16: Mrs. Elliott marks up handed-in work as she grades (S53–S56, new feature), and phones get the sidebar (R11)
 - **What changes:** checking a hand-in becomes one full-screen view where she marks up each page (pen, highlighter,
   text, stamps, eraser, undo and redo; smooth ink with Apple Pencil pressure and palm rejection) and gives stars, a
