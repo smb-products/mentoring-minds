@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-16: T1, k2-accounts "two tabs" waits out a navigation the app already started
+- **Tests edited:** tests/e2e/k2-accounts.spec.ts, the last step of "two tabs": the focus event it sends after
+  bringToFront() now accepts that the page is already navigating to Today (the acting bar reacts to
+  visibilitychange first) and rethrows any other error. It still waits for /admin/today. Nothing else changed.
+- **Why, and who approved:** it failed 4 of 30 runs on a production build, always at that step and always after
+  the check that no message reached the other family had passed (plan/reports/T1.md). After the change, 60 of 60
+  passed beside three lanes' suites. Axis (lead, T1); w5-assignments:44 passed 60 of 60 and is unchanged.
+
 ## 2026-12-16: Mrs. Elliott marks up handed-in work as she grades (S53–S56, new feature), and phones get the sidebar (R11)
 - **What changes:** checking a hand-in becomes one full-screen view where she marks up each page (pen, highlighter,
   text, stamps, eraser, undo and redo; smooth ink with Apple Pencil pressure and palm rejection) and gives stars, a
