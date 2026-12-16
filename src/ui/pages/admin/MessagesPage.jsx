@@ -2,7 +2,7 @@
 
 import { MessagesSquare } from 'lucide-react';
 import { api, useQuery } from '../../api';
-import { Thread } from '../../components/messages/Thread';
+import { fillPage, Thread } from '../../components/messages/Thread';
 import { Avatar, Empty, PageHeader, Section } from '../../components/ui/Display';
 import { useShell } from '../../components/shell/ShellContext';
 import { cn } from '../../lib/cn';
@@ -71,9 +71,8 @@ export default function AdminMessagesPage({ params = {} }) {
     return active ? (
       <>
         <PageHeader back={{ href: '/admin/messages', label: 'Messages' }} title={active.parent.name} subtitle={`Parent of ${active.students.map((s) => s.firstName).join(' and ')}`} />
-        {/* Large and Extra large text zoom the app (globals.css), and 100dvh zooms with it: divide it back out.
-            The floor stays low so a 390×664 iPhone at Extra large still fits; the messages scroll inside. */}
-        <div className="-mx-4 flex h-[calc(100dvh-19.5rem)] min-h-[12rem] flex-col border-y border-border [[data-text=LARGE]_&]:h-[calc(100dvh/1.125-19.5rem)] [[data-text=XLARGE]_&]:h-[calc(100dvh/1.25-19.5rem)]">
+        {/* The floor stays low so a 390×664 iPhone at Extra large still fits; the messages scroll inside. */}
+        <div ref={fillPage} className="-mx-4 flex min-h-[11rem] flex-col border-y border-border">
           <Thread conversationId={active.id} className="h-full" />
         </div>
       </>
@@ -95,7 +94,7 @@ export default function AdminMessagesPage({ params = {} }) {
       <PageHeader title="Messages" subtitle="One conversation per family." />
       {/* A tablet's inbox column is narrower, so the open thread gets the room. By mode, like the compact rail: a
           1280px desktop at Large text is also below @4xl/page, and its column stays 18rem. */}
-      <section className={cn('grid h-[calc(100dvh-10rem)] min-h-[30rem] overflow-hidden rounded-lg border border-border bg-card shadow-card @4xl/page:grid-cols-[18rem_minmax(0,1fr)] @5xl/page:grid-cols-[21rem_minmax(0,1fr)]', mode === 'tablet' ? 'grid-cols-[15rem_minmax(0,1fr)]' : 'grid-cols-[18rem_minmax(0,1fr)]')}>
+      <section ref={fillPage} className={cn('grid min-h-[11rem] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-lg border border-border bg-card shadow-card @4xl/page:grid-cols-[18rem_minmax(0,1fr)] @5xl/page:grid-cols-[21rem_minmax(0,1fr)]', mode === 'tablet' ? 'grid-cols-[15rem_minmax(0,1fr)]' : 'grid-cols-[18rem_minmax(0,1fr)]')}>
         <div className="min-h-0 overflow-y-auto border-r border-border">{inbox}</div>
         {active ? (
           <Thread key={active.id} conversationId={active.id} header={threadHeader} className="h-full" />
