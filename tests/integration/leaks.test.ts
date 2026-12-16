@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { as, db, freshDemo, ok, valuesOf } from './helpers';
+import * as accounts from '@/server/accounts';
 import * as assignments from '@/server/assignments';
 import * as books from '@/server/books';
 import * as content from '@/server/content';
@@ -113,6 +114,42 @@ describe('what a family can read', () => {
     expect(valuesOf(all, 'sharedWith')).toEqual([]);
     expect(valuesOf(all, 'shares')).toEqual([]);
     expect(valuesOf(all, 'storageKey')).toEqual([]);
+  });
+
+  it('Vienne’s marks on a hand-in wait until she has checked it, and never reach another family (S53)', async () => {
+    const upload = (by: string, key: string) => db.fileAsset.create({ data: { storageKey: `files/leaks-${key}.jpg`, filename: `${key}.jpg`, mimeType: 'image/jpeg', sizeBytes: 10, uploadedById: by, uploadedAt: new Date() } });
+    const page = await upload('u_admin', 'page');
+    const photo = await upload('u_ana', 'handin');
+    as('u_admin');
+    ok(await accounts.createStudentLogin({ studentId: 's_mateo' }));
+    const login = (await db.student.findUniqueOrThrow({ where: { id: 's_mateo' } })).loginId!;
+    const a = ok(await assignments.createPhotoAssignment({ title: 'Leak sweep: marks', pages: [page.id], studentIds: ['s_mateo', 's_noah'] }));
+    const submissionId = (await db.submission.findFirstOrThrow({ where: { assignmentId: a.id, studentId: 's_mateo' } })).id;
+    as('u_ana');
+    ok(await assignments.submitPhotoWork({ submissionId, photos: [photo.id] }));
+    as('u_admin');
+    ok(await assignments.saveMarkup({ submissionId, fileId: photo.id, page: 1, marks: { texts: [{ x: 0.1, y: 0.1, text: 'LEAK-MARK', color: 'red' }] } }));
+
+    const reads = async () => {
+      const parent = await everythingParentCanRead('u_ana', ['s_mateo', 's_lucia']);
+      const other = await everythingParentCanRead('u_grace', ['s_noah']);
+      as(login);
+      const child = ok(await assignments.listForStudent({ studentId: 's_mateo' }));
+      return { parent, child, other };
+    };
+    const draft = await reads(); // SUBMITTED: she may still be marking
+    expect(valuesOf(draft, 'markup').flat()).toEqual([]);
+    expect(JSON.stringify(draft)).not.toContain('LEAK-MARK');
+
+    as('u_admin');
+    ok(await assignments.gradePhotoWork({ submissionId, stars: 3 }));
+    const checked = await reads();
+    expect(JSON.stringify(checked.parent)).toContain('LEAK-MARK');
+    expect(JSON.stringify(checked.child)).toContain('LEAK-MARK');
+    expect(valuesOf(checked.other, 'markup').flat()).toEqual([]);
+    expect(JSON.stringify(checked.other)).not.toContain('LEAK-MARK');
+    as('u_grace');
+    expect((await assignments.listForStudent({ studentId: 's_mateo' })).ok).toBe(false);
   });
 
   it('results come back as plain JSON: dates are ISO strings', async () => {
