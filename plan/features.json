@@ -2934,17 +2934,17 @@
     },
     {
       "id": "R14",
-      "title": "Touch targets, round 3: PhotoPicker's Remove and arrows, and the shared tabs, are 44px on touch",
+      "title": "Touch targets, round 3: PhotoPicker's Remove and arrows, and the page tabs, are 44px on touch",
       "spec": "tests/e2e/r14-touch-picker-tabs.spec.ts (new)",
       "deps": [],
       "touches": [
         "src/ui/components/learning/PhotoPicker.jsx",
-        "src/ui/components/ui/Tabs.jsx",
+        "src/ui/components/shell/Masthead.jsx",
         "tests/e2e/r14-touch-picker-tabs.spec.ts",
         "plan/reports/R14.md"
       ],
       "checks": [
-        "OSA (2026-12-16, from S47's screenshots): on a touch screen (pointer: coarse), PhotoPicker's Remove (41px) and its Move earlier / Move later arrows (38–39px wide) are at least 44×44px, and so are the shared Tabs (src/ui/components/ui/Tabs.jsx; Learning's To do / Redo / Done are 38px tall). With a mouse they keep today's sizes. Use pointer-coarse: as R7 did, h-[44px] and min-w-[44px] (the root is 15px, so h-11 is only 41px).",
+        "OSA (2026-12-16, from S47's screenshots): on a touch screen (pointer: coarse), PhotoPicker's Remove (41px) and its Move earlier / Move later arrows (38–39px wide) are at least 44×44px, and so are the page tabs (drawn by src/ui/components/shell/Masthead.jsx through PageHeader; Learning's To do / Redo / Done are 38px tall; amended 2026-12-16: ui/Tabs.jsx isn't used, Soap's question). With a mouse they keep today's sizes. Use pointer-coarse: as R7 did, h-[44px] and min-w-[44px] (the root is 15px, so h-11 is only 41px).",
         "Look only (AGENTS.md rule 10): labels, order and wording stay; tests/e2e/r7-touch.spec.ts, s46 and s47 specs and the design tests pass unchanged.",
         "Tests: tests/e2e/r14-touch-picker-tabs.spec.ts, on a production build, with the test fixture. In a hasTouch context at 390×844 and 820×1180, as a parent on a hand-in with two photos added (tests/e2e/files/page.png) and on Learning: each Remove, Move earlier and Move later button and each Learning tab is at least 44px tall and wide; at 1280×800 with a mouse they keep today's height. The whole browser suite passes."
       ],
