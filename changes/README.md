@@ -7,7 +7,8 @@ behaviour gets **one file here**, in the same PR as the change. Entries up to 20
   approved; the topic is a few lowercase words with dashes, usually starting with the feature id.
 - **One file per entry, never edited after it merges.** A later change gets its own file. Separate files mean two
   PRs never touch the same lines, so the merge queue never drops one for the other's entry.
-- **Newest first** is the folder sorted by name, newest at the bottom: `ls changes/`.
+- **Order:** the names start with the date, so `ls changes/` lists them oldest first and the newest last (with
+  this README among them).
 
 ```markdown
 # 2026-12-16: <feature id>, <what changed, in one line>
