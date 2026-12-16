@@ -2788,8 +2788,6 @@
         "package.json",
         "package-lock.json",
         "public/pdfjs/",
-        ".gitignore",
-        "scripts/copy-pdfjs.mjs",
         "src/ui/components/markup/",
         "src/ui/pages/admin/AssignmentPage.jsx",
         "tests/e2e/s54-markup.spec.ts",
@@ -2797,8 +2795,7 @@
         "plan/reports/S54.md"
       ],
       "checks": [
-        "One shared canvas in src/ui/components/markup/ (AnnotationCanvas.jsx and its parts) that S49 (the child writes on a worksheet) and S55 (the family's read-only view) reuse: it draws a page (an image, or one page of a PDF through pdf.js) and an editable vector layer above it in S53's marks format, sharp for the screen (devicePixelRatio), in 0–1 page coordinates. A read-only mode draws the marks without tools. New dependencies, for Zero to approve: exactly perfect-freehand 1.2.3 (MIT, no dependencies) for smooth strokes, and exactly pdfjs-dist 6.5.438 (Apache-2.0; ≥ 4.2.67, which has the font-eval fix) for PDF pages, both pinned with no ^ or ~ and named in the report (if 6.5.438 can't meet a check below, the report names the version used and why, for Zero), run with isEvalSupported: false, its worker served from the app's own origin (public/pdfjs/ or bundled), loaded with import() only when a marking view opens, and the PDF fetched from /api/files/<id> with the session. No new route, and no next.config.ts header change. npm audit shows nothing new at high or critical (AGENTS.md rule 14).",
-        "pdf.js's assets (its worker, wasm/ and standard_fonts/) are served from /pdfjs/ on the app's own origin, copied from node_modules/pdfjs-dist by scripts/copy-pdfjs.mjs, which package.json's postinstall runs after what it runs today (so npm ci, CI and Vercel's build all get them, always matching the pinned version). public/pdfjs/ is in .gitignore: the copies are never committed. The script uses only node: built-ins, exits non-zero if a source is missing, and runs on Linux and macOS (amended 2026-12-16, Zero's suggestion from Fantem's question).",
+        "One shared canvas in src/ui/components/markup/ (AnnotationCanvas.jsx and its parts) that S49 (the child writes on a worksheet) and S55 (the family's read-only view) reuse: it draws a page (an image, or one page of a PDF through pdf.js) and an editable vector layer above it in S53's marks format, sharp for the screen (devicePixelRatio), in 0–1 page coordinates. A read-only mode draws the marks without tools. New dependencies, for Zero to approve: exactly perfect-freehand 1.2.3 (MIT, no dependencies) for smooth strokes, and exactly pdfjs-dist 6.5.438 (Apache-2.0; ≥ 4.2.67, which has the font-eval fix) for PDF pages, both pinned with no ^ or ~ and named in the report (if 6.5.438 can't meet a check below, the report names the version used and why, for Zero), with no eval in the pdf.js we serve (6.5.438 has no isEvalSupported option; amended 2026-12-16, Fantem), its worker bundled, its worker served from the app's own origin (public/pdfjs/ or bundled), loaded with import() only when a marking view opens, and the PDF fetched from /api/files/<id> with the session. No new route, and no next.config.ts header change. npm audit shows nothing new at high or critical (AGENTS.md rule 14). Serving pdf.js's wasm/ and standard_fonts/ is S58's (amended 2026-12-16: S54 was built before #297 added it).",
         "Marking up is part of grading, one step (Javaris, 2026-12-16): on a hand-in (PHOTO, or Practice with needsHandIn), 'Check' and 'Photos' open one full-screen view instead of S48's drawer. It keeps S48's dialog name 'Check <first name>’s work', its subtitle, and every control and label S48's spec reads (the 'Stars' radio group, 'Score', 'Out of', 'Note for the family (optional)', 'Save', 'Send back', their toasts and refusals), so tests/e2e/s48-photo-grading.spec.ts passes unchanged. The view: the page as large as the screen allows, the marking toolbar, a page strip of thumbnails with 'Page n of m' and Previous/Next, and a grading panel with those controls. At 1180×820 and on a desktop the panel is a column at the side, always open. At 820×1180 and on a phone it's a sheet at the bottom that she can lower to see the whole page and raise to grade. A done dot sits on each strip thumbnail that has her marks. Save and Send back first save any unsaved marks. A book answer sheet's check is unchanged.",
         "One compact floating toolbar, movable to either side, every tool at least 44px with an aria-label: Pen (default, red), Highlighter (yellow, see-through), Text, Stamps (Check, X, Star, 'Great job!'), Eraser (removes the mark it touches), Undo and Redo (per page), and three colours (red, blue, black) for the pen and text. The chosen tool and colour read as selected. It never covers the page's top-left corner on a phone, and on a tablet it stays in reach of her hand (a vertical bar at the side in landscape, a bar at the bottom in portrait).",
         "Smooth ink, tablet-first: strokes are smoothed (perfect-freehand), and an Apple Pencil's pressure changes the width (pointerType 'pen'). Palm rejection: once a pen has touched the page, a touch pointer never draws in that view; it pans and pinches instead. With no pen, one finger draws and two fingers pan and pinch-zoom; a two-finger gesture never leaves a mark. Pinch-zoom up to 4×, and a double-tap resets it. Drawing uses pointer events with touch-action: none on the canvas, so the page doesn't scroll under the pen. A mouse draws on a desktop.",
@@ -2995,6 +2992,33 @@
       ],
       "hints": [
         "As T1 did for k2-accounts 'two tabs'. r6-fields.spec.ts isn't an acceptance spec (not w*), but it's merged, so only a lead edits it."
+      ]
+    },
+    {
+      "id": "S58",
+      "held": "zero",
+      "title": "pdf.js's decoders and fonts are served, so JBIG2 and JPEG 2000 scans show in the marking view (and no eval in the pdf.js we serve)",
+      "spec": "tests/e2e/s58-pdfjs-assets.spec.ts (new)",
+      "deps": [
+        "S54"
+      ],
+      "touches": [
+        "scripts/copy-pdfjs.mjs",
+        ".gitignore",
+        "package.json",
+        "src/ui/components/markup/usePages.js",
+        "tests/e2e/s58-pdfjs-assets.spec.ts",
+        "tests/e2e/files/",
+        "plan/reports/S58.md"
+      ],
+      "checks": [
+        "pdf.js's wasm/ and standard_fonts/ are served from /pdfjs/ (the worker stays bundled, as S54 built it) on the app's own origin, copied from node_modules/pdfjs-dist by scripts/copy-pdfjs.mjs, which package.json's postinstall runs after what it runs today (so npm ci, CI and Vercel's build all get them, always matching the pinned version). public/pdfjs/ is in .gitignore: the copies are never committed. The script uses only node: built-ins, exits non-zero if a source is missing, and runs on Linux and macOS (Zero's suggestion; moved from S54, 2026-12-16).",
+        "usePages.js's getDocument gets wasmUrl and standardFontDataUrl under /pdfjs/, so a PDF scanned as JBIG2 or JPEG 2000 renders in the marking view instead of coming out blank. If a page still can't be drawn, the view says 'This page can’t be shown here. Open the original.' with the original's link, never a silent blank.",
+        "Tests: tests/e2e/s58-pdfjs-assets.spec.ts, on a production build, with the test fixture: after npm ci, public/pdfjs/ holds wasm/ and standard_fonts/ and git status shows nothing new there; as vienne, a submission whose hand-in is a one-page JPEG 2000 PDF (a demo file in tests/e2e/files/, made from a blank page) opens in the marking view with the page's canvas painted (not all one colour), and /pdfjs/ requests return 200 only once the view opens. It also reads every pdf.js file the marking view loads (the pdf.mjs chunk and the bundled worker, from .next/static) and finds no eval( or new Function( in any of them (S54's 'no eval in the pdf.js we serve'). The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report."
+      ],
+      "hints": [
+        "Fantem's S54 report, 'Known gap'. pdfjs-dist 6.5.438 is pinned (Zero approved it in S54)."
       ]
     }
   ]
