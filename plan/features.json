@@ -2978,7 +2978,7 @@
       "id": "T2",
       "role": "lead",
       "owner": "axis",
-      "status": "ready",
+      "status": "review",
       "held": "zero",
       "title": "Flake seen once in S57's full run: r6-fields 'Keep it on my list of locations' (lead ticket, RULES.md → Tests)",
       "spec": "tests/e2e/r6-fields.spec.ts",
