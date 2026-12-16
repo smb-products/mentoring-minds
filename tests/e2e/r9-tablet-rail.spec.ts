@@ -198,6 +198,24 @@ for (const viewport of [{ width: 1180, height: 820 }, { width: 1280, height: 800
   });
 }
 
+test('the compact rail reads the same to a screen reader as the full sidebar: every link, count and button', async ({ browser, db }) => {
+  await childLogin(db, 'mateo.r9.names');
+  for (const person of PEOPLE) {
+    const s = await open(browser, person.who, { width: 1280, height: 800 }, 'mateo.r9.names');
+    await settle(s.page, person.url);
+    const account = sidebar(s.page).getByRole('button', { name: /^Account: .+ (Admin|Parent|Student)$/ });
+    await expect(account).toBeVisible();
+    // Only the name printed under the logo goes (check 3); the logo link keeps its own name.
+    const full = (await sidebar(s.page).ariaSnapshot()).replace(/\n\s*- text: Mentoring Minds(?=\n)/, '');
+    await s.page.setViewportSize({ width: 820, height: 1180 });
+    await expect(sidebar(s.page)).toHaveAttribute('data-compact', '');
+    await expect(account, `${person.who}: the name and the role stay two words`).toBeVisible();
+    expect(await sidebar(s.page).ariaSnapshot(), person.who).toBe(full);
+    expect(s.errors).toEqual([]);
+    await s.close();
+  }
+});
+
 test('with the Largest text size at 820×1180 no link label overflows the panel', async ({ browser, db }) => {
   await db.user.updateMany({ where: { id: { in: ['u_admin', 'u_ana'] } }, data: { textSize: 'XLARGE' } });
   await childLogin(db, 'mateo.r9.xl');

@@ -144,7 +144,7 @@ export function Rail() {
           >
             <span className="sr-only">Account: </span>
             <Avatar name={user.name} tone="brand" size={compact ? 'md' : 'sm'} />
-            <span className={compact ? 'sr-only' : 'flex min-w-0 flex-col leading-tight'}>
+            <span className={cn('flex min-w-0 flex-col leading-tight', compact && 'sr-only')}>
               <span className="truncate font-semibold text-foreground">{user.name}</span>
               <span className="text-caption text-subtle-foreground">{{ admin: 'Admin', student: 'Student' }[role] ?? 'Parent'}</span>
             </span>
