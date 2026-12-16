@@ -2401,19 +2401,18 @@
       "title": "'Write on it': the family writes on the worksheet in the app (pen, eraser, 3 colours, text) and hands in the pages",
       "spec": "tests/e2e/s49-write-on-it.spec.ts (new)",
       "deps": [
-        "S47"
+        "S47",
+        "S54",
+        "S55"
       ],
-      "held": "zero",
       "touches": [
-        "package.json",
-        "package-lock.json",
-        "public/pdfjs/",
         "src/ui/components/learning/WorksheetPad.jsx",
         "src/ui/pages/parent/AssignmentItemPage.jsx",
         "tests/e2e/s49-write-on-it.spec.ts",
         "plan/reports/S49.md"
       ],
       "checks": [
+        "Rebuilt on S54's shared canvas (2026-12-16): the writer uses src/ui/components/markup/ (AnnotationCanvas) for the pages, the pen, the colours and the text, in its own child-friendly toolbar, and pdf.js and perfect-freehand come from S54 (no new dependency here). Where a check below names pdf.js setup or its security rules, S54 already did them; this ticket keeps them true. The hand-in still flattens to JPEGs as below, so Vienne marks them as photos.",
         "On a PRACTICE assignment with needsHandIn, while it's ASSIGNED or RETURNED, a 'Write on it' button sits beside 'Open the worksheet' (parent and a child's own sign-in alike). It opens a full-screen writer (a dialog titled 'Write on <title>') with the worksheet's pages stacked top to bottom, each drawn sharp for the screen (devicePixelRatio). A PDF is drawn with pdf.js (pdfjs-dist, the one new dependency), loaded with import() only when the writer opens: no other page's bundle carries it, and its worker isn't requested before 'Write on it' is tapped. An image worksheet is one page and needs no pdf.js. A worksheet with more pages than MAX_HANDIN_PHOTOS (10) has no 'Write on it'; it says 'This worksheet is too long to write on here. Print it instead.'",
         "Tools, in a bar that stays in reach on a phone: Pen, Eraser, Text, three colours (black, blue, red; each an aria-labelled button), Undo, and a Write/Scroll toggle. Drawing uses pointer events, so a finger, a stylus and a mouse all work. While Pen or Eraser is on, only the page canvas takes the touch (touch-action: none on it); on Scroll a finger scrolls the pages and nothing is drawn, so drawing never fights scrolling. Text: a tap places a text box in the chosen colour; type, then tap outside. Tapping it again edits or removes it.",
         "The work saves as a draft on the device as it's made (IndexedDB, keyed by submission and worksheet file): closing the writer, reloading or coming back later on the same device brings it back. 'Start over' clears it after a confirm. A successful hand-in deletes it. A different device starts blank (a server-side draft is a later ticket if Javaris wants one).",
@@ -2715,6 +2714,166 @@
       ],
       "hints": [
         "From R9's report (#280): 'k2-accounts:71 (two tabs) and w5-assignments:44 failed once for reasons I didn't find (the rerun cleared their traces).'"
+      ]
+    },
+    {
+      "id": "S53",
+      "held": "zero",
+      "title": "Markup, server: her marks on each handed-in page, saved as a separate layer (new table; families see them once she has checked it)",
+      "spec": "tests/integration/s53-markup.test.ts (new)",
+      "deps": [
+        "S45"
+      ],
+      "touches": [
+        "prisma/schema.prisma",
+        "prisma/migrations/",
+        "src/lib/markup.ts",
+        "src/lib/dto.ts",
+        "src/server/assignments.ts",
+        "tests/integration/s53-markup.test.ts",
+        "tests/integration/leaks.test.ts",
+        "docs/CONTRACT.md",
+        "plan/reports/S53.md"
+      ],
+      "checks": [
+        "One additive migration adds PhotoMarkup { id, submissionId → Submission (onDelete: Cascade), fileId → FileAsset (onDelete: Cascade; the handed-in file), page Int @default(1) (the page within a PDF, ≥ 1; 1 for a photo), marks Json, updatedAt } with @@unique([submissionId, fileId, page]). A removed submission or file takes its marks with it. The child's photo or file is never changed. Nothing is dropped.",
+        "marks is vectors in 0–1 page coordinates, so they scale to any screen and stay editable: { strokes: [{ tool: 'pen' | 'highlighter', color, width, points: [[x, y, pressure]] }], texts: [{ x, y, text, color }], stamps: [{ x, y, kind: 'check' | 'x' | 'star' | 'great' }] }. src/lib/markup.ts (import 'server-only' where it reads the db) holds the zod schema and the named caps MARKUP_MAX_POINTS (points across a page's strokes), MARKUP_MAX_ITEMS (strokes + texts + stamps per page) and MARKUP_MAX_TEXT (characters per text box), MARKUP_MAX_PAGES (50, a PDF's highest markable page), and colours from a fixed list (MARKUP_COLORS: red, blue, black, plus the highlighter's yellow). Over a cap: INVALID with a plain message ('That page has too many marks to save. Undo some and try again.').",
+        "assignments.saveMarkup({ submissionId, fileId, page, marks }) is requireAdmin, then parse(). It refuses (FORBIDDEN, as checkPhotos does) a fileId that isn't one of that submission's handed-in photos or files, and a page beyond the file's pages (a photo has 1; a PDF's page is an int from 1 to MARKUP_MAX_PAGES, 50, its own named cap in src/lib/markup.ts, not MAX_HANDIN_PHOTOS, which counts photos). It works while the submission is SUBMITTED, GRADED or RETURNED, and upserts that page's marks (an empty marks object deletes the row). It returns { fileId, page, updatedAt }. No notification: the family hears when she saves her check (gradePhotoWork) or sends it back, as today.",
+        "Reads: Vienne's getAssignment gives each SUBMITTED, GRADED or RETURNED submission markup: [{ fileId, page, marks, updatedAt }]. A family's reads (listForStudent and the submission DTO the homework page reads) give the same markup only once the submission is GRADED or RETURNED, never while it's SUBMITTED (she may still be drafting), through a DTO in src/lib/dto.ts. leaks.test.ts adds the case: a parent and a child's own sign-in get no markup for a SUBMITTED submission, and another family never gets it. Every read (hers and the family's) returns only markup whose fileId is one of the submission's current handed-in photos or files: after Send back and a new hand-in with new files, the old pages' marks aren't returned.",
+        "docs/CONTRACT.md's assignments row gets saveMarkup and the markup field. The migration is additive; tell OSA before it queues, because production needs Javaris's migrate (docs/DEPLOY.md → Releasing).",
+        "Tests: tests/integration/s53-markup.test.ts with as() against Postgres: Vienne saves, updates and clears a page's marks (photo, and page 2 of a PDF hand-in); a parent, a child's own sign-in, a signed-out caller and a PREVIEW account are refused; a fileId from another submission is FORBIDDEN; over each cap is INVALID with the message; deleting the submission or the file removes its marks; page 0 and page 51 are INVALID; after returnSubmission and a re-hand-in with a new photo, neither Vienne nor the family gets the old photo's marks; the family sees marks only after gradePhotoWork or returnSubmission. npm run typecheck, npm test and npm run test:contract are green."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-16, via OSA), high priority: Mrs. Elliott marks up a child's handed-in work, tablet-first (she uses an iPad with an Apple Pencil). Five look-and-feel requirements: a full-screen marking view with a page strip and Previous/Next; one compact floating toolbar, 3 colours at most, 44px tools; smooth ink (stroke smoothing, Pencil pressure, palm rejection, two-finger pinch/pan never draws); her marks a separate layer with a 'Show her marks' toggle for the family; a calm saved state.",
+        "Zero's shape (2026-12-16), with a page column added for PDF hand-ins and texts and stamps beside strokes. Constants live in src/lib/markup.ts beside photo-work.ts."
+      ]
+    },
+    {
+      "id": "S54",
+      "held": "zero",
+      "title": "Markup, Vienne's side: checking a hand-in is one full-screen view where she marks up the pages and grades, built on one shared annotation canvas (tablet-first)",
+      "spec": "tests/e2e/s54-markup.spec.ts (new)",
+      "deps": [
+        "S53",
+        "S48"
+      ],
+      "touches": [
+        "package.json",
+        "package-lock.json",
+        "public/pdfjs/",
+        "src/ui/components/markup/",
+        "src/ui/pages/admin/AssignmentPage.jsx",
+        "tests/e2e/s54-markup.spec.ts",
+        "tests/e2e/files/",
+        "plan/reports/S54.md"
+      ],
+      "checks": [
+        "One shared canvas in src/ui/components/markup/ (AnnotationCanvas.jsx and its parts) that S49 (the child writes on a worksheet) and S55 (the family's read-only view) reuse: it draws a page (an image, or one page of a PDF through pdf.js) and an editable vector layer above it in S53's marks format, sharp for the screen (devicePixelRatio), in 0–1 page coordinates. A read-only mode draws the marks without tools. New dependencies, for Zero to approve: exactly perfect-freehand 1.2.3 (MIT, no dependencies) for smooth strokes, and exactly pdfjs-dist 6.5.438 (Apache-2.0; ≥ 4.2.67, which has the font-eval fix) for PDF pages, both pinned with no ^ or ~ and named in the report (if 6.5.438 can't meet a check below, the report names the version used and why, for Zero), run with isEvalSupported: false, its worker served from the app's own origin (public/pdfjs/ or bundled), loaded with import() only when a marking view opens, and the PDF fetched from /api/files/<id> with the session. No new route, and no next.config.ts header change. npm audit shows nothing new at high or critical (AGENTS.md rule 14).",
+        "Marking up is part of grading, one step (Javaris, 2026-12-16): on a hand-in (PHOTO, or Practice with needsHandIn), 'Check' and 'Photos' open one full-screen view instead of S48's drawer. It keeps S48's dialog name 'Check <first name>’s work', its subtitle, and every control and label S48's spec reads (the 'Stars' radio group, 'Score', 'Out of', 'Note for the family (optional)', 'Save', 'Send back', their toasts and refusals), so tests/e2e/s48-photo-grading.spec.ts passes unchanged. The view: the page as large as the screen allows, the marking toolbar, a page strip of thumbnails with 'Page n of m' and Previous/Next, and a grading panel with those controls. At 1180×820 and on a desktop the panel is a column at the side, always open. At 820×1180 and on a phone it's a sheet at the bottom that she can lower to see the whole page and raise to grade. A done dot sits on each strip thumbnail that has her marks. Save and Send back first save any unsaved marks. A book answer sheet's check is unchanged.",
+        "One compact floating toolbar, movable to either side, every tool at least 44px with an aria-label: Pen (default, red), Highlighter (yellow, see-through), Text, Stamps (Check, X, Star, 'Great job!'), Eraser (removes the mark it touches), Undo and Redo (per page), and three colours (red, blue, black) for the pen and text. The chosen tool and colour read as selected. It never covers the page's top-left corner on a phone, and on a tablet it stays in reach of her hand (a vertical bar at the side in landscape, a bar at the bottom in portrait).",
+        "Smooth ink, tablet-first: strokes are smoothed (perfect-freehand), and an Apple Pencil's pressure changes the width (pointerType 'pen'). Palm rejection: once a pen has touched the page, a touch pointer never draws in that view; it pans and pinches instead. With no pen, one finger draws and two fingers pan and pinch-zoom; a two-finger gesture never leaves a mark. Pinch-zoom up to 4×, and a double-tap resets it. Drawing uses pointer events with touch-action: none on the canvas, so the page doesn't scroll under the pen. A mouse draws on a desktop.",
+        "Saves as she goes: after each change, a debounced saveMarkup (about 1 second) for that page, and at once on page change and Done. The toolbar's status reads 'Saving…', then 'Saved' (calm: a small check, no toast, nothing that moves). A failed save says 'Not saved yet. Check your connection.' with 'Try again', keeps her marks, and Done asks before leaving unsaved marks. Her marks are a separate layer: the child's original page is never changed.",
+        "Two leftovers from OSA's S48 review, in the same page: (a) the 'To check' figure's note ('Photos to check…') shows only when there's something to check, not at 0; (b) after Save or Send back, the row shows its new status at once (wait for the refreshed assignment before closing, or update the row optimistically and roll back on a refusal), never 'To check' for a moment.",
+        "Look: the app's tokens and docs/DESIGN.md, dark mode for the chrome (the page stays white paper). Tablet-first at 820×1180 and 1180×820, and it still works at 390×844 and 1280×800 with nothing scrolling sideways. Everything else in the Check drawer reads and works as after S48 (AGENTS.md rule 10).",
+        "Tests: tests/e2e/s54-markup.spec.ts, on a production build, with the test fixture (it fails on console errors), signed in as vienne. Each test creates its own family, child and a SUBMITTED hand-in with db (a seeded image, and a one-page demo PDF in tests/e2e/files/). At 820×1180 with hasTouch: a pen-type pointer stroke (page.dispatchEvent PointerEvents with pointerType 'pen' and pressure) adds a mark, and db shows it in PhotoMarkup within 3 seconds with the status 'Saved'; after a pen stroke a touch drag adds nothing; a two-finger touch pinch adds nothing; Text, a Check stamp, Highlighter, Eraser, Undo and Redo each change the marks as named; Next goes to page 2 (the PDF) and its marks save under page 1 of that file. At 1180×820 the toolbar and the grading panel are at the sides; she marks page 1, picks 2 stars, 8 out of 10 and a note, and Save gives GRADED with the marks kept, in one view. At 820×1180 the grading sheet lowers and raises, and Send back with a note gives RETURNED. At 1280×800 a mouse stroke saves. At 390×844 it opens and saves. Reload and reopen: the marks are back. No pdf.worker request before the view opens. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots the check view (marking and grading) at 820×1180, 1180×820, 390 and 1280, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-16, via OSA), high priority: Mrs. Elliott marks up a child's handed-in work, tablet-first (she uses an iPad with an Apple Pencil). Five look-and-feel requirements: a full-screen marking view with a page strip and Previous/Next; one compact floating toolbar, 3 colours at most, 44px tools; smooth ink (stroke smoothing, Pencil pressure, palm rejection, two-finger pinch/pan never draws); her marks a separate layer with a 'Show her marks' toggle for the family; a calm saved state.",
+        "Build the canvas first: S49 and S55 reuse it. pdf.js and its security rules move here from S49. A pen-type pointer for the tests: page.dispatchEvent on the canvas with new PointerEvent(type, { pointerType: 'pen', pressure, isPrimary: true, … })."
+      ]
+    },
+    {
+      "id": "S55",
+      "title": "Markup, the family's side: her marked pages in Result, labelled as hers, with a 'Show her marks' toggle",
+      "spec": "tests/e2e/s55-marked-result.spec.ts (new)",
+      "deps": [
+        "S54",
+        "S47"
+      ],
+      "touches": [
+        "src/ui/pages/parent/AssignmentItemPage.jsx",
+        "tests/e2e/s55-marked-result.spec.ts",
+        "plan/reports/S55.md"
+      ],
+      "checks": [
+        "On a GRADED or RETURNED hand-in, the homework page's Result card (parent and a child's own sign-in alike) shows each handed-in page as a thumbnail with Mrs. Elliott's marks drawn on it (S54's canvas, read-only), labelled 'Marked by Mrs. Elliott' on pages she marked. A thumbnail opens full screen with a page strip and Previous/Next, and pinch-zoom on a tablet or phone. A RETURNED one shows them beside her note, so the family sees what to fix.",
+        "'Show her marks' (a switch, on by default) hides and shows her layer on every page at once; off shows their own work as they handed it in. The choice holds while the page is open.",
+        "While it's SUBMITTED the page reads as after S47 ('Handed in'), with no marks (the server sends none yet). BOOK and PRACTICE pages without a hand-in read and work as today (AGENTS.md rule 10). Screen only: no src/server or src/lib edits.",
+        "Look: docs/DESIGN.md, the pages stay white paper in dark mode. At 390 and 820×1180 nothing scrolls sideways.",
+        "Tests: tests/e2e/s55-marked-result.spec.ts, on a production build, with the test fixture. Each test makes its own family, child, a GRADED hand-in and its PhotoMarkup with db. As the parent at 390 and 820×1180: the Result card shows 'Marked by Mrs. Elliott', the marked thumbnail's canvas has her red pixels, it opens full screen and Next moves on; 'Show her marks' off removes the red pixels and on brings them back. A child's own sign-in sees the same. A SUBMITTED one shows no marks. A parent of another family can't load that page. The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390, 820×1180 and 1280, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-16, via OSA), high priority: Mrs. Elliott marks up a child's handed-in work, tablet-first (she uses an iPad with an Apple Pencil). Five look-and-feel requirements: a full-screen marking view with a page strip and Previous/Next; one compact floating toolbar, 3 colours at most, 44px tools; smooth ink (stroke smoothing, Pencil pressure, palm rejection, two-finger pinch/pan never draws); her marks a separate layer with a 'Show her marks' toggle for the family; a calm saved state."
+      ]
+    },
+    {
+      "id": "S56",
+      "title": "Markup end to end: worksheet with Needs hand-in → the child writes or uploads → Vienne marks up and checks → the family sees her marked pages",
+      "spec": "tests/e2e/s56-markup-flow.spec.ts (new)",
+      "deps": [
+        "S49",
+        "S55"
+      ],
+      "touches": [
+        "tests/e2e/s56-markup-flow.spec.ts",
+        "plan/reports/S56.md"
+      ],
+      "checks": [
+        "One browser spec for the whole flow, on a production build, with the test fixture, each test making its own family and child (and the child's own sign-in) with db: (1) as vienne, New assignment → a library worksheet as Practice with 'Needs hand-in', assigned to the child; (2a) as the child's own sign-in, 'Write on it', a stroke and a text, 'Hand it in'; (2b) in a second test, as the parent, photos uploaded with the PhotoPicker and 'Hand it in'; (3) as vienne at 820×1180 with a pen-type pointer, 'Mark up', a stroke, a Check stamp and a text on page 1, 'Saved', Done, then 2 stars, 8 out of 10, a note and Save; (4) as the parent and as the child, Result shows 2 stars, '8 of 10', the note and the page 'Marked by Mrs. Elliott' with her marks, and 'Show her marks' off hides them. It also runs the vienne steps at 1180×820 and the family steps at 390.",
+        "Spec only: no app code. If the flow finds a bug, the report names it and its ticket (S47, S49, S53, S54 or S55) reopens; this spec doesn't work around it.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots every stage at 390, 820×1180 and 1280, then asks a lead to queue it."
+      ],
+      "hints": [
+        "Javaris approved (2026-12-16, via OSA), high priority: Mrs. Elliott marks up a child's handed-in work, tablet-first (she uses an iPad with an Apple Pencil). Five look-and-feel requirements: a full-screen marking view with a page strip and Previous/Next; one compact floating toolbar, 3 colours at most, 44px tools; smooth ink (stroke smoothing, Pencil pressure, palm rejection, two-finger pinch/pan never draws); her marks a separate layer with a 'Show her marks' toggle for the family; a calm saved state."
+      ]
+    },
+    {
+      "id": "R11",
+      "title": "Phones get the sidebar: a menu button slides the full sidebar in from the left, and the bottom bar goes (option A)",
+      "spec": "tests/e2e/r11-phone-sidebar.spec.ts (new)",
+      "deps": [
+        "R10"
+      ],
+      "touches": [
+        "src/ui/components/shell/AppShell.jsx",
+        "src/ui/components/shell/PhoneNav.jsx",
+        "src/ui/components/shell/Rail.jsx",
+        "src/app/kids.css",
+        "tests/e2e/r11-phone-sidebar.spec.ts",
+        "plan/reports/R11.md"
+      ],
+      "checks": [
+        "Below 768px (phone mode), for every role, the bottom bar goes away. The top row (PhoneTop) gets a menu button at top-left ('Open menu', 44px) that slides the full sidebar in from the left: the same Rail as on a desktop (logo, the same links in the same order, their colour tiles and gold counts, Settings, Alerts and the Account card), over a scrim, at most 85% of the screen's width. It closes when a link is picked, on a tap on the scrim, on Escape and on its own 'Close menu' button, and focus returns to 'Open menu'. While open it traps focus and is a dialog named 'Menu', and the page behind doesn't scroll. With prefers-reduced-motion it appears without sliding (docs/DESIGN.md → Kids look → Phone).",
+        "The bell and the account stay reachable on a phone through the slid-in sidebar's Alerts and Account (their popovers open inside it or as a sheet). Tablet (the compact rail, R9) and desktop are unchanged. The space the bottom bar took goes back to the page: the thread on Messages (R4) and the Check view (S54) size from the screen with no bar.",
+        "Locked tests that read the bottom bar change only through a lead (RULES.md → Tests): tests/e2e/p1-app-shell.spec.ts, r4-spacing.spec.ts and s10-paused-while-signed-in.spec.ts, tests/r1-design.test.ts and heading-font-design.test.ts, and the holdouts tests/holdout/R4.spec.ts and A1.spec.ts (R7's, which check there's no bottom bar at 768, keep passing). Don't edit them: for each assertion that fails, put an amend line in the PR naming the test, the line and what it should check now (for example 'the menu button opens the sidebar' instead of 'the bottom bar is visible'). Axis updates those tests on this branch, with a CHANGES.md line, before it queues.",
+        "Look only otherwise: every link, label and page stays (AGENTS.md rule 10). No touches shared with the markup tickets (S53–S56) or S49.",
+        "Tests: tests/e2e/r11-phone-sidebar.spec.ts, on a production build, with the test fixture. At 390×844 as vienne, a parent and a child's own sign-in (made with db): no bottom bar; 'Open menu' shows the dialog 'Menu' with that role's links, counts and Account; picking a link navigates and closes it; Escape and a scrim tap close it, and focus returns to 'Open menu'; Tab stays inside while it's open. At 820×1180 the compact rail shows and there's no 'Open menu'. At Large and Extra large text it still fits. The whole browser suite passes with Axis's test updates.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot, and Axis's test updates' in the report. OSA screenshots it at 390 (closed and open, light and dark) as each role."
+      ],
+      "hints": [
+        "Javaris chose option A (2026-12-16, via OSA). It follows R10 so the shell's tablet work is in first. The Rail already has every link and the Account and Alerts controls: reuse it inside the slide-in panel rather than building a second sidebar."
+      ]
+    },
+    {
+      "id": "R12",
+      "title": "Polish: the shared Button's default size is 44px on touch screens too (R7 covered only xs and sm)",
+      "spec": "tests/e2e/r12-button-touch.spec.ts (new)",
+      "deps": [],
+      "touches": [
+        "src/ui/components/ui/Button.jsx",
+        "tests/e2e/r12-button-touch.spec.ts",
+        "plan/reports/R12.md"
+      ],
+      "checks": [
+        "OSA (2026-12-16, from S48's screenshots): the shared Button's default size (md) is about 42px on a touch screen (Save and Send back in the Check drawer), because R7's pointer-coarse:h-[44px] covers only xs and sm. md gets pointer-coarse:h-[44px] too; lg is already taller. IconButton is unchanged (R7 did it). A mouse keeps today's sizes.",
+        "Look only (AGENTS.md rule 10): no label, layout or wording changes. tests/r7-touch.test.ts, tests/e2e/r7-touch.spec.ts and the design tests pass unchanged.",
+        "Tests: tests/e2e/r12-button-touch.spec.ts, on a production build, with the test fixture. In a hasTouch context at 390×844 and 820×1180 as vienne (her Large text) and as a parent, every visible default-size button on Today, Settings and a family page is at least 44px tall; with a mouse at 1280×800 they keep today's height (h-10). The whole browser suite passes.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390 and 820×1180, then asks a lead to queue it."
+      ],
+      "hints": [
+        "One class in Button.jsx's md size. Nothing else in the plan touches Button.jsx, so it runs beside everything."
       ]
     }
   ]
