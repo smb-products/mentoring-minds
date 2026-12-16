@@ -5,7 +5,7 @@
 #   the app is present · the test database answers · OPS_ISSUE is an open issue · the plan has ready work
 #   on the lane host (not with --skip-db): a real `claude -p` answers, and GitHub takes a push and an API write
 # Settings (kit/project.env, all optional): PREFLIGHT_CHECK (default check), PREFLIGHT_UNION
-# (default "CHANGES.md progress.md"), PREFLIGHT_FILES (default package.json).
+# (default "progress.md"), PREFLIGHT_FILES (default package.json).
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 set -a; source kit/project.env; set +a
@@ -41,7 +41,7 @@ PY
 then ok "Claude attribution is off (.claude/settings.json)"
 else bad ".claude/settings.json needs \"attribution\": {\"commit\": \"\", \"pr\": \"\"}"; fi
 
-for f in ${PREFLIGHT_UNION-CHANGES.md progress.md}; do
+for f in ${PREFLIGHT_UNION-progress.md}; do
   grep -qE "^${f//./\\.}[[:space:]]+merge=union" .gitattributes 2>/dev/null \
     && ok ".gitattributes: $f merge=union" || bad ".gitattributes needs the line: $f merge=union"
 done

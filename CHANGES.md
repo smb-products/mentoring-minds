@@ -1,7 +1,11 @@
 # Changes to the spec
 
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
-behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
+behaviour: date, feature id, what changed, why, who approved.
+
+**New entries go in `changes/`, one file each** (`changes/README.md`; since 2026-12-16, Axis). Two queued PRs that
+both added an entry at the top of this file collided in the merge queue, which ignores `merge=union`. The entries
+below stay here as the record up to that day. Never edit them.
 
 ## 2026-12-16: R10's list column on tablets only; R11 keeps the page when a phone turns; S57, two small fixes
 - **What changes:** R10 check 1 narrows the Messages list column to 15rem on tablets only (768–1023px); a desktop
