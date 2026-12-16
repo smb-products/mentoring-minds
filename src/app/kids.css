@@ -179,6 +179,17 @@ button.kid-lift:active, a.kid-lift:active { transform: translateY(3px); box-shad
 /* A short screen (or the Largest text size) has no room to spare: a smaller logo, no Brainy, and the links scroll. */
 @media (max-height: 760px) { .kid-home { --w: 84px; } .kid-account-peek { display: none; } .kid-link { min-height: 40px; } }
 @media (max-height: 640px) { .kid-home { --w: 52px; } }
+/* The compact rail (tablet, 768–1023px; docs/DESIGN.md → Kids look → Compact rail): the 56px disc without the name,
+   each tile with its label under it and its count on the tile's corner, no sideways nudge, no Brainy. 5.5rem, so it
+   grows with the text size (zoom) the way the 232px sidebar does. */
+.kid-rail[data-compact] { width: 5.5rem; padding-inline: .375rem; }
+.kid-rail[data-compact] .kid-home { --w: 56px; padding: 0; }
+.kid-rail[data-compact] .kid-home > :not(.kid-badge) { display: none; }
+.kid-rail[data-compact] .kid-link { min-height: 44px; }
+.kid-rail[data-compact] .kid-count { position: absolute; top: 2px; left: calc(50% + 8px); margin: 0; }
+.kid-rail[data-compact] .kid-account { border-radius: 50%; }
+.kid-rail[data-compact] .kid-account-peek { display: none; }
+@media (hover: hover) { .kid-rail[data-compact] .kid-link:hover { transform: none; } }
 
 /* The phone's navigation bar */
 .kid-tab-icon { transition: transform .4s var(--spring), background-color .2s, color .2s; }
