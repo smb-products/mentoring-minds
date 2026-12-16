@@ -2673,6 +2673,29 @@
       ]
     },
     {
+      "id": "S52",
+      "title": "New assignment on a phone: the From switch shows all three choices, and the note's hint fits a hand-in",
+      "spec": "tests/e2e/s52-from-switch.spec.ts (new)",
+      "deps": [
+        "S46"
+      ],
+      "touches": [
+        "src/ui/pages/admin/NewAssignmentPage.jsx",
+        "tests/e2e/s52-from-switch.spec.ts",
+        "plan/reports/S52.md"
+      ],
+      "checks": [
+        "OSA's screenshot of #276 (S46 round 2, 2026-12-16): at 390 the From switch (Segmented, radiogroup 'Assignment type') now has three choices and cuts 'The book' to 'he book'. Below @md/page the three choices stack, one per row at full width (same radiogroup, same three radios, labels and order, the selected one marked as today). From @md/page they're one row as today. At 390 at NORMAL, LARGE and XLARGE text, every choice's label is whole (its scrollWidth is no more than its clientWidth) and each choice is at least 44px tall.",
+        "The 'Note for the family (optional)' placeholder matches what the family will do: for a library worksheet with 'Needs hand-in' ticked it says 'Open the worksheet, do it on paper, then hand in a photo of your work.' instead of '… then tap Mark done.' The BOOK, PHOTO and plain practice placeholders stay as they are.",
+        "Nothing else changes: the PhotoPicker, the link field, 'Needs hand-in', Assign to students and every label a test reads stay (AGENTS.md rule 10). Change only NewAssignmentPage.jsx (for example, classes passed to Segmented), not Form.jsx.",
+        "Tests: tests/e2e/s52-from-switch.spec.ts, on a production build, with the test fixture, signed in as vienne. At 390×844, with her textSize set to NORMAL, LARGE and XLARGE in turn (through db): the three 'Assignment type' radios are whole and stacked (each one's top is below the one before), and choosing each still shows its own fields. At 1280×800 they're on one row. With a library worksheet chosen and 'Needs hand-in' ticked, the note's placeholder is the hand-in sentence; unticked, it's the Mark done one. s46-photo-assign.spec.ts and the whole browser suite pass.",
+        "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots New assignment at 390 (Large and Extra large) and 1280, then asks a lead to queue it."
+      ],
+      "hints": [
+        "From OSA's S46 review (~/.avel/assets/review-S46-276, 390x844-touch-1-from-photo-empty.png). OSA queued S46 instead of a round 3 so S47 and Javaris's demo aren't held up; this is the follow-up. It touches only New assignment, so it runs beside S47."
+      ]
+    },
+    {
       "id": "T1",
       "role": "lead",
       "owner": "axis",
