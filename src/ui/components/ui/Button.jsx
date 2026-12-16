@@ -22,11 +22,11 @@ const VARIANTS = {
 };
 
 // Phones (@max-3xl/app) get taller hit areas: 36–40px minimum. Any touch screen, at any width, gets 44px
-// (pointer-coarse; 44px, not h-11, which is 41.25px on the 15px root); a mouse keeps the compact sizes (R7, P-ui T3).
+// (pointer-coarse; 44px, not h-11, which is 41.25px on the 15px root); a mouse keeps the compact sizes (R7, P-ui T3; md since R12).
 const SIZES = {
   xs: 'h-7 gap-1 rounded-md px-2 text-small @max-3xl/app:h-10 @max-3xl/app:px-3 pointer-coarse:h-[44px]',
   sm: 'h-8 gap-1.5 rounded-md px-3 text-small @max-3xl/app:h-10 @max-3xl/app:px-3.5 pointer-coarse:h-[44px]',
-  md: 'h-10 gap-2 rounded-md px-4 text-body',
+  md: 'h-10 gap-2 rounded-md px-4 text-body pointer-coarse:h-[44px]',
   lg: 'h-12 gap-2 rounded-md px-5 text-body',
 };
 
