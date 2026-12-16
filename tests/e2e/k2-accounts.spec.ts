@@ -92,7 +92,11 @@ test('two tabs: what she does in a tab goes to the account that tab shows, never
   await second.getByRole('button', { name: 'Back to my account' }).click();
   await second.waitForURL('**/admin/families/u_grace');
   await page.bringToFront();
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  // bringToFront fires visibilitychange, and the acting bar may already be moving this tab to Today; then the
+  // focus event isn't needed and its page is gone (T1: 4 of 30 runs).
+  await page.evaluate(() => window.dispatchEvent(new Event('focus'))).catch((e: Error) => {
+    if (!/context was destroyed|navigat/i.test(e.message)) throw e;
+  });
   await page.waitForURL('**/admin/today');
 });
 

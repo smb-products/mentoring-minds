@@ -2698,14 +2698,14 @@
       "id": "T1",
       "role": "lead",
       "owner": "axis",
-      "status": "ready",
+      "status": "review",
       "title": "Flakes seen once in R9's full run: k2-accounts 'two tabs' and w5-assignments:44 (lead ticket, RULES.md → Tests)",
       "spec": "tests/e2e/k2-accounts.spec.ts, tests/e2e/w5-assignments.spec.ts (both locked)",
       "deps": [],
       "touches": [
         "tests/e2e/k2-accounts.spec.ts",
-        "tests/e2e/w5-assignments.spec.ts",
-        "plan/reports/T1.md"
+        "plan/reports/T1.md",
+        "CHANGES.md"
       ],
       "checks": [
         "R9's builder (#280, 2026-12-16) saw k2-accounts.spec.ts:71 ('two tabs: what she does in a tab goes to the account that tab shows, never another family’s') and w5-assignments.spec.ts:44 each fail once and pass on rerun, with other lanes testing on the same machine and the traces lost. Find out whether either is a real race or only the test's timing: run each with --repeat-each 30 on a production build, alone and beside a second Playwright run, and read every failure's trace.",
@@ -2714,7 +2714,8 @@
       ],
       "hints": [
         "From R9's report (#280): 'k2-accounts:71 (two tabs) and w5-assignments:44 failed once for reasons I didn't find (the rerun cleared their traces).'"
-      ]
+      ],
+      "held": "zero"
     },
     {
       "id": "S53",
