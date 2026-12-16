@@ -3,6 +3,14 @@
 Any change to `docs/WIRING.md`, `docs/CONTRACT.md`, a locked test or a check in `plan/features.json` that alters
 behaviour: date, feature id, what changed, why, who approved. Newest first. Add entries; never edit others.
 
+## 2026-12-16: R9's amend (the compact rail is about 83px), and T1, a lead ticket for two flakes
+- **What changes:** R9 check 1 and docs/DESIGN.md → Compact rail say about 83px (5.5rem on the 15px root), not 88px.
+  The width is unchanged; only the number is corrected. New T1 (Axis): k2-accounts 'two tabs' and w5-assignments:44
+  each failed once in R9's full run and passed on rerun, so they're run 30 times each and their traces read.
+- **Tests edited:** none yet. T1 may make a locked test wait properly, and it would log that here.
+- **Why, and who approved:** R9's builder's amend on #280 (the root font is 15px), and RULES.md → Tests (a flake that
+  passes on rerun gets a lead ticket). Axis (lead), 2026-12-16.
+
 ## 2026-12-14: OSA's cases from R6's screenshots: Settings' dates fit a phone (R8), Messages on a tablet (R10); R6's checkbox amend
 - **What changes:** R8 round 2 also keeps Settings' FAST testing dates whole on a 390 phone at every text size (the
   window's name goes above its two dates). New R10, after R9: on a tablet, Messages' list column is narrower below

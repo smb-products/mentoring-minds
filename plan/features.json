@@ -2614,7 +2614,7 @@
         "plan/reports/R9.md"
       ],
       "checks": [
-        "In tablet mode (useShell().mode === 'tablet', 768–1023px), the Rail is about 88px wide (w-[5.5rem], so it grows with the text size the way the 232px sidebar does). Desktop (1024px and up) is exactly today's sidebar, and phones keep the bottom nav (docs/DESIGN.md → Kids look → Compact rail).",
+        "In tablet mode (useShell().mode === 'tablet', 768–1023px), the Rail is about 83px wide (5.5rem on the 15px root: 82.5px at Normal text, 92.8px at Large, 103px at Largest; amended from 88, so it grows with the text size the way the 232px sidebar does). Desktop (1024px and up) is exactly today's sidebar, and phones keep the bottom nav (docs/DESIGN.md → Kids look → Compact rail).",
         "Compact links: the coloured kid-tile centred, with the link's own label (the same words as today, from src/ui/config/nav.js) under it at text-caption, on one line and inside the rail. The gold count sits on the tile's top-right corner and stays inside the link. The selected link is the same white pill, and each link is at least 44px tall and as wide as the rail's inside.",
         "Compact top and footer: the logo is the 56px disc with the name hidden (the link keeps aria-label 'Mentoring Minds home'). Settings (Vienne) is a compact link like the others. Alerts is its tile alone with the count on the corner, and its name 'Alerts' kept as sr-only text. Account is its avatar alone, and 'Account: <name>' and the role kept as sr-only text. Brainy's peek is hidden. The Alerts and Account popovers still open to the right of the rail.",
         "kids.css: the compact rules hang off one class or data attribute on the rail (for example .kid-rail[data-compact]); the full sidebar's rules don't change. The link's sideways hover nudge (translateX) doesn't apply in the compact rail.",
@@ -2670,6 +2670,28 @@
       ],
       "hints": [
         "From OSA's R6 review (~/.avel/assets/review-R6-268). It follows R9, which frees about 144px of the 232px sidebar on a tablet; the narrower list column gives the rest."
+      ]
+    },
+    {
+      "id": "T1",
+      "role": "lead",
+      "owner": "axis",
+      "status": "ready",
+      "title": "Flakes seen once in R9's full run: k2-accounts 'two tabs' and w5-assignments:44 (lead ticket, RULES.md → Tests)",
+      "spec": "tests/e2e/k2-accounts.spec.ts, tests/e2e/w5-assignments.spec.ts (both locked)",
+      "deps": [],
+      "touches": [
+        "tests/e2e/k2-accounts.spec.ts",
+        "tests/e2e/w5-assignments.spec.ts",
+        "plan/reports/T1.md"
+      ],
+      "checks": [
+        "R9's builder (#280, 2026-12-16) saw k2-accounts.spec.ts:71 ('two tabs: what she does in a tab goes to the account that tab shows, never another family’s') and w5-assignments.spec.ts:44 each fail once and pass on rerun, with other lanes testing on the same machine and the traces lost. Find out whether either is a real race or only the test's timing: run each with --repeat-each 30 on a production build, alone and beside a second Playwright run, and read every failure's trace.",
+        "k2 guards acting-as: a message typed in a tab that shows Ana must never reach Grace's thread. If a failure shows the message saved or sent to the wrong family, it's a real bug: stop, keep the trace out of public messages, and write an S ticket for Zero (server) or a lane (screen) with the failing case. If it's only timing (a wait the test doesn't make), make the test wait for what it means (no sleeps), keep every assertion, and log the test change in CHANGES.md (a merged test changes only through a lead).",
+        "plan/reports/T1.md says what each failure was, from the traces, and what changed. Both specs then pass 30 times in a row on a production build."
+      ],
+      "hints": [
+        "From R9's report (#280): 'k2-accounts:71 (two tabs) and w5-assignments:44 failed once for reasons I didn't find (the rerun cleared their traces).'"
       ]
     }
   ]
