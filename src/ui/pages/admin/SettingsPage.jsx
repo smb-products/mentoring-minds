@@ -20,6 +20,15 @@ const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TIME_OPTIONS = Array.from({ length: (21 - 7) * 4 + 1 }, (_, i) => 7 * 60 + i * 15);
 
+// A window's hours (R8, P-ui P2): the two times, "to" and the X on one row, the chips below. The widest time
+// ("10:00 AM") always shows whole: where it wouldn't (Extra large text on a phone), the X goes to the next line,
+// and on a smaller phone so does End. The breakpoints are the widths where two whole selects stop fitting.
+const HOURS_ROW =
+  'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 @min-[18.75rem]/page:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[21rem]/page:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] @md/page:max-w-[22rem] @md/page:gap-2';
+const HOURS_SELECT = 'w-full [&>select]:pl-2 [&>select]:pr-8 [&>svg]:right-2 @md/page:[&>select]:pl-3';
+// The X's own blank edge overlaps the gap and the section's padding on a phone, which gives the times the room.
+const HOURS_REMOVE = '-ml-1.5 -mr-2.5 @min-[18.75rem]/page:col-start-3 @min-[18.75rem]/page:justify-self-end @min-[21rem]/page:col-start-auto @md/page:mx-0';
+
 /** Data: scheduling.getSettings, getAvailability, listLocations. Writes: updateSettings, setAvailability. */
 export default function SettingsPage() {
   return (
@@ -88,16 +97,16 @@ function WeeklyHours() {
             <div className="flex flex-1 flex-col gap-2">
               {windows.length === 0 && <p className="pt-2 text-body text-subtle-foreground">Not available</p>}
               {windows.map((w) => (
-                <div key={w.i} className="flex flex-wrap items-center gap-2">
-                  <Select aria-label="Start" value={w.startMin} onChange={(e) => update(w.i, { startMin: Number(e.target.value) })} className="w-32">
+                <div key={w.i} className={HOURS_ROW}>
+                  <Select aria-label="Start" value={w.startMin} onChange={(e) => update(w.i, { startMin: Number(e.target.value) })} className={HOURS_SELECT}>
                     {TIME_OPTIONS.map((m) => <option key={m} value={m}>{minutesToLabel(m)}</option>)}
                   </Select>
                   <span className="text-body text-muted-foreground">to</span>
-                  <Select aria-label="End" value={w.endMin} onChange={(e) => update(w.i, { endMin: Number(e.target.value) })} className="w-32">
+                  <Select aria-label="End" value={w.endMin} onChange={(e) => update(w.i, { endMin: Number(e.target.value) })} className={HOURS_SELECT}>
                     {TIME_OPTIONS.map((m) => <option key={m} value={m}>{minutesToLabel(m)}</option>)}
                   </Select>
-                  <IconButton size="sm" icon={X} label="Remove window" onClick={() => setRows((r) => r.filter((_, j) => j !== w.i))} />
-                  <span className="flex basis-full gap-1.5" role="group" aria-label="Offer">
+                  <IconButton size="sm" icon={X} label="Remove window" className={HOURS_REMOVE} onClick={() => setRows((r) => r.filter((_, j) => j !== w.i))} />
+                  <span className="col-span-full flex gap-1.5" role="group" aria-label="Offer">
                     <Chip selected={w.modes.includes('IN_PERSON')} onClick={() => toggleMode(w.i, 'IN_PERSON')}>In person</Chip>
                     <Chip selected={w.modes.includes('VIDEO')} onClick={() => toggleMode(w.i, 'VIDEO')}>Video call</Chip>
                   </span>
@@ -185,10 +194,11 @@ function FastWindows() {
       action={dirty && <Button size="sm" variant="primary" disabled={saving} onClick={async () => show(await save({ fastWindows: rows.map((r) => ({ window: r.window, schoolYear: r.schoolYear, startsAt: new Date(`${r.start}T00:00`).toISOString(), endsAt: new Date(`${r.end}T23:59`).toISOString() })) }), 'Testing dates saved')}>Save dates</Button>}
     >
       {rows.map((r, i) => (
-        <div key={r.window} className="grid grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)] items-end gap-3 px-4 py-3 @3xl/page:px-5">
-          <p className="pb-2.5 text-heading">{r.window}</p>
-          <Field label="Starts">{(id) => <Input id={id} type="date" value={r.start} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} />}</Field>
-          <Field label="Ends">{(id) => <Input id={id} type="date" value={r.end} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} />}</Field>
+        // On a phone the name goes above its dates, which share the row, or stack if two whole dates don't fit (R8).
+        <div key={r.window} className="grid grid-cols-[repeat(auto-fit,minmax(9.125rem,1fr))] items-end gap-x-2 gap-y-2 px-4 @md/page:gap-3 py-3 @md/page:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)] @3xl/page:px-5">
+          <p className="col-span-full text-heading @md/page:col-auto @md/page:pb-2.5">{r.window}</p>
+          <Field label="Starts">{(id) => <Input id={id} type="date" className="@max-md/page:px-2" value={r.start} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} />}</Field>
+          <Field label="Ends">{(id) => <Input id={id} type="date" className="@max-md/page:px-2" value={r.end} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} />}</Field>
         </div>
       ))}
     </Section>

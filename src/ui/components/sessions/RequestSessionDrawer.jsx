@@ -179,7 +179,8 @@ export function RequestSessionDrawer({ open, onClose, student }) {
               {groups.map(([label, list]) => (
                 <div key={label}>
                   <p className="mb-1.5 text-caption text-muted-foreground">{label}</p>
-                  <div className="grid grid-cols-4 gap-2.5" role="radiogroup" aria-label={`${label} times`}>
+                  {/* Three across when four don't fit, so "3:00 PM" stays on one line at Large text (R8, P-ui P1). */}
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-2.5" role="radiogroup" aria-label={`${label} times`}>
                     {list.map((s) => {
                       const selected = slot?.startsAt === s.startsAt;
                       return (
@@ -189,7 +190,7 @@ export function RequestSessionDrawer({ open, onClose, student }) {
                           role="radio"
                           aria-checked={selected}
                           onClick={() => setSlot(s)}
-                          className={cn('tabular h-10 rounded-md border text-body font-medium transition-colors', selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-accent')}
+                          className={cn('tabular h-10 whitespace-nowrap rounded-md border text-body font-medium transition-colors', selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card hover:bg-accent')}
                         >
                           {fmtTime(s.startsAt)}
                         </button>

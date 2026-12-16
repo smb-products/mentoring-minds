@@ -17,6 +17,13 @@ behaviour: date, feature id, what changed, why, who approved. Newest first. Add 
 - **Why, and who approved:** Javaris, 2026-12-16 (via OSA): high priority, tablet-first, marking up is part of
   grading, and option A for phones. Zero shaped the data side.
 
+## 2026-12-16: R9's amend (the compact rail is about 83px), and T1, a lead ticket for two flakes
+- **What changes:** R9 check 1 and docs/DESIGN.md → Compact rail say about 83px (5.5rem on the 15px root), not 88px.
+  The width is unchanged; only the number is corrected. New T1 (Axis): k2-accounts 'two tabs' and w5-assignments:44
+  each failed once in R9's full run and passed on rerun, so they're run 30 times each and their traces read.
+- **Tests edited:** none yet. T1 may make a locked test wait properly, and it would log that here.
+- **Why, and who approved:** R9's builder's amend on #280 (the root font is 15px), and RULES.md → Tests (a flake that
+  passes on rerun gets a lead ticket). Axis (lead), 2026-12-16.
 ## 2026-12-16: S52, New assignment's From switch on a phone, and the hand-in note hint
 - **What changes:** new S52, after S46. Below @md/page the three From choices stack, so none is cut on a 390 phone, and
   the note's placeholder says to hand in a photo when 'Needs hand-in' is ticked, not 'tap Mark done'.

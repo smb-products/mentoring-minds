@@ -64,7 +64,8 @@ export default function FamiliesPage() {
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search parents or children" className="pl-9" />
           </label>
-          <Segmented size="sm" label="Show" value={group} onChange={setGroup} options={[{ value: '', label: 'Everyone' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: 'Grades 3–7' }, { value: 'book', label: 'Needs the book' }]} />
+          {/* Narrow: two rows, so "Needs the book" isn't cut off (R8, P-ui P3). */}
+          <Segmented size="sm" label="Show" className="@max-xl/page:flex-wrap @max-xl/page:*:flex-none" value={group} onChange={setGroup} options={[{ value: '', label: 'Everyone' }, { value: 'k2', label: 'K–2' }, { value: 'fast', label: 'Grades 3–7' }, { value: 'book', label: 'Needs the book' }]} />
           <div className="ml-auto">
             <Segmented size="sm" label="Sort" value={sort} onChange={setSort} options={[{ value: 'name', label: 'A–Z' }, { value: 'next', label: 'Next session' }, { value: 'recent', label: 'Newest' }]} />
           </div>
