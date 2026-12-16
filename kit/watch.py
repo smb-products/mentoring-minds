@@ -12,7 +12,9 @@
                       a seat with an unsent prompt for WATCH_UNSENT_MIN (5), or no transcript write for
                       WATCH_STALE_MIN (30) with unread inbox (FYI messages don't count) → OSA (osa's own → ops).
                       A seat idle at its prompt isn't frozen: the wake above handles it, and it's reported only
-                      if it's still idle with that inbox WATCH_STALE_MIN after the wake.
+                      if it's still idle with that inbox WATCH_STALE_MIN after the wake. Frozen means it has
+                      looked busy (working, a question, a draft) for WATCH_STALE_MIN too, not just that its
+                      transcript is old: one that was idle all day starts work with a day-old transcript.
                       Time the host spent asleep doesn't count: a gap over WATCH_SLEPT_MIN (10) between two
                       passes means it slept, and these timers start again from the wake.
 
@@ -182,12 +184,22 @@ def seats(memo):
             memo["unsent"][seat] = {"text": text, "at": int(time.time())}
         else:
             memo["unsent"].pop(seat, None)
+        idle = idle_box(seat)
+        busy = memo.setdefault("busy", {})
+        if idle:
+            busy.pop(seat, None)
+        else:
+            busy.setdefault(seat, int(time.time()))
         age, todo = transcript_age(seat), waiting(seat, all_msgs)
         age = None if age is None else min(age, up)
         stale = minutes("WATCH_STALE_MIN", 30)
         if age is None or age < stale or not todo:
             continue
-        if not idle_box(seat):
+        if not idle:
+            # Frozen is busy and silent. A seat idle all day with only FYIs has an old transcript, and the
+            # pass that sees it start work must not call it frozen (osa, 2026-12-15: "1407 min").
+            if min(time.time() - busy[seat], up) < stale:
+                continue
             once(memo, f"stale:{seat}:{int(time.time() - age)}", to,
                  f"{seat}: no transcript write for {int(age // 60)} min with {len(todo)} unread messages. Seat may be "
                  "frozen: restart it and re-brief from its inbox.")

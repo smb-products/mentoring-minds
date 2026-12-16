@@ -735,8 +735,12 @@ class Kit(unittest.TestCase):
                       self.kit("msg.py", "inbox", "atlas").stdout)
         (panes / "osa").write_text("✻ Working… (esc to interrupt)\n❯ \n")
         run([sys.executable, "-c", code, "now"], self.repo, env)
+        self.assertNotIn("frozen", self.kit("msg.py", "inbox", "atlas").stdout)  # it just started work
+        run([sys.executable, "-c", code.replace('memo = {"sent": {}, "unsent": {}}',
+                                                'memo = {"sent": {}, "unsent": {}, "busy": {"osa": 1}}'),
+             "now"], self.repo, env)
         self.assertIn("osa: no transcript write for 60 min with 1 unread messages. Seat may be frozen",
-                      self.kit("msg.py", "inbox", "atlas").stdout)  # looks busy but writes nothing: frozen
+                      self.kit("msg.py", "inbox", "atlas").stdout)  # busy for long, writes nothing: frozen
 
     def test_a_host_that_slept_doesnt_make_a_seat_look_frozen(self):
         (self.tmp / "bin" / "tmux").write_text(FAKE_SEAT_TMUX)
@@ -755,6 +759,7 @@ class Kit(unittest.TestCase):
             watch.seats(memo)
             if sys.argv[1] == "later":  # 40 min awake and still nothing written: that's frozen
                 memo["awake_since"] -= 40 * 60
+                memo["busy"]["osa"] -= 40 * 60
                 watch.seats(memo)
             """)
         env = {**self.env, "PANES": str(panes), "KEYS_LOG": str(self.tmp / "keys.log")}
@@ -864,6 +869,23 @@ class Kit(unittest.TestCase):
         merged = json.dumps([{"headRefName": "f/A", "number": 7}])
         r = self.kit("lane.py", "--agent", "soap", "--once", env={"GH_MERGED": merged})
         self.assertIn("B", r.stdout)  # refresh marked A merged; B no longer clashes with it
+
+    def test_lane_restarts_on_new_kit_code_before_claiming(self):
+        code = textwrap.dedent("""\
+            import sys; sys.path.insert(0, 'kit'); import lane
+            lane.pull_main = lambda agent: True
+            def execv(path, argv):
+                print("EXEC", " ".join(argv[1:])); sys.exit(0)
+            lane.os.execv = execv
+            print("SAME", lane.kit_sig() == lane.KIT_SIG)
+            lane.KIT_SIG = "older kit"
+            lane.main(["--agent", "soap", "--role", "build"])
+            print("CLAIMED")
+            """)
+        r = run([sys.executable, "-c", code], self.repo, self.env)
+        self.assertIn("SAME True", r.stdout)  # nothing changed: no restart
+        self.assertIn("EXEC " + str(self.repo / "kit" / "lane.py") + " --agent soap --role build", r.stdout)
+        self.assertNotIn("CLAIMED", r.stdout)  # it restarted before claiming
 
     def test_watchdog_kills_silent_session_and_resumes(self):
         pidfile = self.tmp / "hung.pid"
