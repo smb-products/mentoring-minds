@@ -1,0 +1,24 @@
+{
+  "id": "R20",
+  "order": 50,
+  "title": "The compact rail on a phone in landscape shows every link, or shows that there's more",
+  "spec": "tests/e2e/r20-rail-landscape.spec.ts (new)",
+  "deps": [
+    "R16"
+  ],
+  "touches": [
+    "src/ui/components/shell/Rail.jsx",
+    "src/app/kids.css",
+    "tests/e2e/r20-rail-landscape.spec.ts",
+    "plan/reports/R20.md"
+  ],
+  "checks": [
+    "OSA (2026-12-16, from R16's screenshots, 844x390-light-ana-rotate-2-sideways.png): at 844×390 the compact rail scrolls, so Progress is cut mid-tile and Messages is hidden below, with nothing showing there's more. First choice: at 390px tall (and 375), all five of a parent's links, and Vienne's, fit without scrolling: smaller tiles, and the labels hidden only on a short landscape screen (each link keeps its accessible name). If they can't all fit at Large or Extra large text, the rail scrolls as now, and a fade at its bottom edge (and top, once scrolled) shows there's more, with no tile cut where it stops at rest.",
+    "Look only (AGENTS.md rule 10): the rail on tablets, desktops and upright phones (the menu) looks as today; R9's, R11's and R16's specs and the holdouts pass unchanged.",
+    "Tests: tests/e2e/r20-rail-landscape.spec.ts, on a production build, with the test fixture: as a parent and as vienne at 844×390 and 667×375 in Normal text, every rail link is fully inside the rail's visible box without scrolling; at Extra large, either the same, or the rail shows the fade and scrolling it brings the last link fully into view. The whole browser suite passes.",
+    "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots 844×390 in Normal and Extra large, light and dark, then asks a lead to queue it."
+  ],
+  "hints": [
+    "R16 made the compact rail scroll in landscape (Rail.jsx, kids.css .kid-rail[data-compact]). A media query on height (for example max-height: 430px and orientation: landscape) can tighten it there only."
+  ]
+}
