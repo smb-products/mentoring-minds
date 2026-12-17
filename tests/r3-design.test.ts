@@ -99,7 +99,9 @@ describe("Vienne's screens follow docs/DESIGN.md", () => {
     for (const f of ['TodayPage', 'FamilyPage', 'SchedulePage', 'MessagesPage']) expect(read(ADMIN(f)), f).toContain(card);
     expect(read(ADMIN('FamiliesPage'))).toMatch(/flex-col rounded-lg border border-border bg-card text-left shadow-card/);
     // Controls the screens draw themselves are 6px.
-    expect(read(ADMIN('TodayPage'))).toMatch(/inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-card/);
+    // Today's Directions is the shared Button now (R15).
+    expect(read(ADMIN('TodayPage'))).toMatch(/<Button as="a" href=\{mapsUrl\(addr\)\}/);
+    expect(read(ADMIN('TodayPage'))).not.toMatch(/inline-flex h-10 items-center justify-center gap-2 rounded-md border/);
     expect(read(ADMIN('SchedulePage'))).toMatch(/role="switch"[^\n]*rounded-md border border-border bg-card/);
     expect(read(ADMIN('AssignmentPage'))).toMatch(/'flex h-12 items-center justify-center gap-2 rounded-md/);
   });
