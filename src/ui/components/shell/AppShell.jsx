@@ -13,6 +13,14 @@ import { Rail } from './Rail';
 import { LayoutProvider, useShell } from './ShellContext';
 
 /**
+ * On a phone, a page that is one `data-to-edge` box (an open thread) has only the home bar's room under it (R19).
+ * The text size zooms env() too, but the home bar doesn't grow with the text, so the zoom is divided back out.
+ * Whole pixels above and below, as fillPage measures in them: a fraction would leave a gap under the composer.
+ */
+const TO_THE_EDGE =
+  '[--text-zoom:1] in-data-[text=LARGE]:[--text-zoom:1.125] in-data-[text=XLARGE]:[--text-zoom:1.25] has-[>[data-to-edge]]:pt-[19px] has-[>[data-to-edge]]:pb-[round(env(safe-area-inset-bottom,0px)/var(--text-zoom),1px)]';
+
+/**
  * App shell (docs/DESIGN.md → App polish, Kids look), all on the light page with numbers drifting behind it:
  *  tablet + desktop: the blue sidebar, then the page: its header (back, title, subtitle, actions, tabs), then the body.
  *  phone: the top row with the menu button, the page header and the page body. The menu button slides the sidebar in.
@@ -58,7 +66,9 @@ export function AppShell({ children }) {
       )}
       {/* PageHeader portals into this header; it hides itself on a page without one. */}
       <header ref={setTarget} className="@container/page relative mx-auto w-full max-w-[1240px] px-4 pt-4 empty:hidden @3xl/app:px-8 @3xl/app:pt-6" />
-      <div className="kid-page @container/page relative mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 @3xl/app:px-8 @3xl/app:pt-6">
+      {/* No transition, at any width: with reduced motion every element has a 1ms one, and when the padding changes
+          (a thread opens, a phone turns) fillPage would measure the old one. */}
+      <div className={cn('kid-page transition-none @container/page relative mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 @3xl/app:px-8 @3xl/app:pt-6', phone && TO_THE_EDGE)}>
         <ErrorBoundary>
           {role === 'student' && locked ? (
             <StudentPaused />

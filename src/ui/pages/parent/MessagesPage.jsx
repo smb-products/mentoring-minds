@@ -18,7 +18,8 @@ function ParentMessages() {
   return (
     <>
       <PageHeader title="Messages" subtitle="Your family’s conversation with Mrs. Elliott. She usually replies the same day." />
-      <div ref={fillPage} className={phone ? '-mx-4 flex min-h-[11rem] flex-col border-y border-border' : 'flex min-h-[11rem] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card'}>
+      {/* Phones: the composer ends at the bottom of the screen. box-content gives back the 1px fillPage keeps. */}
+      <div ref={fillPage} data-to-edge className={phone ? '-mx-4 box-content flex min-h-[11rem] flex-col border-t border-border' : 'flex min-h-[11rem] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card'}>
         <Thread
           className="h-full"
           header={
