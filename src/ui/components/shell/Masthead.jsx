@@ -46,7 +46,7 @@ export function PageHeader({ title, subtitle, actions, back, tabs, children }) {
                 aria-selected={selected}
                 onClick={() => tabs.onChange(tab.value)}
                 className={cn(
-                  '-mb-px flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-body font-medium transition-colors',
+                  '-mb-px flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-body font-medium transition-colors pointer-coarse:h-[44px] pointer-coarse:min-w-[44px]',
                   selected ? 'border-primary text-primary dark:text-brand' : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >

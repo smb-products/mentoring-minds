@@ -186,7 +186,7 @@ export function PhotoPicker({ label = 'Page', max = 10, files = false, disabled 
                     type="button"
                     aria-label={`Remove ${word} ${n}`}
                     onClick={() => remove(item.key)}
-                    className="absolute right-0 top-0 grid size-11 place-items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                    className="absolute right-0 top-0 grid size-11 place-items-center rounded-md pointer-coarse:size-[44px] focus-visible:outlinefocus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <span className="grid size-7 place-items-center rounded-md bg-card text-foreground shadow-sm ring-1 ring-border">
                       <X size={15} strokeWidth={2} aria-hidden />
@@ -212,12 +212,12 @@ export function PhotoPicker({ label = 'Page', max = 10, files = false, disabled 
                   {items.length > 1 && (
                     <span className="flex gap-1">
                       {index > 0 && (
-                        <Button variant="ghost" size="xs" aria-label={`Move ${word} ${n} earlier`} className="min-h-10 min-w-10" onClick={() => move(index, -1)}>
+                        <Button variant="ghost" size="xs" aria-label={`Move ${word} ${n} earlier`} className="min-h-10 min-w-10 pointer-coarse:min-w-[44px]" onClick={() => move(index, -1)}>
                           <ArrowLeft size={16} strokeWidth={1.75} aria-hidden />
                         </Button>
                       )}
                       {index < items.length - 1 && (
-                        <Button variant="ghost" size="xs" aria-label={`Move ${word} ${n} later`} className="min-h-10 min-w-10" onClick={() => move(index, 1)}>
+                        <Button variant="ghost" size="xs" aria-label={`Move ${word} ${n} later`} className="min-h-10 min-w-10 pointer-coarse:min-w-[44px]" onClick={() => move(index, 1)}>
                           <ArrowRight size={16} strokeWidth={1.75} aria-hidden />
                         </Button>
                       )}
