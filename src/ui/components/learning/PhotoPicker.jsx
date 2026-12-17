@@ -169,16 +169,18 @@ export function PhotoPicker({ label = 'Page', max = 10, files = false, disabled 
             const n = index + 1;
             return (
               <li key={item.key} className="min-w-0">
-                <div className={cn('relative aspect-[3/4] overflow-hidden rounded-lg bg-muted', item.status === 'failed' ? 'border-2 border-critical' : 'border border-border')}>
+                {/* A failed photo's message starts below Remove and is in the flow, so the tile grows when it has to
+                    (overflow-clip: with overflow-hidden the tile keeps its 3:4 height and cuts the message off). */}
+                <div className={cn('relative aspect-[3/4] overflow-clip rounded-lg bg-muted', item.status === 'failed' ? 'flex flex-col justify-end border-2 border-critical pt-11 pointer-coarse:pt-[44px]' : 'border border-border')}>
                   {item.pdf ? (
-                    <div className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
                       <FileText size={32} strokeWidth={1.75} className="text-muted-foreground" aria-hidden />
                       <span className="line-clamp-3 break-all text-small text-foreground">{item.file.name}</span>
                     </div>
                   ) : (
                     item.error !== UNREADABLE && (
                       // eslint-disable-next-line @next/next/no-img-element -- a local preview (blob: URL), not a page asset
-                      <img src={item.preview} alt={`${label} ${n}`} className={cn('h-full w-full object-contain', item.status === 'uploading' && 'opacity-40')} />
+                      <img src={item.preview} alt={`${label} ${n}`} className={cn('absolute inset-0 h-full w-full object-contain', item.status === 'uploading' && 'opacity-40')} />
                     )
                   )}
                   <span aria-hidden className="tabular absolute left-2 top-2 grid size-7 place-items-center rounded-md bg-primary text-small font-semibold text-primary-foreground">{n}</span>
@@ -186,7 +188,7 @@ export function PhotoPicker({ label = 'Page', max = 10, files = false, disabled 
                     type="button"
                     aria-label={`Remove ${word} ${n}`}
                     onClick={() => remove(item.key)}
-                    className="absolute right-0 top-0 grid size-11 place-items-center rounded-md pointer-coarse:size-[44px] focus-visible:outlinefocus-visible:outline-2 focus-visible:outline-ring"
+                    className="absolute right-0 top-0 grid size-11 place-items-center rounded-md pointer-coarse:size-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <span className="grid size-7 place-items-center rounded-md bg-card text-foreground shadow-sm ring-1 ring-border">
                       <X size={15} strokeWidth={2} aria-hidden />
@@ -199,7 +201,7 @@ export function PhotoPicker({ label = 'Page', max = 10, files = false, disabled 
                     </div>
                   )}
                   {item.status === 'failed' && (
-                    <div className="absolute inset-x-0 bottom-0 space-y-2 bg-card/95 p-2 text-center">
+                    <div className="relative space-y-2 bg-card/95 p-2 text-center">
                       <p className="text-small font-medium text-critical">{item.error}</p>
                       {item.error !== UNREADABLE && (
                         <Button size="sm" className="w-full" onClick={() => send(item)}>Try again</Button>
@@ -207,10 +209,11 @@ export function PhotoPicker({ label = 'Page', max = 10, files = false, disabled 
                     </div>
                   )}
                 </div>
-                <div className="mt-1.5 flex items-center justify-between gap-1">
-                  <span className="text-small font-medium text-foreground">{label} {n}</span>
+                {/* The arrows take their own row where they don't fit beside the label (a narrow phone, Large text). */}
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-1">
+                  <span title={`${label} ${n}`} className="min-w-0 truncate text-small font-medium text-foreground">{label} {n}</span>
                   {items.length > 1 && (
-                    <span className="flex gap-1">
+                    <span className="ml-auto flex gap-1">
                       {index > 0 && (
                         <Button variant="ghost" size="xs" aria-label={`Move ${word} ${n} earlier`} className="min-h-10 min-w-10 pointer-coarse:min-w-[44px]" onClick={() => move(index, -1)}>
                           <ArrowLeft size={16} strokeWidth={1.75} aria-hidden />
