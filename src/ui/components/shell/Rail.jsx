@@ -89,7 +89,8 @@ function usePill(pathname) {
 /**
  * The blue sidebar for tablet and desktop: the logo, the nav, then Settings, Alerts and the Account control.
  * On a tablet it is the compact rail (about 88px): each tile with its label under it, and the names of Alerts and
- * Account kept for screen readers (kids.css, .kid-rail[data-compact]).
+ * Account kept for screen readers (kids.css, .kid-rail[data-compact]). A phone in landscape gets it too: there the logo
+ * and the links scroll inside it.
  * On a phone it's the full one, inside the slide-in menu (PhoneNav.jsx), which passes `onClose`: it gets a Close menu
  * button, and Alerts and Account open as sheets, since there's no room beside it.
  */
@@ -113,24 +114,30 @@ export function Rail({ onClose }) {
           <X size={22} strokeWidth={1.75} aria-hidden />
         </button>
       )}
-      <Link href={nav.home} aria-label="Mentoring Minds home" className="kid-home mb-3 shrink-0 self-center rounded-md px-2 text-center">
-        <Badge land className="kid-disc" />
-        <span className="block font-serif text-heading">
-          Mentoring Minds
-        </span>
-      </Link>
+      {/* The compact rail scrolls all of this on a short screen; Alerts and Account stay put below it (kids.css). */}
+      <div className="kid-rail-links flex min-h-0 flex-1 flex-col">
+        <Link href={nav.home} aria-label="Mentoring Minds home" className="kid-home mb-3 shrink-0 self-center rounded-md px-2 text-center">
+          <Badge land className="kid-disc" />
+          <span className="block font-serif text-heading">
+            Mentoring Minds
+          </span>
+        </Link>
 
-      <nav ref={navRef} className="scrollbar-none relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden pb-1">
-        <span ref={pillRef} aria-hidden className="kid-pill" />
-        {nav.items.map((item) => (
-          <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} count={item.badge ? badges[item.badge] : 0} compact={compact} />
+        <nav ref={navRef} className="scrollbar-none relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden pb-1">
+          <span ref={pillRef} aria-hidden className="kid-pill" />
+          {nav.items.map((item) => (
+            <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} count={item.badge ? badges[item.badge] : 0} compact={compact} />
+          ))}
+        </nav>
+
+        {nav.footer.map((item) => (
+          <div key={item.key} className="shrink-0 pb-1">
+            <RailLink item={item} active={isActive(pathname, item.href)} compact={compact} />
+          </div>
         ))}
-      </nav>
+      </div>
 
       <div className="flex shrink-0 flex-col gap-1">
-        {nav.footer.map((item) => (
-          <RailLink key={item.key} item={item} active={isActive(pathname, item.href)} compact={compact} />
-        ))}
         {(
           <div className="relative">
             <RailButton icon={Bell} label="Alerts" count={unreadAlerts} expanded={panel === 'alerts'} buttonRef={alertsRef} compact={compact} onClick={() => setPanel((p) => (p === 'alerts' ? null : 'alerts'))} />

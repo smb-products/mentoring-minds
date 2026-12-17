@@ -191,6 +191,19 @@ button.kid-lift:active, a.kid-lift:active { transform: translateY(3px); box-shad
 .kid-rail[data-compact] .kid-account { border-radius: 50%; }
 .kid-rail[data-compact] .kid-account-peek { display: none; }
 @media (hover: hover) { .kid-rail[data-compact] .kid-link:hover { transform: none; } }
+/* A screen shorter than its links (a phone in landscape, 844×390): the logo, the links and Settings scroll together,
+   with a thin scrollbar. Alerts and Account stay put below them: a scroller would cut off their popovers. The 4px at the
+   top is room for the logo's outline, and the round corners keep a scrolled link inside the panel's. Under 500px
+   everything sits closer, with a line above Alerts. In landscape the notch can be on this side. */
+.kid-rail[data-compact] { margin-left: max(12px, env(safe-area-inset-left)); }
+.kid-rail[data-compact] .kid-rail-links { margin-top: -4px; padding-top: 4px; border-radius: 20px 20px 0 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .45) transparent; }
+.kid-rail[data-compact] .kid-rail-links > nav { flex: 1 0 auto; overflow: visible; }
+@media (max-height: 500px) {
+  .kid-rail[data-compact] { padding-block: .5rem; }
+  .kid-rail[data-compact] .kid-home { --w: 44px; margin-bottom: .25rem; }
+  .kid-rail[data-compact] .kid-link { padding-block: .125rem; }
+  .kid-rail[data-compact] .kid-rail-links { margin-bottom: .25rem; border-bottom: 1px solid rgb(255 255 255 / .35); }
+}
 
 /* The phone's menu: the full sidebar slid in from the left. The sidebar narrows when 85% of the screen is less than it
    needs (Largest text on a small phone), and keeps clear of the notch and the home bar. */
