@@ -67,16 +67,8 @@ export default function AdminMessagesPage({ params = {} }) {
     </div>
   );
 
-  if (phone) {
-    return active ? (
-      <>
-        <PageHeader back={{ href: '/admin/messages', label: 'Messages' }} title={active.parent.name} subtitle={`Parent of ${active.students.map((s) => s.firstName).join(' and ')}`} />
-        {/* The floor stays low so a 390×664 iPhone at Extra large still fits; the messages scroll inside. */}
-        <div ref={fillPage} className="-mx-4 flex min-h-[11rem] flex-col border-y border-border">
-          <Thread conversationId={active.id} className="h-full" />
-        </div>
-      </>
-    ) : gone ? (
+  if (phone && !active) {
+    return gone ? (
       <>
         <PageHeader title="Messages" subtitle="One conversation per family." />
         <Section>{gone}</Section>
@@ -89,15 +81,28 @@ export default function AdminMessagesPage({ params = {} }) {
     );
   }
 
+  // An open thread keeps its place in the tree at every width, so a typed reply survives turning a phone (R16).
   return (
     <>
-      <PageHeader title="Messages" subtitle="One conversation per family." />
-      {/* A tablet's inbox column is narrower, so the open thread gets the room. By mode, like the compact rail: a
+      {phone ? (
+        <PageHeader back={{ href: '/admin/messages', label: 'Messages' }} title={active.parent.name} subtitle={`Parent of ${active.students.map((s) => s.firstName).join(' and ')}`} />
+      ) : (
+        <PageHeader title="Messages" subtitle="One conversation per family." />
+      )}
+      {/* Phones: the floor stays low so a 390×664 iPhone at Extra large still fits; the messages scroll inside.
+          A tablet's inbox column is narrower, so the open thread gets the room. By mode, like the compact rail: a
           1280px desktop at Large text is also below @4xl/page, and its column stays 18rem. */}
-      <section ref={fillPage} className={cn('grid min-h-[11rem] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-lg border border-border bg-card shadow-card @4xl/page:grid-cols-[18rem_minmax(0,1fr)] @5xl/page:grid-cols-[21rem_minmax(0,1fr)]', mode === 'tablet' ? 'grid-cols-[15rem_minmax(0,1fr)]' : 'grid-cols-[18rem_minmax(0,1fr)]')}>
-        <div className="min-h-0 overflow-y-auto border-r border-border">{inbox}</div>
+      <section
+        ref={fillPage}
+        className={
+          phone
+            ? '-mx-4 flex min-h-[11rem] flex-col border-y border-border'
+            : cn('grid min-h-[11rem] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-lg border border-border bg-card shadow-card @4xl/page:grid-cols-[18rem_minmax(0,1fr)] @5xl/page:grid-cols-[21rem_minmax(0,1fr)]', mode === 'tablet' ? 'grid-cols-[15rem_minmax(0,1fr)]' : 'grid-cols-[18rem_minmax(0,1fr)]')
+        }
+      >
+        {!phone && <div className="min-h-0 overflow-y-auto border-r border-border">{inbox}</div>}
         {active ? (
-          <Thread key={active.id} conversationId={active.id} header={threadHeader} className="h-full" />
+          <Thread key={active.id} conversationId={active.id} header={phone ? undefined : threadHeader} className="h-full" />
         ) : (
           <div className="grid place-items-center">
             {gone || <Empty icon={MessagesSquare} title="Choose a conversation">Messages from each family stay in one thread.</Empty>}

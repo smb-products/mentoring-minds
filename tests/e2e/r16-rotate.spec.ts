@@ -114,6 +114,10 @@ test('Vienne turns the phone: the photos and the title on New assignment, and a 
   for (const to of [SIDEWAYS, UPRIGHT]) {
     await turn(page, to);
     await expect(reply, `${to.width}×${to.height}`).toHaveValue('Half a reply, not sent');
+    // The thread is fitted to the turned screen too.
+    await expect(main(page).getByRole('button', { name: 'Send' })).toBeInViewport({ ratio: 1 });
+    expect(await main(page).evaluate((el) => el.scrollHeight - el.clientHeight), 'only the messages scroll').toBeLessThanOrEqual(0);
+    await expect(main(page).getByRole('link', { name: 'Messages', exact: true }), 'Back to the inbox, on a phone only').toHaveCount(to === UPRIGHT ? 1 : 0);
   }
 });
 
