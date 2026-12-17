@@ -1,5 +1,5 @@
 """Kit self-test: python3 kit/tests/test_kit.py. Builds a throwaway repo with a fake `claude` and `gh`."""
-import json, os, shutil, subprocess, sys, tempfile, textwrap, unittest
+import json, os, re, shutil, subprocess, sys, tempfile, textwrap, unittest
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
@@ -395,8 +395,9 @@ class Kit(unittest.TestCase):
 
     def test_reused_worktree_is_refreshed_and_reinstalled_on_lockfile_change(self):
         log = self.tmp / "setup.log"
+        key = re.search(r'^WT_SETUP_KEY="(.*)"', (KIT / "project.env").read_text(), re.M).group(1)  # the real one
         with open(self.repo / "kit" / "project.env", "a") as fh:
-            fh.write(f"WT_SETUP_CMD='echo setup >> {log}'\nWT_SETUP_KEY=\"package-lock.json\"\n"
+            fh.write(f"WT_SETUP_CMD='echo setup >> {log}'\nWT_SETUP_KEY=\"{key}\"\n"
                      f"WT_REFRESH_CMD='echo refresh >> {log}'\n")
         batch = lambda: (self.kit("plan.py", "set", "A", "merged"),
                          self.kit("lane.py", "--agent", "rigg", "--role", "check", "--once", env={"GH_NO_PR": "1"}))
@@ -411,6 +412,12 @@ class Kit(unittest.TestCase):
         batch()
         self.assertEqual(log.read_text().split(), ["setup", "refresh", "setup"])  # lockfile changed: reinstall
         self.assertTrue((self.repo / ".wt" / "check-rigg" / "package-lock.json").exists())  # on the new main
+        # A new postinstall with no new lockfile (S58's copy-pdfjs) still reinstalls.
+        (self.repo / "package.json").write_text('{"scripts": {"postinstall": "gen && copy"}}\n')
+        for c in (["add", "-A"], ["commit", "-qm", "new postinstall"], ["push", "-q", "origin", "main"]):
+            run(["git", *c], self.repo)
+        batch()
+        self.assertEqual(log.read_text().split(), ["setup", "refresh", "setup", "setup"])
 
     def test_red_builder_pr_tells_osa_and_leads_once_per_head(self):
         self.kit("plan.py", "set", "A", "review", "--pr", "9")
@@ -821,6 +828,39 @@ class Kit(unittest.TestCase):
         gh = self.kit("msg.py", "inbox", "osa", env={"MSG_BACKEND": "both", "OPS_ISSUE": "1"}).stdout
         self.assertIn("A stuck", gh)
         self.assertIn("hi from miosa", gh)
+
+    def test_a_lanes_test_run_first_stops_a_server_its_worktree_left_on_its_port(self):
+        import socket
+        wt = self.repo / ".wt" / "S1"
+        wt.mkdir(parents=True)
+        listen = ("import socket, time; s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen(); "
+                  "print(s.getsockname()[1], flush=True); time.sleep(300)")
+
+        def server(cwd):
+            p = subprocess.Popen([sys.executable, "-c", listen], cwd=cwd, stdout=subprocess.PIPE, text=True,
+                                 start_new_session=True)
+            self.addCleanup(lambda: (p.kill(), p.wait(), p.stdout.close()))
+            return p, p.stdout.readline().strip()
+
+        def hook(cmd, port, **env):
+            payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}})
+            e = {**self.env, "AVEL_KIND": "build", "AVEL_BRANCH": "f/S1", "E2E_PORT": port, **env}
+            return run([sys.executable, str(self.repo / "kit/hooks/push_guard.py")], wt, e, payload)
+
+        inside, port = server(wt)
+        outside, oport = server(self.tmp)
+        for cmd, env in (("npm run build:e2e", {}),                                   # not a test run
+                         ("E2E_BASE_URL=http://127.0.0.1:1 npm run test:e2e", {}),    # it means to use its server
+                         ("npm run test:e2e -- s1", {"E2E_BASE_URL": "http://x"})):
+            hook(cmd, port, **env)
+            self.assertIsNone(inside.poll(), cmd)
+        hook("npx playwright test s1-zoom", oport)  # the port's holder runs outside this worktree
+        self.assertIsNone(outside.poll())
+        r = hook("npm run build:e2e && npm run test:e2e -- s1-zoom", port)
+        self.assertNotIn("deny", r.stdout)
+        self.assertIsNotNone(inside.wait(timeout=10))
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", int(port)))  # free for Playwright's own server
 
     def guard(self, tool, inp, **env):
         payload = json.dumps({"tool_name": tool, "tool_input": inp})

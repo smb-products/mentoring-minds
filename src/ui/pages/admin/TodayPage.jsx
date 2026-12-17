@@ -6,7 +6,7 @@ import { api, useAction, useQuery } from '../../api';
 import { AddSessionDrawer } from '../../components/sessions/AddSessionDrawer';
 import { AdminSessionDrawer } from '../../components/sessions/AdminSessionDrawer';
 import { DayTimeline } from '../../components/sessions/DayTimeline';
-import { joinOpen, Place, SessionRow, sessionBg } from '../../components/sessions/SessionParts';
+import { joinOpen, Place, placeLabel, SessionRow, sessionBg } from '../../components/sessions/SessionParts';
 import { Button } from '../../components/ui/Button';
 import { Avatar, Empty, Figures, PageHeader, Row, Section } from '../../components/ui/Display';
 import { PageLoading } from '../../components/ui/Display';
@@ -32,6 +32,15 @@ const until = (iso, now) => {
   if (min < 24 * 60) return `Starts in ${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ''}`.trim();
   return fmtRelativeDay(iso);
 };
+
+/** Who and where in full: the title of a row that may cut them off. */
+const inFull = (s) => `${fullName(s.student)}, ${placeLabel(s)}`;
+
+/**
+ * Narrow columns (a phone in Extra large text): the status and the buttons go to a new line when they don't fit,
+ * so a status never squeezes the name away. Everywhere else the row is as SessionRow sets it.
+ */
+const ROW_WRAPS = '[&>button]:min-w-[10.5rem] [&>div]:flex-wrap';
 
 /** /admin/today — data: dashboard.getAdminToday, scheduling.listSessions (this week) */
 export default function TodayPage() {
@@ -71,7 +80,7 @@ export default function TodayPage() {
         ]}
       />
 
-      <div className="mb-5 grid gap-5 @4xl/page:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="mb-5 grid grid-cols-1 gap-5 @4xl/page:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <UpNext session={next} later={remaining.filter((s) => s.id !== next?.id)} now={now} onOpen={() => next && setSelected(next)} onSelect={setSelected} onAdd={() => setAdding(true)} />
         <WeekGlance week={week} weekStart={weekStart} now={now} onOpen={() => navigate('/admin/schedule')} />
       </div>
@@ -88,12 +97,14 @@ export default function TodayPage() {
               {data.sessionsToday.map((s) => {
                 const needsNote = s.status === 'CONFIRMED' && new Date(s.startsAt) < now;
                 return (
-                  <SessionRow
-                    key={s.id}
-                    session={s}
-                    onClick={() => setSelected({ ...s, _view: 'details' })}
-                    actions={needsNote && <Button size="sm" variant="primary" onClick={() => setSelected({ ...s, _view: 'complete' })}>Complete</Button>}
-                  />
+                  <div key={s.id} title={inFull(s)}>
+                    <SessionRow
+                      session={s}
+                      className={ROW_WRAPS}
+                      onClick={() => setSelected({ ...s, _view: 'details' })}
+                      actions={needsNote && <Button size="sm" variant="primary" onClick={() => setSelected({ ...s, _view: 'complete' })}>Complete</Button>}
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -101,24 +112,26 @@ export default function TodayPage() {
         )}
       </Section>
 
-      <div className="grid gap-5 @4xl/page:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 @4xl/page:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Section title="Requests" description="Families waiting on your answer.">
           {data.pendingRequests.length === 0 ? (
             <Empty icon={Inbox} title="No requests waiting">New booking requests land here for you to confirm.</Empty>
           ) : (
             data.pendingRequests.map((s) => (
-              <SessionRow
-                key={s.id}
-                session={s}
-                showDate
-                onClick={() => setSelected({ ...s, _view: 'details' })}
-                actions={
-                  <div className="flex gap-1.5">
-                    <Button size="sm" variant="ghost" onClick={() => setSelected({ ...s, _view: 'decline' })}>Decline</Button>
-                    <Button size="sm" variant="primary" onClick={async () => show(await confirm({ sessionId: s.id }), 'Session confirmed', `${s.requestedBy.name} has been notified.`)}>Confirm</Button>
-                  </div>
-                }
-              />
+              <div key={s.id} title={inFull(s)}>
+                <SessionRow
+                  session={s}
+                  className={ROW_WRAPS}
+                  showDate
+                  onClick={() => setSelected({ ...s, _view: 'details' })}
+                  actions={
+                    <div className="flex gap-1.5">
+                      <Button size="sm" variant="ghost" onClick={() => setSelected({ ...s, _view: 'decline' })}>Decline</Button>
+                      <Button size="sm" variant="primary" onClick={async () => show(await confirm({ sessionId: s.id }), 'Session confirmed', `${s.requestedBy.name} has been notified.`)}>Confirm</Button>
+                    </div>
+                  }
+                />
+              </div>
             ))
           )}
         </Section>
@@ -132,8 +145,8 @@ export default function TodayPage() {
                 <Row key={sub.id} onClick={() => navigate(`/admin/assignments/${sub.assignmentId}`)}>
                   <Avatar name={fullName(sub.student)} tone={sub.student.avatarColor} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-body font-medium">{sub.assignment.title}</p>
-                    <p className="text-small text-muted-foreground">{fullName(sub.student)}, sent {fmtAgo(sub.submittedAt)}</p>
+                    <p className="truncate text-body font-medium" title={sub.assignment.title}>{sub.assignment.title}</p>
+                    <p className="break-words text-small text-muted-foreground">{fullName(sub.student)}, sent {fmtAgo(sub.submittedAt)}</p>
                   </div>
                   <span className="text-small font-medium text-brand">Check</span>
                 </Row>
@@ -146,7 +159,7 @@ export default function TodayPage() {
               {data.needBook.map((st) => (
                 <Row key={st.id} onClick={() => navigate(`/admin/families/${st.parentId}`)}>
                   <BookOpen size={18} strokeWidth={1.75} className="shrink-0 text-muted-foreground" aria-hidden />
-                  <p className="min-w-0 flex-1 truncate text-body font-medium">{fullName(st)}</p>
+                  <p className="min-w-0 flex-1 truncate text-body font-medium" title={fullName(st)}>{fullName(st)}</p>
                   <span className="text-small font-medium text-brand">Family</span>
                 </Row>
               ))}
@@ -164,9 +177,9 @@ export default function TodayPage() {
                     <p className="text-body font-medium">{fmtTime(s.startsAt)}</p>
                   </div>
                   <span className={cn('h-8 w-[3px] shrink-0 rounded-xs', sessionBg(s))} aria-hidden />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1" title={inFull(s)}>
                     <p className="truncate text-body font-medium">{fullName(s.student)}</p>
-                    <Place session={s} />
+                    <Place session={s} className="max-w-full" />
                   </div>
                 </Row>
               ))
@@ -196,7 +209,7 @@ function UpNext({ session: s, later, now, onOpen, onSelect, onAdd }) {
   return (
     <section className="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card">
       <div className="flex flex-1 flex-col gap-5 p-5 @3xl/page:flex-row @3xl/page:items-center @3xl/page:p-6">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1" title={inFull(s)}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-small font-medium text-muted-foreground">Up next</span>
             <span className={cn('rounded-md px-2 py-0.5 text-caption', live ? 'bg-good-soft text-good-soft-foreground' : 'bg-brand-soft text-brand-soft-foreground')}>{until(s.startsAt, now)}</span>
@@ -205,7 +218,7 @@ function UpNext({ session: s, later, now, onOpen, onSelect, onAdd }) {
             <Avatar name={fullName(s.student)} tone={s.student.avatarColor} size="lg" />
             <div className="min-w-0">
               <p className="truncate text-title">{fullName(s.student)}</p>
-              <p className="text-body text-muted-foreground">{gradeLabel(s.student.grade)}, booked by {s.requestedBy.name}</p>
+              <p className="break-words text-body text-muted-foreground">{gradeLabel(s.student.grade)}, booked by {s.requestedBy.name}</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -213,7 +226,7 @@ function UpNext({ session: s, later, now, onOpen, onSelect, onAdd }) {
             <Place session={s} className="text-body" />
           </div>
         </div>
-        <div className="flex shrink-0 gap-2 @3xl/page:flex-col">
+        <div className="flex shrink-0 flex-wrap gap-2 @3xl/page:flex-col @3xl/page:flex-nowrap">
           {s.mode === 'VIDEO' && canJoin ? (
             <Button variant="primary" icon={Video} onClick={onOpen}>Join call</Button>
           ) : (
