@@ -14,7 +14,12 @@ const LOCKED = 'This opens again when Mrs. Elliott turns your account back on.';
 const LINK = 'https://meet.example.com/holdout-s10-room';
 const NOTE = 'HOLDOUT-S10-ADMIN-NOTE';
 
-const nav = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^(\\d+ ?)?${name}`) }).first();
+/** Follows a sidebar link; its badge count can come first. On a phone the sidebar is in the menu (R11). */
+async function nav(page: Page, name: string) {
+  const open = page.getByRole('button', { name: 'Open menu' });
+  if (await open.isVisible()) await open.click();
+  await page.getByRole('link', { name: new RegExp(`^(\\d+ ?)?${name}`) }).first().click();
+}
 
 async function settled(page: Page) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
@@ -57,7 +62,7 @@ test('paused with a video session open: “Join call” opens no call, locks the
   await as('grace');
   await page.goto('/parent/home');
   await settled(page);
-  await nav(page, 'Sessions').click();
+  await nav(page, 'Sessions');
   await expect(page).toHaveURL(/\/parent\/sessions$/);
   await settled(page);
   await main(page).getByRole('button', { name: /Video/ }).first().click();
@@ -73,7 +78,7 @@ test('paused with a video session open: “Join call” opens no call, locks the
   await expectPaused(page, 'after the refused join');
   expect(popups).toBe(0);
   for (const name of ['Learning', 'Progress', 'Sessions', 'Home']) {
-    await nav(page, name).click();
+    await nav(page, name);
     await expect(page).toHaveURL(new RegExp(`/parent/${name.toLowerCase()}$`));
     await expectPaused(page, name);
   }
@@ -134,7 +139,7 @@ test.describe('on a phone', () => {
       await mark(tom.page);
 
       await db.user.update({ where: { id: 'u_grace' }, data: { status: 'PAUSED' } });
-      if (first === 'Progress') await nav(page, 'Progress').click();
+      if (first === 'Progress') await nav(page, 'Progress');
       else await main(page).getByRole('button', { name: /Finished/ }).filter({ hasNot: page.getByRole('tab') }).last().click();
       await expect(page).toHaveURL(first === 'Progress' ? /\/parent\/progress$/ : /\/parent\/learning\/.+/);
       await expectPaused(page, first);
@@ -143,7 +148,7 @@ test.describe('on a phone', () => {
 
       for (const other of [ana, tom]) {
         for (const name of ['Learning', 'Progress', 'Home']) {
-          await nav(other.page, name).click();
+          await nav(other.page, name);
           await expect(other.page).toHaveURL(new RegExp(`/parent/${name.toLowerCase()}$`));
           await settled(other.page);
           await expect(other.page.getByText(PAUSED), name).toHaveCount(0);

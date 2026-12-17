@@ -102,7 +102,13 @@ describe('S50 holdouts', () => {
     const before = sent.length;
     const startsAt = new Date(Date.now() + 9 * DAY);
     startsAt.setUTCHours(17, 7, 0, 0);
-    const booked = ok(await scheduling.createSessionAsAdmin({ studentId: 's_noah', mode: 'VIDEO', meetingUrl: START, startsAt: startsAt.toISOString(), durationMin: 45 }));
+    // The demo sessions move with today's date, so at some times of day this slot overlaps one (T3). The test is about
+    // the link, not the time: on SLOT_TAKEN, try the same time a day later.
+    let made = await scheduling.createSessionAsAdmin({ studentId: 's_noah', mode: 'VIDEO', meetingUrl: START, startsAt: startsAt.toISOString(), durationMin: 45 });
+    for (let day = 1; day < 14 && !made.ok && made.code === 'SLOT_TAKEN'; day++) {
+      made = await scheduling.createSessionAsAdmin({ studentId: 's_noah', mode: 'VIDEO', meetingUrl: START, startsAt: new Date(startsAt.getTime() + day * DAY).toISOString(), durationMin: 45 });
+    }
+    const booked = ok(made);
     expect((await db.session.findUniqueOrThrow({ where: { id: booked.id } })).meetingUrl).toBe(JOIN);
     await vi.waitFor(() => expect(sent.slice(before).some((m) => m.to === grace)).toBe(true), { timeout: 5000 });
 

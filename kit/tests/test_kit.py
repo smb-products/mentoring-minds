@@ -631,6 +631,41 @@ class Kit(unittest.TestCase):
         (self.tmp / "broken.json").write_text("{")
         self.assertIn("not a features file", self.kit("plan.py", "lint", str(self.tmp / "broken.json")).stdout)
 
+    def test_plan_entries_in_features_d_join_the_plan_in_their_order(self):
+        d = self.repo / "plan" / "features.d"
+        d.mkdir()
+        for fid, order, deps in (("FIRST", -1, []), ("LAST", 20, ["A"]), ("MID", 10, ["FIRST"])):
+            (d / f"{fid}.json").write_text(json.dumps({"id": fid, "order": order, "deps": deps,
+                                                       "touches": [f"src/{fid}.ts"], "checks": []}))
+        (d / "README.md").write_text("not an entry")
+        claim = lambda: self.kit("plan.py", "claim", "--agent", "soap").stdout.strip()
+        self.assertEqual(claim(), "FIRST")  # a negative order goes ahead of features.json's entries
+        self.assertEqual(claim(), "A")
+        self.assertEqual(json.loads(self.kit("plan.py", "show", "MID").stdout)["order"], 10)
+        self.kit("plan.py", "set", "FIRST", "merged")
+        self.kit("plan.py", "set", "A", "merged")
+        self.assertEqual([claim() for _ in range(5)], ["B", "C", "D", "MID", "LAST"])  # features.json (0), then 10, 20
+        self.assertEqual(self.kit("plan.py", "lint").returncode, 0)
+
+    def test_plan_lint_checks_features_d(self):
+        d = self.repo / "plan" / "features.d"
+        d.mkdir()
+        (d / "FINE.json").write_text(json.dumps({"id": "FINE", "order": 1, "deps": ["A"]}))
+        (d / "NAME.json").write_text(json.dumps({"id": "OTHER", "order": 1}))
+        (d / "A.json").write_text(json.dumps({"id": "A", "order": 2}))              # A is in features.json
+        (d / "NOORDER.json").write_text(json.dumps({"id": "NOORDER", "deps": ["GONE"]}))
+        (d / "BROKEN.json").write_text("{")
+        (d / "LIST.json").write_text("[]")
+        r = self.kit("plan.py", "lint")
+        self.assertEqual(r.returncode, 1)
+        for want in ("NAME.json: its id must match the file name", "A: duplicate id",
+                     'NOORDER.json: needs a number "order"', "NOORDER: depends on unknown GONE",
+                     "BROKEN.json: not a feature entry", "LIST.json: not a feature entry"):
+            self.assertIn(want, r.stdout)
+        self.assertNotIn("FINE", r.stdout)
+        # A lane skips what lint would stop, and still claims the rest.
+        self.assertEqual(self.kit("plan.py", "claim", "--agent", "soap").stdout.strip(), "A")
+
     def test_set_and_reopen_refuse_an_unknown_id(self):
         for args in (("reopen", "--help"), ("set", "NOPE", "ready"), ("reopen", "NOPE")):
             r = self.kit("plan.py", *args)

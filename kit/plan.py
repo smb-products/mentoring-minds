@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""kit/plan.py: the feature queue. plan/features.json is the plan (leads write it);
+"""kit/plan.py: the feature queue. The plan (leads write it) is plan/features.json plus one file per entry in
+plan/features.d/<id>.json, which carries an "order" (see load_plan);
 lane state (claims, attempts, sessions, cost) lives in the shared git dir, so lanes in
 different worktrees never conflict on a tracked file.
 
@@ -15,7 +16,8 @@ different worktrees never conflict on a tracked file.
   plan.py ready                                     "<build> <check>": features ready to claim (read-only)
   plan.py show <id>                                 the feature as JSON, for a prompt
   plan.py board                                     who is on what, and cost so far
-  plan.py lint [file]                               ids, deps, cycles and `held` in plan/features.json (CI runs it)
+  plan.py lint [file|dir]                           ids, deps, cycles and `held` in the plan (CI runs it); by default
+                                                    this checkout's plan/features.json and plan/features.d/
                                                     (a feature whose touches hit PROTECT_MERGE names its lead)
 
 A lead's small fix (RULES.md, Ownership) ships with its own entry, "status": "review", on branch f/<id> in the
@@ -40,9 +42,51 @@ DONE = ("merged", "checking", "checked")  # the feature's own PR has merged
 STATE = avel_dir() / "state.json"
 
 
+def load_plan(plan_dir):
+    """(entries, problems) for a plan folder: plan/features.json's entries, then one entry per
+    plan/features.d/<id>.json, in claim order. New entries go in features.d, so two plan PRs that each add one
+    never touch the same file and the merge queue doesn't drop one for the other.
+    Claim order: a stable sort on "order" (a number). features.json entries default to 0 and keep their file
+    order; a features.d entry must set it: 1 or more goes after them, a negative number goes ahead. Ties go
+    features.json first, then by file name."""
+    probs, entries = [], []
+    main = Path(plan_dir) / "features.json"
+    if main.exists():
+        try:
+            fs = json.loads(main.read_text())["features"]
+            if isinstance(fs, list):
+                entries += fs
+            else:
+                probs.append(f"{main}: \"features\" must be a list")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            probs.append(f"{main}: not a features file ({e.__class__.__name__}: {e})")
+    for f in sorted((Path(plan_dir) / "features.d").glob("*.json")):
+        try:
+            e = json.loads(f.read_text())
+        except (OSError, ValueError) as err:
+            probs.append(f"{f}: not a feature entry ({err.__class__.__name__}: {err})")
+            continue
+        if not isinstance(e, dict):
+            probs.append(f"{f}: not a feature entry (a JSON object)")
+            continue
+        if e.get("id") != f.stem:
+            probs.append(f"{f}: its id must match the file name, {f.stem!r} (it says {e.get('id')!r})")
+        if not is_num(e.get("order")):
+            probs.append(f"{f}: needs a number \"order\" (1 or more goes after features.json's entries)")
+        entries.append(e)
+    order = lambda e: e["order"] if isinstance(e, dict) and is_num(e.get("order")) else 0
+    return sorted(entries, key=order), probs
+
+
+def is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
 def features():
-    data = read_json(root() / "plan" / "features.json", {"features": []})
-    return data["features"]
+    fs, probs = load_plan(root() / "plan")
+    for p in probs:  # CI's lint stops these before main; never let one entry stop every lane
+        print(f"plan: skipping {p}", file=sys.stderr)
+    return [f for f in fs if isinstance(f, dict) and isinstance(f.get("id"), str)]
 
 
 def state():
@@ -303,14 +347,19 @@ def feature_code(touch):
 
 
 def lint(path):
-    """Problems in a features file: what CI checks on a plan change, before a lane trips on it."""
-    try:
-        fs = json.loads(path.read_text())["features"]
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        return [f"{path}: not a features file ({e.__class__.__name__}: {e})"]
-    if not isinstance(fs, list):
-        return [f"{path}: \"features\" must be a list"]
-    probs, ids = [], set()
+    """Problems in a plan folder (features.json and features.d/) or a single features file: what CI checks on a
+    plan change, before a lane trips on it."""
+    if path.is_dir():
+        fs, probs = load_plan(path)
+    else:
+        try:
+            fs = json.loads(path.read_text())["features"]
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            return [f"{path}: not a features file ({e.__class__.__name__}: {e})"]
+        if not isinstance(fs, list):
+            return [f"{path}: \"features\" must be a list"]
+        probs = []
+    ids = set()
     for n, f in enumerate(fs):
         fid = f.get("id") if isinstance(f, dict) else None
         if not isinstance(fid, str) or not fid.strip():
@@ -383,7 +432,7 @@ def main(a):
         return 0 if ids else 1
     if cmd in ("set", "reopen") and len(a) >= 2 and a[1] not in {f.get("id") for f in features()}:
         # A typo or a flag ("reopen --help") must not create a feature in the lane state.
-        print(f"{cmd}: no feature {a[1]!r} in plan/features.json (pull main if it's new)", file=sys.stderr)
+        print(f"{cmd}: no feature {a[1]!r} in the plan (pull main if it's new)", file=sys.stderr)
         return 2
     if cmd == "set" and len(a) >= 3:
         hbranch = os.environ.get("AVEL_BRANCH") if a[2] == "checking" else None
@@ -413,8 +462,8 @@ def main(a):
     elif cmd == "lint":
         # This checkout's plan (a lead's worktree, CI), not the shared one in the main checkout.
         here = Path(sh(["git", "rev-parse", "--show-toplevel"])[1].strip() or ".")
-        f = here / "plan" / "features.json" if len(a) < 2 else Path(a[1])
-        if not f.exists():
+        f = here / "plan" if len(a) < 2 else Path(a[1])
+        if not (f / "features.json" if f.is_dir() else f).exists() and not (f / "features.d").is_dir():
             print(f"lint: no {f}, nothing to check")
             return 0
         probs = lint(f)

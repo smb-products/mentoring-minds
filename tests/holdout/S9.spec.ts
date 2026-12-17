@@ -23,7 +23,12 @@ function wire(page: Page) {
   return async () => (await Promise.all(bodies)).join('\n');
 }
 
-const nav = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^(\\d+ ?)?${name}`) }).first();
+/** Follows a sidebar link; its badge count can come first. On a phone the sidebar is in the menu (R11). */
+async function nav(page: Page, name: string) {
+  const open = page.getByRole('button', { name: 'Open menu' });
+  if (await open.isVisible()) await open.click();
+  await page.getByRole('link', { name: new RegExp(`^(\\d+ ?)?${name}`) }).first().click();
+}
 const box = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 
 test.describe('on a phone', () => {
@@ -44,7 +49,7 @@ test.describe('on a phone', () => {
       await expect(page.getByText(PAUSED)).toBeVisible();
       await expect(box(page)).toHaveCount(0);
 
-      await nav(page, 'Messages').click();
+      await nav(page, 'Messages');
       await expect(box(page)).toBeVisible();
       await expect(page.getByRole('status').filter({ hasText: PAUSED })).toBeVisible();
 
@@ -123,7 +128,7 @@ test('signed out and a preview parent get no thread: nothing of it reaches the b
   await as('tom');
   await page.goto('/parent/home');
   await expect(page.getByText('You’re almost in.').first()).toBeVisible();
-  await nav(page, 'Messages').click();
+  await nav(page, 'Messages');
   await expect(main(page).getByText('This opens once Mrs. Elliott approves your account.')).toBeVisible();
   await expect(box(page)).toHaveCount(0);
   await page.waitForLoadState('networkidle');

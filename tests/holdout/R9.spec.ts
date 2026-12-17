@@ -13,7 +13,7 @@ test('no rail at 767, compact from 768 to 1023, the full sidebar at 1024', async
   await page.setViewportSize({ width: 767, height: 1024 });
   await as('ana');
   await page.goto('/parent/home');
-  await expect(page.getByRole('link', { name: /^Sessions/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible(); // R11: the phone's menu, no bottom bar
   await expect(rail(page)).toHaveCount(0);
   for (const w of [768, 1023]) {
     await page.setViewportSize({ width: w, height: 700 });
