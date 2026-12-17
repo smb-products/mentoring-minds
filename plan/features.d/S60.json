@@ -1,0 +1,23 @@
+{
+  "id": "S60",
+  "order": -5,
+  "title": "The check view's zoom reset lives in the canvas: place() goes to 1x even before a page has loaded (follow-up to S59)",
+  "spec": "tests/e2e/s59-zoom-next.spec.ts",
+  "deps": [
+    "S59"
+  ],
+  "touches": [
+    "src/ui/components/markup/AnnotationCanvas.jsx",
+    "src/ui/components/markup/CheckView.jsx",
+    "plan/reports/S60.md"
+  ],
+  "checks": [
+    "S59 (#323) resets the zoom by sending a synthetic ctrl+wheel to the canvas from CheckView.jsx before she changes page, because AnnotationCanvas.jsx's place() returns early while a page's shape is unknown. Move the reset into the canvas: place() (and so resetZoom()) puts the view back to 1x even while the shape is unknown, and applies it once the page has loaded. Then remove the synthetic wheel from CheckView.jsx. One canvas stays for every page (her pen being out carries over).",
+    "Behaviour as S59: tests/e2e/s59-zoom-next.spec.ts passes unchanged at 820×1180 and 1180×820, and so do s54's and s55's specs and the S59 holdouts. A pinch on a loaded page still zooms and pans as before.",
+    "Tests: S59's spec is the test (no new spec). The whole browser suite passes.",
+    "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA checks the check view at 820×1180 and 1180×820, then asks a lead to queue it."
+  ],
+  "hints": [
+    "place() reads now.current's box; when it's missing, store the 1x view and clear the transform anyway, and let the layout effect that measures the page apply it."
+  ]
+}
