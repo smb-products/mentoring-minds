@@ -61,6 +61,7 @@ export function CheckView({ submission: s, markup, onKeep, onSaved, onClose }) {
   /* ── Pages and marks ── */
   const pages = usePages(photos.map((p) => p.file));
   const [currentKey, setCurrentKey] = useState(null);
+  const [visit, setVisit] = useState(0); // goes up each time she picks a page, so the canvas shows all of it
   // By key, not number: a PDF's pages appear once it's read, and she stays on the page she's on.
   const index = Math.max(0, pages.findIndex((p) => p.key === currentKey));
   const page = pages[index];
@@ -82,10 +83,8 @@ export function CheckView({ submission: s, markup, onKeep, onSaved, onClose }) {
   useEffect(() => () => keep.current(), []);
 
   const go = (i) => {
-    // Back to the whole page before she moves on (a trackpad pinch, all the way out): the canvas can't do it for a page
-    // that hasn't loaded yet. Not a canvas per page: a new one forgets her pen is out, and her palm would draw.
-    stageRef.current?.querySelector('[data-annotation-canvas]')?.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 10_000 }));
     setCurrentKey(pages[i].key);
+    setVisit((v) => v + 1);
     m.flush();
   };
 
@@ -277,7 +276,8 @@ export function CheckView({ submission: s, markup, onKeep, onSaved, onClose }) {
         <div ref={stageRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted">
           {page ? (
             <>
-              <AnnotationCanvas page={page} marks={layer.marks} tool={tool} color={color} stamp={stamp} onChange={layer.change} onRevert={layer.revert} inset={inset} label={`Page ${index + 1}, to mark`} />
+              {/* One canvas for every page, so no key: a new one forgets her pen is out, and her palm would draw. */}
+              <AnnotationCanvas page={page} visit={visit} marks={layer.marks} tool={tool} color={color} stamp={stamp} onChange={layer.change} onRevert={layer.revert} inset={inset} label={`Page ${index + 1}, to mark`} />
               {bar && (
                 <MarkupToolbar
                   tool={tool}
