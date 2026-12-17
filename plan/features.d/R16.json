@@ -10,6 +10,7 @@
     "src/ui/components/shell/AppShell.jsx",
     "src/ui/components/shell/Rail.jsx",
     "src/app/kids.css",
+    "src/ui/pages/admin/MessagesPage.jsx",
     "tests/e2e/r16-rotate.spec.ts",
     "plan/reports/R16.md"
   ],
