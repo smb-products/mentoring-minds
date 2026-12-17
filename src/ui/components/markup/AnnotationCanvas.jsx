@@ -30,11 +30,12 @@ function zoomOf(el) {
  *  tool      'pen' | 'highlighter' | 'text' | 'stamp' | 'eraser', with `color` (pen, text) and `stamp` (its kind)
  *  onRevert  drops the last change (the first tap of a double-tap was meant for the zoom)
  *  inset     px to keep clear around the page at its normal size, for a toolbar on top
+ *  visit     a new value shows the whole page again, even if it's the same page
  *
  * A pen (an Apple Pencil) always draws. Once one has touched the page, fingers never draw again: they move and
  * zoom, so a resting palm does nothing. With no pen, one finger draws and two move and zoom.
  */
-export function AnnotationCanvas({ page, marks = NO_MARKS, readOnly = false, tool = 'pen', color = 'red', stamp = 'check', onChange, onRevert, inset = NO_INSET, label }) {
+export function AnnotationCanvas({ page, marks = NO_MARKS, readOnly = false, tool = 'pen', color = 'red', stamp = 'check', onChange, onRevert, inset = NO_INSET, visit, label }) {
   const rootRef = useRef(null);
   const pageRef = useRef(null);
   const liveRef = useRef(null);
@@ -76,17 +77,16 @@ export function AnnotationCanvas({ page, marks = NO_MARKS, readOnly = false, too
 
   const place = useCallback((next) => {
     const { box: b, room: r, inset: i } = now.current;
-    if (!b) return;
-    const s = clamp(next.s, 1, MAX_ZOOM);
+    // Not loaded yet, so there's no shape to zoom: 1x now, and the page shows whole once it loads.
+    const s = b ? clamp(next.s, 1, MAX_ZOOM) : 1;
     // Smaller than the room: centred. Bigger: its edges stop a little inside, so nothing hides under the toolbar.
     const along = (pos, size, space, from) => {
       const spare = size * s - space;
-      if (s === 1) return 0;
       if (spare <= 0) return from - spare / 2 - pos.base;
       const slack = Math.min(72, spare);
       return clamp(pos.base + pos.by, from - spare - slack, from + slack) - pos.base;
     };
-    view.current = { s, x: along({ base: b.left, by: next.x }, b.w, r.w, i.left), y: along({ base: b.top, by: next.y }, b.h, r.h, i.top) };
+    view.current = s === 1 ? { s, x: 0, y: 0 } : { s, x: along({ base: b.left, by: next.x }, b.w, r.w, i.left), y: along({ base: b.top, by: next.y }, b.h, r.h, i.top) };
     if (pageRef.current) pageRef.current.style.transform = s === 1 ? '' : `translate(${view.current.x}px, ${view.current.y}px) scale(${s})`;
     rootRef.current.dataset.zoom = s.toFixed(2);
   }, []);
@@ -105,7 +105,7 @@ export function AnnotationCanvas({ page, marks = NO_MARKS, readOnly = false, too
     liveRef.current?.removeAttribute('d');
     setErased(null);
     resetZoom();
-  }, [page.key, stage?.w, stage?.h, resetZoom]);
+  }, [page.key, visit, stage?.w, stage?.h, resetZoom]);
 
   /* ── Text ── */
   const commitText = useCallback(() => {
