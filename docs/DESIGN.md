@@ -159,6 +159,11 @@ scale, corners and colours above. It's decoration: nothing a person reads or tap
   corner. The logo is the 56px disc without the name. Alerts and Account are icons (the account is its avatar), and
   their names stay for screen readers. The selected link is the same white pill. From 1024px the full sidebar
   returns.
+- **Phone in landscape (R20, 2026-12-16; OSA's screenshots):** a screen under 500px tall and at least 560px wide. The
+  compact rail, about 101px wide, puts the logo (a 40px disc), the links and Settings two across in 44px rows, with
+  Alerts beside Account, so every link fits at every text size. There's no room for the names there: they stay for
+  screen readers. The phone's menu (under 768px wide) is two across too, about 390px wide, and keeps the names. On a
+  screen too short even for that, the links scroll by whole rows, and a fade at the edge shows there's more.
 - **Phone (Javaris, 2026-12-16, option A):** the logo (56px) and name in the top row, with a menu button at top-left.
   There's no bottom bar: the menu button slides the full sidebar in from the left (the same links, colour tiles, gold
   counts, Alerts and Account) over a scrim. It closes when a link is picked, on a scrim tap and on Escape, and traps
