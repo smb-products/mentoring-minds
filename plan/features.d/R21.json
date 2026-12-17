@@ -1,0 +1,23 @@
+{
+  "id": "R21",
+  "order": 60,
+  "title": "Today's To check card names at most two children, then 'and N more'",
+  "spec": "tests/e2e/r21-to-check-names.spec.ts (new)",
+  "deps": [
+    "R17"
+  ],
+  "touches": [
+    "src/ui/pages/admin/TodayPage.jsx",
+    "tests/e2e/r21-to-check-names.spec.ts",
+    "plan/reports/R21.md"
+  ],
+  "checks": [
+    "OSA (2026-12-16, from R17's round-2 screenshots, 390x844-xlarge-light-00.png): Today's To check figure lists every waiting child's name, so with 7 waiting the card grows very tall on a phone. It names at most two (the oldest hand-ins first, as now), then 'and N more' (for example 'Ana, Leo and 5 more'); with one or two it reads as today. The figure and a tap on the card are unchanged, and the full list is still on Assignments.",
+    "Look only otherwise (AGENTS.md rule 10). R17's spec (long names stay inside at 390 XL and 320 Large) and its holdouts, and R15's spec, pass unchanged.",
+    "Tests: tests/e2e/r21-to-check-names.spec.ts, on a production build, with the test fixture: as vienne with 1, 2, 3 and 7 hand-ins waiting (made with db), the To check card's note reads one name, two names, 'X, Y and 1 more', and 'X, Y and 5 more'; at 390×844 in Extra large with 7 waiting, the card is no taller than the Requests card beside or above it plus 24px. The whole browser suite passes.",
+    "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots Today at 390 in Extra large with 7 waiting, then asks a lead to queue it."
+  ],
+  "hints": [
+    "The card's note is built in TodayPage.jsx's stat list (label 'To check', from data.gradingQueue). Keep the wording plain (AGENTS.md rule 6)."
+  ]
+}
