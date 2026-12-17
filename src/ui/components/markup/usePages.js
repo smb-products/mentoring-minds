@@ -3,8 +3,8 @@ import { MARKUP_MAX_PAGES } from '@/lib/markup';
 
 /**
  * pdf.js, loaded the first time a view with a PDF opens. The legacy build: the other one needs a newer Safari than
- * many iPads have. Its worker is bundled, so it comes from the app's own address. Not set up: pdf.js's extra decoders
- * (its wasm folder), so a scan saved as JBIG2 or JPEG 2000 comes out blank here. The original still opens.
+ * many iPads have. Its worker is bundled, so it comes from the app's own address. So do its decoders (for scans saved
+ * as JBIG2 or JPEG 2000) and fonts: every install copies them to public/pdfjs/ (scripts/copy-pdfjs.mjs).
  */
 let pdfjs = null;
 async function loadPdfjs() {
@@ -31,10 +31,41 @@ async function openPdf(url, signal) {
     isEvalSupported: false, // never run code a PDF's font brings along
     enableXfa: false,
     verbosity: 0,
+    wasmUrl: '/pdfjs/wasm/',
+    standardFontDataUrl: '/pdfjs/standard_fonts/',
   });
   signal.addEventListener('abort', () => task.destroy());
-  return task.promise;
+  return honest(await task.promise);
 }
+
+/**
+ * pdf.js leaves out an image it can't decode and says nothing, so a scan would be a blank page. Here drawing that page
+ * fails instead, and the view says so. pdf.js keeps such an image as null, with the page's own (`objs`) or, when pages
+ * share it, with the document's (`commonObjs`).
+ */
+const honest = (doc) => ({
+  numPages: doc.numPages,
+  getPage: async (number) => {
+    const page = await doc.getPage(number);
+    const empty = (objs) => [...objs].filter(([, data]) => data === null).map(([id]) => id);
+    const lost = async () => {
+      if (empty(page.objs).length) return true;
+      const shared = empty(page.commonObjs);
+      return shared.length > 0 && (await page.getOperatorList()).argsArray.some((args) => shared.includes(args?.[0]));
+    };
+    return {
+      getViewport: (options) => page.getViewport(options),
+      render: (options) => {
+        const task = page.render(options);
+        const drawn = async () => {
+          await task.promise;
+          if (await lost()) throw new Error('An image on this page can’t be decoded');
+        };
+        return { promise: drawn(), cancel: () => task.cancel() };
+      },
+    };
+  },
+});
 
 export const isPdf = (file) => file.mimeType === 'application/pdf';
 

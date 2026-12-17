@@ -13,6 +13,9 @@ test-results/
 playwright-report/
 .e2e-auth/
 
+# pdf.js's decoders and fonts, copied from node_modules on every install (scripts/copy-pdfjs.mjs)
+public/pdfjs/
+
 # Kit: lane worktrees, python caches, Windows download markers
 .wt/
 .claude/worktrees/

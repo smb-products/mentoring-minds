@@ -432,7 +432,11 @@ export function AnnotationCanvas({ page, marks = NO_MARKS, readOnly = false, too
       </div>
       {broken ? (
         <p className="absolute inset-0 grid place-content-center px-8 text-center text-body text-muted-foreground" style={{ zoom: appZoom }}>
-          We can’t show this page here. Open the original instead.
+          <span>
+            This page can’t be shown here.{' '}
+            {/* Its taps are its own: the canvas under it would take them for drawing. */}
+            <a href={page.file.url} target="_blank" rel="noopener noreferrer" onPointerDown={(e) => e.stopPropagation()} className="hit-area font-medium text-brand hover:underline">Open the original</a>.
+          </span>
         </p>
       ) : (
         !box && <p className="absolute inset-0 grid place-content-center text-body text-muted-foreground" style={{ zoom: appZoom }}>Opening the page…</p>

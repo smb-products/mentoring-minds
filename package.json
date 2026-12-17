@@ -15,7 +15,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && node scripts/copy-pdfjs.mjs",
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset --force --skip-seed && npm run db:seed:demo",
     "db:seed:demo": "tsx prisma/seed.ts --demo",
