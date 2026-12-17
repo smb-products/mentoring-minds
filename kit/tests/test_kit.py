@@ -822,6 +822,39 @@ class Kit(unittest.TestCase):
         self.assertIn("A stuck", gh)
         self.assertIn("hi from miosa", gh)
 
+    def test_a_lanes_test_run_first_stops_a_server_its_worktree_left_on_its_port(self):
+        import socket
+        wt = self.repo / ".wt" / "S1"
+        wt.mkdir(parents=True)
+        listen = ("import socket, time; s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen(); "
+                  "print(s.getsockname()[1], flush=True); time.sleep(300)")
+
+        def server(cwd):
+            p = subprocess.Popen([sys.executable, "-c", listen], cwd=cwd, stdout=subprocess.PIPE, text=True,
+                                 start_new_session=True)
+            self.addCleanup(lambda: (p.kill(), p.wait(), p.stdout.close()))
+            return p, p.stdout.readline().strip()
+
+        def hook(cmd, port, **env):
+            payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}})
+            e = {**self.env, "AVEL_KIND": "build", "AVEL_BRANCH": "f/S1", "E2E_PORT": port, **env}
+            return run([sys.executable, str(self.repo / "kit/hooks/push_guard.py")], wt, e, payload)
+
+        inside, port = server(wt)
+        outside, oport = server(self.tmp)
+        for cmd, env in (("npm run build:e2e", {}),                                   # not a test run
+                         ("E2E_BASE_URL=http://127.0.0.1:1 npm run test:e2e", {}),    # it means to use its server
+                         ("npm run test:e2e -- s1", {"E2E_BASE_URL": "http://x"})):
+            hook(cmd, port, **env)
+            self.assertIsNone(inside.poll(), cmd)
+        hook("npx playwright test s1-zoom", oport)  # the port's holder runs outside this worktree
+        self.assertIsNone(outside.poll())
+        r = hook("npm run build:e2e && npm run test:e2e -- s1-zoom", port)
+        self.assertNotIn("deny", r.stdout)
+        self.assertIsNotNone(inside.wait(timeout=10))
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", int(port)))  # free for Playwright's own server
+
     def guard(self, tool, inp, **env):
         payload = json.dumps({"tool_name": tool, "tool_input": inp})
         out = self.kit("hooks/push_guard.py", inp=payload, env=env).stdout
