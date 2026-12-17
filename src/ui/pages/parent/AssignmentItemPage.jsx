@@ -1,14 +1,22 @@
 'use client';
 
-import { useState } from 'react';
-import { BookOpen, Check, Clock, ExternalLink, FileText, RotateCcw } from 'lucide-react';
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { BookOpen, Check, Clock, ExternalLink, FileText, RotateCcw, X } from 'lucide-react';
+import { markCount } from '@/lib/markup';
 import { api, useAction, useQuery } from '../../api';
 import { AnswerSheet } from '../../components/learning/AnswerSheet';
 import { PhotoPicker } from '../../components/learning/PhotoPicker';
+import { AnnotationCanvas } from '../../components/markup/AnnotationCanvas';
+import { NO_MARKS } from '../../components/markup/marks';
+import { PageStrip } from '../../components/markup/PageStrip';
+import { isPdf, markKey, usePages } from '../../components/markup/usePages';
 import { LockedPage, useLocked } from '../../components/shell/Locked';
+import { OverlayContext } from '../../components/shell/Masthead';
 import { useShell } from '../../components/shell/ShellContext';
-import { Button } from '../../components/ui/Button';
+import { Button, IconButton } from '../../components/ui/Button';
 import { AreaTag, Empty, PageHeader, PageLoading, Section, Stars, StatusBadge } from '../../components/ui/Display';
+import { Switch } from '../../components/ui/Form';
 import { useResultToast } from '../../components/ui/Toast';
 import { cn } from '../../lib/cn';
 import { fmtDate, fmtDue } from '../../lib/format';
@@ -22,7 +30,7 @@ const MAX_PHOTOS = 10;
  * BOOK: open the answer sheet, then see which numbers were right.
  * PRACTICE: open the link, then mark done.
  * PHOTO, and a PRACTICE that needs a hand-in (S47): see the pages or print the worksheet, do it on paper,
- * then hand in photos or a file.
+ * then hand in photos or a file. Checked or sent back, the pages come back with Mrs. Elliott's marks on them (S55).
  * Data: assignments.listForStudent · Writes: submitAnswerSheet, markPracticeDone, submitPhotoWork
  */
 export default function AssignmentItemPage({ params }) {
@@ -52,6 +60,12 @@ function AssignmentItem({ params }) {
   // Handed in with photos or a file, not answers: photographed pages, or a worksheet that needs a hand-in.
   const onPaper = a.kind === 'PHOTO' || (a.kind === 'PRACTICE' && a.needsHandIn);
   const testName =a.book?.tests.find((t) => t.key === a.bookTest)?.name;
+  const pages = onPaper && w.photos.some((p) => p.file) && <MarkedWork key={w.id} submission={w} title={student ? 'Your work' : `${kid.firstName}’s work`} />;
+  const note = w.status === 'RETURNED' && w.feedback && (
+    <div className="rounded-lg border border-serious/40 bg-serious-soft px-4 py-3 text-body text-serious-soft-foreground">
+      <span className="font-semibold">Mrs. Elliott asked for a redo: </span>{w.feedback}
+    </div>
+  );
   const started = w.draft?.filter((d) => String(d.value ?? '').trim()).length ?? 0;
 
   return (
@@ -61,11 +75,14 @@ function AssignmentItem({ params }) {
 
       <div className="grid grid-cols-1 items-start gap-6 @4xl/page:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          {w.status === 'RETURNED' && w.feedback && (
-            <div className="rounded-lg border border-serious/40 bg-serious-soft px-4 py-3 text-body text-serious-soft-foreground">
-              <span className="font-semibold">Mrs. Elliott asked for a redo: </span>{w.feedback}
-            </div>
-          )}
+          {w.status === 'RETURNED' && pages ? (
+            <Section title="Result">
+              <div className="space-y-4 p-4 @3xl/page:p-5">
+                {note}
+                {pages}
+              </div>
+            </Section>
+          ) : note}
 
           {a.kind === 'BOOK' ? (
             <Section title="How it works">
@@ -153,7 +170,7 @@ function AssignmentItem({ params }) {
                     </div>
                   )}
                   <p className="text-small text-muted-foreground">Finished {fmtDate(w.submittedAt)}</p>
-                  {onPaper && <SentWork photos={w.photos} />}
+                  {pages}
                 </>
               ) : onPaper ? (
                 <>
@@ -239,6 +256,139 @@ function HandIn({ submissionId }) {
     </Section>
   );
 }
+
+/**
+ * Turning a phone sideways draws the whole page again (AppShell), so the switch and the page that's open are kept
+ * here until they leave the page: { id, marks: shown?, open: a page's key or null }.
+ */
+let kept = null;
+
+/** The pages they handed in, with her marks on them. A tile opens them full screen. */
+function MarkedWork({ submission: s, title }) {
+  const photos = s.photos.filter((p) => p.file).sort((x, y) => x.number - y.number);
+  const pages = usePages(photos.map((p) => p.file));
+  const [look, setLook] = useState(() => (kept?.id === s.id ? kept : { id: s.id, marks: true, open: null }));
+  const change = (next) => {
+    kept = { ...look, ...next };
+    setLook(kept);
+  };
+  useEffect(
+    () => () => {
+      if (!window.location.pathname.endsWith(`/${s.id}`)) kept = null;
+    },
+    [s.id],
+  );
+
+  const hers = Object.fromEntries(s.markup.filter((m) => markCount(m.marks) > 0).map((m) => [markKey(m.fileId, m.page), m.marks]));
+  const marksOn = (page) => (look.marks && hers[page.key]) || NO_MARKS;
+  const toggle = Object.keys(hers).length > 0 && (
+    <div className="*:items-center pointer-coarse:*:min-h-[44px]">
+      <Switch label="Show her marks" checked={look.marks} onChange={(marks) => change({ marks })} />
+    </div>
+  );
+
+  return (
+    <div className="@container/work space-y-3">
+      {toggle}
+      <ul className="grid grid-cols-2 gap-3 @md/work:grid-cols-3 @2xl/work:grid-cols-4">
+        {pages.map((page) => {
+          const label = hers[page.key] && `marked-${page.key}`;
+          return (
+            <li key={page.key}>
+              {/* The button lies over the canvas, so a finger on a tile scrolls the page. */}
+              <div className="relative aspect-3/4">
+                <div aria-hidden className="absolute inset-0 overflow-hidden rounded-md border border-border bg-muted">
+                  <AnnotationCanvas page={page} marks={marksOn(page)} readOnly />
+                </div>
+                <button type="button" aria-describedby={label} onClick={() => change({ open: page.key })} className="absolute inset-0 rounded-md">
+                  {isPdf(page.file) ? (
+                    <span className="sr-only">{`${page.file.filename}, page ${page.number}`}</span>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element -- the button's name; the canvas draws the photo
+                    <img src={page.file.url} alt={`Your photo ${photos.find((p) => p.file.id === page.file.id).number}`} className="sr-only" />
+                  )}
+                </button>
+              </div>
+              {label && <p id={label} className="mt-1.5 text-caption text-muted-foreground">Marked by Mrs. Elliott</p>}
+            </li>
+          );
+        })}
+      </ul>
+      {look.open && <MarkedView title={title} pages={pages} current={look.open} onGo={(open) => change({ open })} hers={hers} marksOn={marksOn} toggle={toggle} onClose={() => change({ open: null })} />}
+    </div>
+  );
+}
+
+/** On its side there's room for the page strip beside the page. */
+const WIDE = '(orientation: landscape) and (min-width: 700px)';
+const onWide = (tell) => {
+  const q = window.matchMedia(WIDE);
+  q.addEventListener('change', tell);
+  return () => q.removeEventListener('change', tell);
+};
+
+/** Their pages full screen, to look at: pinch to zoom, Previous and Next. */
+function MarkedView({ title, pages, current, onGo, hers, marksOn, toggle, onClose }) {
+  const host = useContext(OverlayContext);
+  const wide = useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => true);
+  // By key: a PDF's pages appear once it's read.
+  const index = Math.max(0, pages.findIndex((p) => p.key === current));
+  const page = pages[index];
+
+  // The dialog: focus, Tab and Escape, as in Drawer.
+  const rootRef = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!host) return undefined;
+    const opener = document.activeElement;
+    const onKey = (e) => {
+      if (e.key === 'Escape') close.current();
+      if (e.key !== 'Tab' || !rootRef.current) return;
+      const items = [...rootRef.current.querySelectorAll('button:not([disabled]),a[href]')];
+      const from = document.activeElement;
+      if (from !== (e.shiftKey ? items[0] : items.at(-1)) && !(e.shiftKey && from === rootRef.current)) return;
+      e.preventDefault();
+      (e.shiftKey ? items.at(-1) : items[0]).focus({ preventScroll: true });
+    };
+    document.addEventListener('keydown', onKey);
+    rootRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [host]);
+  if (!host) return null;
+
+  const strip = <PageStrip pages={pages} index={index} onGo={(i) => onGo(pages[i].key)} marked={(p) => Boolean(hers[p.key])} vertical={wide} />;
+  return createPortal(
+    <div ref={rootRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background text-foreground outline-none">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-5 border-b border-border bg-card px-4 pb-2 pt-[max(env(safe-area-inset-top),8px)]">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-title">{title}</h2>
+          <p className="min-h-[1.45em] text-small text-muted-foreground">{hers[page.key] && 'Marked by Mrs. Elliott'}</p>
+        </div>
+        <div className="flex min-h-[44px] items-center justify-between gap-5 @max-3xl/app:order-last @max-3xl/app:w-full">
+          <a href={page.file.url} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 text-small font-medium text-brand hover:underline">
+            Open the original <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
+          </a>
+          {toggle}
+        </div>
+        <IconButton icon={X} label="Close" onClick={onClose} className="-mr-1.5" />
+      </header>
+      <div className={cn('flex min-h-0 flex-1', wide ? 'flex-row' : 'flex-col pb-[env(safe-area-inset-bottom)]')}>
+        {wide && strip}
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted">
+          {/* Its own canvas for each page: the canvas keeps the last page's zoom when the next one isn't loaded yet. */}
+          <AnnotationCanvas key={page.key} page={page} marks={marksOn(page)} readOnly inset={INSET} label={`Page ${index + 1}`} />
+        </div>
+        {!wide && strip}
+      </div>
+    </div>,
+    host,
+  );
+}
+const INSET = { top: 8, right: 8, bottom: 8, left: 8 };
 
 /** What they handed in, as small tiles that open full size in a new tab. */
 function SentWork({ photos }) {
