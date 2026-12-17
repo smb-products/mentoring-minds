@@ -7,7 +7,7 @@
                       once per newest message, only while the seat is idle with an empty input box
                       a held PR green and waiting WATCH_HELD_MIN (10) → a message to the lead who merges it: a
                       lead's `owner:<seat>` label, else OPS_REVIEWER (axis) for an ops seat's PR (it can't
-                      merge its own), else the feature's `held` in plan/features.json, else HELD_OWNER (zero).
+                      merge its own), else the feature's `held` in the plan, else HELD_OWNER (zero).
                       Drafts are skipped (not ready yet), and so are PRs already in the merge queue.
                       a seat with an unsent prompt for WATCH_UNSENT_MIN (5), or no transcript write for
                       WATCH_STALE_MIN (30) with unread inbox (FYI messages don't count) → OSA (osa's own → ops).

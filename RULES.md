@@ -16,7 +16,8 @@ One page. If this and a habit disagree, this wins. Product rules live in `AGENTS
 One copy of each seat (tmux `mentoring-minds-<seat>`). Nobody starts a second one.
 
 ## The loop
-1. **Leads write `plan/features.json`** from `docs/WIRING.md`: one feature per ticket, `checks`, `deps`, `touches`.
+1. **Leads write the plan** from `docs/WIRING.md`: one feature per ticket, `checks`, `deps`, `touches`. A new entry
+   is its own file, `plan/features.d/<id>.json`, with an `order` (`plan/features.d/README.md`).
 2. **A builder lane claims the next ready feature,** builds it on `f/<id>` (`f/<id>-r<n>` after a reopen) in its
    own worktree, writes `plan/reports/<id>.md`, opens a PR and queues it with `gh pr merge --auto`.
 3. **The merge queue tests each PR on the main it lands on.** Green merges, nobody waits for review.
