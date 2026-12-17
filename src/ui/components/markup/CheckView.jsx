@@ -82,6 +82,9 @@ export function CheckView({ submission: s, markup, onKeep, onSaved, onClose }) {
   useEffect(() => () => keep.current(), []);
 
   const go = (i) => {
+    // Back to the whole page before she moves on (a trackpad pinch, all the way out): the canvas can't do it for a page
+    // that hasn't loaded yet. Not a canvas per page: a new one forgets her pen is out, and her palm would draw.
+    stageRef.current?.querySelector('[data-annotation-canvas]')?.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY: 10_000 }));
     setCurrentKey(pages[i].key);
     m.flush();
   };
