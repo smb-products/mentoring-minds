@@ -3007,6 +3007,7 @@
         ".gitignore",
         "package.json",
         "src/ui/components/markup/usePages.js",
+        "src/ui/components/markup/AnnotationCanvas.jsx",
         "tests/e2e/s58-pdfjs-assets.spec.ts",
         "tests/e2e/files/",
         "plan/reports/S58.md"

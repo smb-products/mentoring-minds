@@ -1,0 +1,23 @@
+{
+  "id": "R17",
+  "order": 20,
+  "title": "Vienne's Today fits a phone at Extra large text (the Requests and To grade cards don't push it sideways)",
+  "spec": "tests/e2e/r17-today-xl.spec.ts (new)",
+  "deps": [
+    "R15"
+  ],
+  "touches": [
+    "src/ui/pages/admin/TodayPage.jsx",
+    "tests/e2e/r17-today-xl.spec.ts",
+    "plan/reports/R17.md"
+  ],
+  "checks": [
+    "OSA (2026-12-16, from R11's screenshots; Soap saw it too): at 390×844 with Extra large text, Vienne's Today scrolls sideways (main 331px of content in 312px), because the Requests and To grade cards are 395px wide. At every text size, at 390 and at 320×640 (Large), nothing on Today is wider than its column: long names and titles wrap or truncate with their full text in a title, figures and buttons wrap to a new line, and no fixed or min width pushes a card wider.",
+    "Look only (AGENTS.md rule 10): at Normal and Large text and on tablets and desktops, Today looks as today; labels and wording stay.",
+    "Tests: tests/e2e/r17-today-xl.spec.ts, on a production build, with the test fixture: as vienne with a pending request and a hand-in to grade (made with db, with a long family name), at 390×844 in Normal, Large and Extra large and at 320×640 in Large, the document and Today's scrolling column have scrollWidth ≤ clientWidth, and each card's right edge is inside the viewport. The whole browser suite passes.",
+    "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots Today at 390 in Extra large, then asks a lead to queue it."
+  ],
+  "hints": [
+    "Today's Requests and To grade sections are in TodayPage.jsx (Section title='Requests', 'To grade'). R15 edits the Up next card in the same file, so R17 follows it."
+  ]
+}
