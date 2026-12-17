@@ -1,5 +1,5 @@
 """Kit self-test: python3 kit/tests/test_kit.py. Builds a throwaway repo with a fake `claude` and `gh`."""
-import json, os, shutil, subprocess, sys, tempfile, textwrap, unittest
+import json, os, re, shutil, subprocess, sys, tempfile, textwrap, unittest
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
@@ -395,8 +395,9 @@ class Kit(unittest.TestCase):
 
     def test_reused_worktree_is_refreshed_and_reinstalled_on_lockfile_change(self):
         log = self.tmp / "setup.log"
+        key = re.search(r'^WT_SETUP_KEY="(.*)"', (KIT / "project.env").read_text(), re.M).group(1)  # the real one
         with open(self.repo / "kit" / "project.env", "a") as fh:
-            fh.write(f"WT_SETUP_CMD='echo setup >> {log}'\nWT_SETUP_KEY=\"package-lock.json\"\n"
+            fh.write(f"WT_SETUP_CMD='echo setup >> {log}'\nWT_SETUP_KEY=\"{key}\"\n"
                      f"WT_REFRESH_CMD='echo refresh >> {log}'\n")
         batch = lambda: (self.kit("plan.py", "set", "A", "merged"),
                          self.kit("lane.py", "--agent", "rigg", "--role", "check", "--once", env={"GH_NO_PR": "1"}))
@@ -411,6 +412,12 @@ class Kit(unittest.TestCase):
         batch()
         self.assertEqual(log.read_text().split(), ["setup", "refresh", "setup"])  # lockfile changed: reinstall
         self.assertTrue((self.repo / ".wt" / "check-rigg" / "package-lock.json").exists())  # on the new main
+        # A new postinstall with no new lockfile (S58's copy-pdfjs) still reinstalls.
+        (self.repo / "package.json").write_text('{"scripts": {"postinstall": "gen && copy"}}\n')
+        for c in (["add", "-A"], ["commit", "-qm", "new postinstall"], ["push", "-q", "origin", "main"]):
+            run(["git", *c], self.repo)
+        batch()
+        self.assertEqual(log.read_text().split(), ["setup", "refresh", "setup", "setup"])
 
     def test_red_builder_pr_tells_osa_and_leads_once_per_head(self):
         self.kit("plan.py", "set", "A", "review", "--pr", "9")
