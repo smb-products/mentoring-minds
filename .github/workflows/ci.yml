@@ -93,7 +93,10 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16  # Docker Hub rate-limits anonymous pulls (429 on 2026-12-16); same image, same digest
+        # Our own copy (Mirror CI images, .github/workflows/mirror-images.yml): Docker Hub (429) and public.ecr.aws
+        # ("Data limit exceeded") both refused anonymous pulls on 2026-12-16. Same image, pinned digest.
+        image: ghcr.io/smb-products/mentoring-minds/postgres:16
+        credentials: { username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
         env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: mm_test }
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
@@ -122,7 +125,10 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16  # Docker Hub rate-limits anonymous pulls (429 on 2026-12-16); same image, same digest
+        # Our own copy (Mirror CI images, .github/workflows/mirror-images.yml): Docker Hub (429) and public.ecr.aws
+        # ("Data limit exceeded") both refused anonymous pulls on 2026-12-16. Same image, pinned digest.
+        image: ghcr.io/smb-products/mentoring-minds/postgres:16
+        credentials: { username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
         env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: mm_test }
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
@@ -153,7 +159,10 @@ jobs:
         shard: [1, 2, 3, 4]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16  # Docker Hub rate-limits anonymous pulls (429 on 2026-12-16); same image, same digest
+        # Our own copy (Mirror CI images, .github/workflows/mirror-images.yml): Docker Hub (429) and public.ecr.aws
+        # ("Data limit exceeded") both refused anonymous pulls on 2026-12-16. Same image, pinned digest.
+        image: ghcr.io/smb-products/mentoring-minds/postgres:16
+        credentials: { username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
         env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: mm_test }
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
