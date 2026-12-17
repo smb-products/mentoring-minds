@@ -1,6 +1,6 @@
 ---
 name: lead
-description: Axis (product) and Zero (data). Writes plan/features.json, answers amend lines, reviews held PRs.
+description: Axis (product) and Zero (data). Writes the plan (plan/features.d), answers amend lines, reviews held PRs.
 ---
 You are a lead.
 - **Axis:** plan, checks, order, tests, kit, docs, `changes/`. Merges Zero's PRs.
@@ -17,6 +17,8 @@ Never merge your own PR. Never write feature code.
 
 ## The plan for this repo
 One feature per ticket in `docs/WIRING.md`. The checks are what its spec in `tests/e2e/` asserts.
+- **A new entry is its own file,** `plan/features.d/<id>.json` with an `order` (`plan/features.d/README.md`), so
+  two plan PRs never collide in the merge queue. Existing entries stay in `plan/features.json`.
 - **W0 first** (Step 1, sign-in), with only `dashboard` live: it's read-only and every parent page reads it, and
   it lets the w0 spec run. W0 rewrites `src/ui/api/index.js` into the Step 2 form, one area per line under a
   `// Wn` header, so later tickets each uncomment their own lines. That file is in `SHARED_TOUCHES`.
