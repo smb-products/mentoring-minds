@@ -220,9 +220,9 @@ function UpNext({ session: s, later, now, onOpen, onSelect, onAdd }) {
             <Button variant="primary" onClick={onOpen}>Open session</Button>
           )}
           {addr && (
-            <a href={mapsUrl(addr)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-body font-medium text-foreground transition-colors hover:bg-accent">
+            <Button as="a" href={mapsUrl(addr)} target="_blank" rel="noreferrer">
               Directions <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
-            </a>
+            </Button>
           )}
         </div>
       </div>
