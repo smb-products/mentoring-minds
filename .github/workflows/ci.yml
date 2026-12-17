@@ -7,6 +7,12 @@ on:
   # The merge queue tests each PR on the main it lands on (RULES.md, The loop).
   merge_group:
 
+# Read-only, and stated rather than left to the repo default: packages: read lets the postgres services pull our
+# private ghcr copy with the job's token (credentials below).
+permissions:
+  contents: read
+  packages: read
+
 # A newer push to a PR replaces its run. Main and the merge queue are never cancelled: each of their runs has
 # its own group (the commit). A shared group isn't enough even without cancel-in-progress, because GitHub
 # keeps one pending run per group and cancels the one waiting when a third arrives (W8's main run, 8e57942).
