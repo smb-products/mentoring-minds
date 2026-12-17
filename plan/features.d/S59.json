@@ -8,16 +8,17 @@
   ],
   "touches": [
     "src/ui/components/markup/CheckView.jsx",
+    "src/ui/components/markup/AnnotationCanvas.jsx",
     "tests/e2e/s59-zoom-next.spec.ts",
     "plan/reports/S59.md"
   ],
   "checks": [
     "Fantem (2026-12-16, plan/reports/S55.md on f/S55), urgent (OSA: she grades on her iPad): in Vienne's CheckView, after she pinches to zoom on a page and taps Next, the next page opens at the old zoom (for example 3.25x) when it hasn't loaded yet. AnnotationCanvas.jsx's place() returns early while the page's shape is unknown, so resetZoom() does nothing, and CheckView uses one canvas for every page. After the fix, every page she moves to (Next, Back, a page in the strip) opens at 1x, the whole page in view, loaded or not.",
-    "Fix it in CheckView.jsx, as S55 did for the family's view: one canvas per page (key={page.key} on AnnotationCanvas), or an equivalent there. AnnotationCanvas.jsx is S58's until it merges, so leave it alone; if CheckView alone can't fix it, end status: blocked and tell leads. Everything S54's spec checks still holds: marks, undo, Saved and done dots, and grading on the same view, each page's marks staying on that page.",
+    "Fix it at the cause: in AnnotationCanvas.jsx, place() (and so resetZoom()) puts the view back to 1x even while the page's shape is unknown, so a page that loads later opens whole. That replaces the per-page key in CheckView.jsx, which goes (S58 has merged, so the canvas is free; amended 2026-12-16 on Kade's question). Everything S54's and S55's specs check still holds: marks, undo, Saved and done dots, grading on the same view, each page's marks staying on that page, and the family's view.",
     "Tests: tests/e2e/s59-zoom-next.spec.ts, on a production build, with the test fixture, as vienne on a hand-in with 3 photo pages (tests/e2e/files/page.png), in a hasTouch context at 820×1180 and 1180×820: pinch to zoom on page 1 (the CDP touch helper in tests/e2e/s54-markup.spec.ts) until the canvas's data-zoom is above 2, tap Next with page 2's image held back (page.route delays it, so the page isn't loaded when it opens), and page 2's data-zoom is 1.00; then it loads and is still 1.00. The same after Back, and after a page chosen in the strip. A mark drawn on page 1 before the pinch is still there when she goes back. s54's spec and the whole browser suite pass.",
     "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 820×1180 and 1180×820, then asks a lead to queue it."
   ],
   "hints": [
-    "The family's view (S55, on f/S55) fixed the same thing with one canvas per page (key={page.key}). Undo and the Saved state live in CheckView's layer, so a remount per page keeps them; check it does."
+    "S58 has merged, so AnnotationCanvas.jsx is free. The family's view (S55) keys its canvas per page; it keeps working either way."
   ]
 }

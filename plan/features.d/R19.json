@@ -1,0 +1,25 @@
+{
+  "id": "R19",
+  "order": 40,
+  "title": "Messages on a phone: the composer sits at the bottom of the screen (no empty band left from the old bottom bar)",
+  "spec": "tests/e2e/r19-messages-bottom.spec.ts (new)",
+  "deps": [
+    "R16"
+  ],
+  "touches": [
+    "src/ui/components/shell/AppShell.jsx",
+    "src/ui/pages/admin/MessagesPage.jsx",
+    "src/ui/pages/parent/MessagesPage.jsx",
+    "tests/e2e/r19-messages-bottom.spec.ts",
+    "plan/reports/R19.md"
+  ],
+  "checks": [
+    "OSA (2026-12-16, from R18's screenshots, 390x844-vienne-3-thread.png): on a phone since R11, Messages leaves an empty band of about 45px under the composer at the bottom of the screen, likely space kept for the old bottom bar. On a phone (below 768px), for Vienne and a parent, the composer's bottom edge sits within 1px of the bottom of the screen less the safe-area inset (env(safe-area-inset-bottom)), and nothing but the page's background is under it. Other pages keep their bottom padding.",
+    "Look only (AGENTS.md rule 10). R13's spec (composer in view, grows to about 4 lines), R4's and R11's specs, and the holdouts pass unchanged; tablets and desktops look as today.",
+    "Tests: tests/e2e/r19-messages-bottom.spec.ts, on a production build, with the test fixture: as vienne and as a parent at 390×844, 390×664 and 320×640, on a thread with messages, the composer's form bottom is within 1px of the viewport's bottom and the thread still scrolls only inside itself (no page scroll). The whole browser suite passes.",
+    "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots Messages at 390 for Vienne and a parent, then asks a lead to queue it."
+  ],
+  "hints": [
+    "Find where the band comes from first (AppShell's phone body, the page's pb-10, or MessagesPage's own height). R16 edits AppShell.jsx and admin MessagesPage.jsx, so R19 follows it."
+  ]
+}
