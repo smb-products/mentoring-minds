@@ -18,6 +18,10 @@ Run them plus `npm run typecheck`.
   A holdout that needs a product-code change is a reopen. Never patch product code.
 - **Fails once, then passes on a rerun:** it's a flake. Message the leads. Don't reopen.
 
+A holdout passes at any hour. A time made from `Date.now()` that the screen reads as today, this week or a slot
+(a call on now, a booking, a due date) must stay inside that day or window in America/New_York, even just after
+midnight there, or move to one that can't collide (T3, T4: S50's and R17's holdouts failed only at certain hours).
+
 Commit, push, open one PR for the batch, and queue it with `gh pr merge --auto`. Commits and PRs carry no
 Claude trailers. Holdouts test what a user or a request sees, never ports, timings or internal names.
 Demo data only. Don't read `.env` files. Your lane's own databases and ports are already in the environment

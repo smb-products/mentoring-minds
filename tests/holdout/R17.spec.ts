@@ -41,7 +41,10 @@ async function bigFamily(db: Db) {
       ...(status === 'CONFIRMED' ? { confirmedAt: new Date(), meetingUrl: CALL } : {}),
     };
   };
-  await db.session.create({ data: video(-5, 'CONFIRMED') });
+  // On now: started 5 minutes ago, unless that is still yesterday in Miami (Today lists only today's sessions there),
+  // then starting in a minute; the call opens joinOpensMin (15) before its start, so either way it's Join call (T4).
+  const miami = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(t));
+  await db.session.create({ data: video(miami(now - 5 * 60_000) === miami(now) ? -5 : 1, 'CONFIRMED') });
   await db.session.create({ data: video(72 * 60, 'REQUESTED') });
 }
 

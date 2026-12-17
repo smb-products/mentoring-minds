@@ -1,0 +1,23 @@
+{
+  "id": "T4",
+  "order": 5,
+  "role": "lead",
+  "owner": "axis",
+  "status": "review",
+  "held": "zero",
+  "title": "Flake in the queue: R17's holdout books its 'call on now' in yesterday just after midnight in Miami (lead ticket)",
+  "spec": "tests/holdout/R17.spec.ts",
+  "deps": [],
+  "touches": [
+    "tests/holdout/R17.spec.ts",
+    ".claude/agents/checker.md",
+    "plan/reports/T4.md",
+    "changes/2026-12-16-t4-r17-holdout-midnight.md"
+  ],
+  "checks": [
+    "The queue dropped #342 (R19) on tests/holdout/R17.spec.ts:74 ('a video call on now… all fit'): 'Join call' not found, run 49979462811, at about 00:01 in New York. The holdout starts the call 5 minutes before now, and Today lists only sessions starting today in Settings.timezone (America/New_York), so from 00:00 to 00:05 there the call is yesterday's. main's own run passed 4 minutes later.",
+    "The call starts 5 minutes ago unless that is still yesterday in New York, then a minute from now (the call opens joinOpensMin, 15 by default, before its start), so it's 'Join call' at any hour. What the test asserts is unchanged.",
+    "The checker's instructions (.claude/agents/checker.md) say a holdout passes at any hour: a time made from Date.now() that the screen reads as today, a week or a slot stays inside it in America/New_York, or moves to one that can't collide (T3, T4).",
+    "The R17 holdout passes on a production build; typecheck is green; logged in changes/."
+  ]
+}
