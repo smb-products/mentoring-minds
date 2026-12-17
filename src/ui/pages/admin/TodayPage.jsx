@@ -38,9 +38,13 @@ const inFull = (s) => `${fullName(s.student)}, ${placeLabel(s)}`;
 
 /**
  * Narrow columns (a phone in Extra large text): the status and the buttons go to a new line when they don't fit,
- * so a status never squeezes the name away. Everywhere else the row is as SessionRow sets it.
+ * so a status never squeezes the name away, and a word too long for its line breaks (who asked, the note).
+ * Everywhere else the row is as SessionRow sets it.
  */
-const ROW_WRAPS = '[&>button]:min-w-[10.5rem] [&>div]:flex-wrap';
+const ROW_WRAPS = 'break-words [&>button]:min-w-[10.5rem] [&>div]:flex-wrap';
+
+/** A figure's note breaks a name too long for its card. Only the note: the label and the number stay whole. */
+const NOTE_WRAPS = '[&_[data-figure-note]]:break-words';
 
 /** /admin/today — data: dashboard.getAdminToday, scheduling.listSessions (this week) */
 export default function TodayPage() {
@@ -69,7 +73,7 @@ export default function TodayPage() {
       />
 
       <Figures
-        className="mb-5"
+        className={cn('mb-5', NOTE_WRAPS)}
         items={[
           { label: 'Sessions today', value: data.sessionsToday.length, icon: CalendarClock, note: remaining.length ? `Next at ${fmtTime(remaining[0].startsAt)}` : 'All done for today' },
           { label: 'Requests', value: data.pendingRequests.length, icon: MailQuestion, highlight: data.pendingRequests.length > 0, onClick: () => navigate('/admin/schedule'), note: oldest ? `Oldest asked ${fmtAgo(oldest.createdAt).toLowerCase()}` : 'Nothing waiting' },
@@ -249,7 +253,7 @@ function UpNext({ session: s, later, now, onOpen, onSelect, onAdd }) {
               <button key={x.id} type="button" onClick={() => onSelect(x)} className="flex items-center gap-2 rounded-md text-left hover:underline">
                 <span className={cn('h-5 w-[3px] rounded-xs', sessionBg(x))} aria-hidden />
                 <span className="tabular text-small font-medium">{fmtTime(x.startsAt)}</span>
-                <span className="text-small text-muted-foreground">{x.student.firstName}{x.mode === 'VIDEO' ? ', video' : ''}</span>
+                <span className="wrap-anywhere text-small text-muted-foreground">{x.student.firstName}{x.mode === 'VIDEO' ? ', video' : ''}</span>
               </button>
             ))}
           </div>
