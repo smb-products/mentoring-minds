@@ -1,0 +1,50 @@
+name: Mirror CI images
+
+# CI's postgres service comes from our own registry, ghcr.io/smb-products/mentoring-minds/postgres:16. Anonymous
+# pulls from Docker Hub (429, 2026-12-16) and then public.ecr.aws ("Data limit exceeded", 2026-12-16, #325's
+# queue run) were both refused. This copies one exact image there, registry to registry, at a pinned digest, so
+# CI pulls the same bytes every time. To move to a newer postgres:16, change DIGEST and run this again.
+# It runs when this file changes on main, or by hand (Actions → Mirror CI images → Run workflow).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mirror-images.yml']
+
+permissions: {}
+
+concurrency:
+  group: mirror-images
+  cancel-in-progress: false
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DIGEST: sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811  # postgres:16, 2026-12-16
+      DEST: ghcr.io/smb-products/mentoring-minds/postgres:16
+    steps:
+      - name: Sign in to ghcr.io with this run's token
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Copy the image (ECR, else Docker Hub; same digest in both)
+        run: |
+          for src in public.ecr.aws/docker/library/postgres docker.io/library/postgres; do
+            if docker buildx imagetools create --tag "$DEST" "$src@$DIGEST"; then exit 0; fi
+            echo "::warning::couldn't copy from $src, trying the next source"
+          done
+          exit 1
+      - name: The copy has the pinned digest
+        run: |
+          got=$(docker buildx imagetools inspect "$DEST" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          echo "$DEST is $got"
+          [ "$got" = "$DIGEST" ] || { echo "::error::expected $DIGEST"; exit 1; }
+      - if: always()
+        run: docker logout ghcr.io
