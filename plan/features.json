@@ -3020,6 +3020,26 @@
       "hints": [
         "Fantem's S54 report, 'Known gap'. pdfjs-dist 6.5.438 is pinned (Zero approved it in S54)."
       ]
+    },
+    {
+      "id": "T3",
+      "role": "lead",
+      "owner": "axis",
+      "status": "review",
+      "held": "zero",
+      "title": "Flake in the queue: holdout S50's booking can land on a demo session (time-of-day), dropping #304 (lead ticket)",
+      "spec": "tests/holdout/S50.test.ts",
+      "deps": [],
+      "touches": [
+        "tests/holdout/S50.test.ts",
+        "plan/reports/T3.md",
+        "changes/2026-12-16-t3-s50-slot.md"
+      ],
+      "checks": [
+        "The merge queue dropped #304 (S54) on tests/holdout/S50.test.ts 'a Start link she pastes…' with SLOT_TAKEN ('That overlaps another session'), run 49937104721, 692 of 693 passed. The test books 9 days out at 17:07 UTC; the demo sessions move with today's date, so at some times of day that slot is taken.",
+        "The booking tries the same time a day later on SLOT_TAKEN, up to 13 more days, and any other refusal still fails the test. What it asserts (the Join link reaches the family, never the Start link) is unchanged.",
+        "The S50 holdout passes; typecheck is green; the change is logged in changes/."
+      ]
     }
   ]
 }
