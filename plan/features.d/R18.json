@@ -1,0 +1,20 @@
+{
+  "id": "R18",
+  "order": 30,
+  "title": "A long unbroken message (a pasted link) wraps inside its bubble instead of pushing Messages sideways",
+  "spec": "tests/e2e/r18-long-words.spec.ts (new)",
+  "deps": [
+    "R13"
+  ],
+  "touches": [
+    "src/ui/components/messages/Thread.jsx",
+    "tests/e2e/r18-long-words.spec.ts",
+    "plan/reports/R18.md"
+  ],
+  "checks": [
+    "Rigg (2026-12-16, from R13's holdouts; since R1): at 390px, a message with a long unbroken word, for example a pasted link of 120 characters, makes the Messages thread scroll sideways, because the bubbles in Thread.jsx don't wrap long words. It wraps inside its bubble (overflow-wrap: anywhere, or break-words), for Vienne and a parent, in the thread and in the composer's preview if there is one. A link stays one link.",
+    "Look only (AGENTS.md rule 10): ordinary messages look as today.",
+    "Tests: tests/e2e/r18-long-words.spec.ts, on a production build, with the test fixture: as vienne and as a parent, at 390×844 and 320×640, with a 120-character link and a 120-character word sent through the composer, the document and the thread have scrollWidth ≤ clientWidth and each bubble's right edge is inside the thread. The whole browser suite passes.",
+    "Before it queues: end the run with status: blocked and 'waiting for OSA's screenshot' in the report. OSA screenshots it at 390, then asks a lead to queue it."
+  ]
+}
