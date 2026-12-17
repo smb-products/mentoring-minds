@@ -136,21 +136,21 @@ test.describe('at 390px with Large text', () => {
   });
 
   for (const size of ['NORMAL', 'LARGE', 'XLARGE'] as const) {
-    test(`the phone message thread: the reply box and Send end above the bottom navigation (${size} text)`, async ({ page, as, db }) => {
+    test(`the phone message thread: the reply box and Send end on the screen (${size} text)`, async ({ page, as, db }) => {
       await textSize(db, size);
       const conversation = await db.conversation.findFirstOrThrow({ where: { parentId: 'u_ana' } });
       await as('vienne');
       await settle(page, `/admin/messages/${conversation.id}`, size);
 
-      const nav = page.getByRole('navigation', { name: 'Main navigation' });
       const reply = page.getByRole('textbox', { name: 'Message' });
       const send = page.getByRole('button', { name: 'Send' });
       await expect(reply).toBeVisible();
       await expect(send).toBeVisible();
-      const navTop = (await box(nav)).y;
+      // R11: no bottom bar on a phone, so they end at or above the bottom of the screen.
+      const bottom = page.viewportSize()!.height;
       for (const [what, el] of [['reply box', reply], ['Send', send]] as const) {
         const b = await box(el);
-        expect(b.y + b.height, `the ${what} runs under the bottom navigation`).toBeLessThanOrEqual(navTop + 0.5);
+        expect(b.y + b.height, `the ${what} runs off the bottom of the screen`).toBeLessThanOrEqual(bottom + 0.5);
         expect(b.y, `the ${what} is above the screen`).toBeGreaterThanOrEqual(0);
       }
     });

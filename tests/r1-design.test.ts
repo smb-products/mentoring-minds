@@ -278,7 +278,7 @@ describe('the shell', () => {
     for (const size of [192, 480]) expect(existsSync(path.join(ROOT, `public/logo-${size}.png`))).toBe(true);
   });
 
-  it('blue sidebar whose white pill is the selected link itself; white phone nav, selected soft blue; icons 18px at 1.75', () => {
+  it('blue sidebar whose white pill is the selected link itself; on a phone the same sidebar slides in as the Menu dialog; icons 18px at 1.75', () => {
     const rail = read('src/ui/components/shell/Rail.jsx');
     expect(rail).toMatch(/aria-label="Main navigation" className="kid-rail [^"]*w-\[232px\]/);
     const kids = read('src/app/kids.css');
@@ -286,9 +286,10 @@ describe('the shell', () => {
     expect(kids).toMatch(/\.kid-link:is\(\[aria-current='page'\][^{]*\{ background-color: var\(--rail-pill\); color: var\(--rail-pill-foreground\)/);
     expect(rail).toMatch(/width: link\.offsetWidth,/);
     const phone = read('src/ui/components/shell/PhoneNav.jsx');
-    expect(phone).toMatch(/active \? 'bg-sidebar-accent text-sidebar-accent-foreground[^']*' : 'text-sidebar-foreground/);
-    expect(phone).toMatch(/aria-label="Main navigation" className="[^"]*border-t border-sidebar-border bg-sidebar/);
-    for (const src of [rail, phone]) expect(src).toMatch(/<Icon size=\{18\} strokeWidth=\{1\.75\}/);
+    // R11 (Javaris, option A): no bottom bar; the phone menu is a dialog named 'Menu' holding the same Rail.
+    expect(phone).not.toMatch(/aria-label="Main navigation"/);
+    expect(phone).toMatch(/role="dialog"[\s\S]*aria-label="Menu"[\s\S]*<Rail onClose=/);
+    expect(rail).toMatch(/<Icon size=\{18\} strokeWidth=\{1\.75\}/);
     const css = read('src/app/globals.css');
     expect(css).toMatch(/--mm-brand-50: #eef3ff/);
     expect(css).toMatch(/--mm-brand-600: #1f5eff/);

@@ -1,12 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { Badge } from '../../../components/kids/Badge';
 import { Brainy } from '../../../components/kids/Brainy';
 import { NAV, isActive } from '../../config/nav';
 import { cn } from '../../lib/cn';
 import { Link, usePathname } from '../../lib/router';
 import { Avatar } from '../ui/Display';
-import { Popover } from '../ui/Overlay';
+import { Drawer, Popover } from '../ui/Overlay';
 import { AccountPanel } from './AccountMenu';
 import { NotificationsPanel, useUnreadNotifications } from './NotificationsPanel';
 import { useNavBadges, useShell } from './ShellContext';
@@ -90,8 +90,10 @@ function usePill(pathname) {
  * The blue sidebar for tablet and desktop: the logo, the nav, then Settings, Alerts and the Account control.
  * On a tablet it is the compact rail (about 88px): each tile with its label under it, and the names of Alerts and
  * Account kept for screen readers (kids.css, .kid-rail[data-compact]).
+ * On a phone it's the full one, inside the slide-in menu (PhoneNav.jsx), which passes `onClose`: it gets a Close menu
+ * button, and Alerts and Account open as sheets, since there's no room beside it.
  */
-export function Rail() {
+export function Rail({ onClose }) {
   const { role, user, mode } = useShell();
   const compact = mode === 'tablet';
   const pathname = usePathname();
@@ -106,6 +108,11 @@ export function Rail() {
 
   return (
     <aside aria-label="Main navigation" className="kid-rail relative z-20 flex w-[232px] shrink-0 flex-col px-3 pb-3 pt-3" data-compact={compact ? '' : undefined}>
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Close menu" className="absolute right-1.5 top-1.5 z-10 grid size-[44px] place-items-center rounded-md hover:bg-white/15">
+          <X size={22} strokeWidth={1.75} aria-hidden />
+        </button>
+      )}
       <Link href={nav.home} aria-label="Mentoring Minds home" className="kid-home mb-3 shrink-0 self-center rounded-md px-2 text-center">
         <Badge land className="kid-disc" />
         <span className="block font-serif text-heading">
@@ -127,9 +134,17 @@ export function Rail() {
         {(
           <div className="relative">
             <RailButton icon={Bell} label="Alerts" count={unreadAlerts} expanded={panel === 'alerts'} buttonRef={alertsRef} compact={compact} onClick={() => setPanel((p) => (p === 'alerts' ? null : 'alerts'))} />
-            <Popover open={panel === 'alerts'} onClose={close} ignoreRef={alertsRef} className="bottom-0 left-full ml-3 w-[23rem]" label="Notifications">
-              <NotificationsPanel onDone={close} />
-            </Popover>
+            {onClose ? (
+              <Drawer open={panel === 'alerts'} onClose={close} title="Notifications">
+                <div className="-mx-5 -my-5">
+                  <NotificationsPanel onDone={onClose} />
+                </div>
+              </Drawer>
+            ) : (
+              <Popover open={panel === 'alerts'} onClose={close} ignoreRef={alertsRef} className="bottom-0 left-full ml-3 w-[23rem]" label="Notifications">
+                <NotificationsPanel onDone={close} />
+              </Popover>
+            )}
           </div>
         )}
         <div className="relative mt-2.5">
@@ -149,9 +164,17 @@ export function Rail() {
               <span className="text-caption text-subtle-foreground">{{ admin: 'Admin', student: 'Student' }[role] ?? 'Parent'}</span>
             </span>
           </button>
-          <Popover open={panel === 'account'} onClose={close} ignoreRef={accountRef} className="bottom-0 left-full ml-3 w-[19rem]" label="Account">
-            <AccountPanel onDone={close} />
-          </Popover>
+          {onClose ? (
+            <Drawer open={panel === 'account'} onClose={close} title="Account">
+              <div className="-mx-5 -my-5">
+                <AccountPanel onDone={close} />
+              </div>
+            </Drawer>
+          ) : (
+            <Popover open={panel === 'account'} onClose={close} ignoreRef={accountRef} className="bottom-0 left-full ml-3 w-[19rem]" label="Account">
+              <AccountPanel onDone={close} />
+            </Popover>
+          )}
         </div>
       </div>
     </aside>

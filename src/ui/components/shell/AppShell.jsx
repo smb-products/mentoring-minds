@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FloatingNumbers } from '../../../components/kids/FloatingNumbers';
 import { cn } from '../../lib/cn';
 import { usePathname } from '../../lib/router';
@@ -8,14 +8,14 @@ import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ActingBar } from './ActingBar';
 import { PausedNotice, StudentPaused, useLocked } from './Locked';
 import { MastheadContext, OverlayContext } from './Masthead';
-import { PhoneNav, PhoneTop } from './PhoneNav';
+import { PhoneMenu, PhoneTop } from './PhoneNav';
 import { Rail } from './Rail';
 import { LayoutProvider, useShell } from './ShellContext';
 
 /**
  * App shell (docs/DESIGN.md → App polish, Kids look), all on the light page with numbers drifting behind it:
  *  tablet + desktop: the blue sidebar, then the page: its header (back, title, subtitle, actions, tabs), then the body.
- *  phone: the top row and the page header, the page body, the white bottom navigation bar in the layout flow.
+ *  phone: the top row with the menu button, the page header and the page body. The menu button slides the sidebar in.
  * PORTING: app/(admin)/layout.jsx and app/(parent)/layout.jsx ('use client').
  */
 export function AppShell({ children }) {
@@ -28,13 +28,31 @@ export function AppShell({ children }) {
   const [overlayHost, setOverlayHost] = useState(null);
   // Phones: pin overlays to the visible screen, not to a scrolling ancestor.
   const host = <div ref={setOverlayHost} className={cn('pointer-events-none inset-0 z-50 *:pointer-events-auto', phone ? 'fixed' : 'absolute')} />;
+  // The phone's menu. The page is keyed by its path, so its menu button is a new one after each navigation: if the old
+  // one had focus (a link picked in the menu), the new one takes it.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const menuFocused = useRef(false);
+  const openMenu = phone && menuOpen;
+  useEffect(() => {
+    setMenuOpen(false);
+    if (menuFocused.current) menuRef.current?.focus({ preventScroll: true });
+  }, [pathname, phone]);
   const masthead = useMemo(() => ({ target }), [target]);
 
   const Body = phone ? 'main' : 'div';
   const body = (
-    <Body key={pathname} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+    <Body key={pathname} inert={openMenu} className="relative z-[1] min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
       <ActingBar />
-      {phone && <PhoneTop />}
+      {phone && (
+        <PhoneTop
+          menuRef={menuRef}
+          menuOpen={openMenu}
+          onMenu={() => setMenuOpen(true)}
+          onFocus={() => (menuFocused.current = true)}
+          onBlur={() => (menuFocused.current = false)}
+        />
+      )}
       {/* PageHeader portals into this header; it hides itself on a page without one. */}
       <header ref={setTarget} className="@container/page relative mx-auto w-full max-w-[1240px] px-4 pt-4 empty:hidden @3xl/app:px-8 @3xl/app:pt-6" />
       <div className="kid-page @container/page relative mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 @3xl/app:px-8 @3xl/app:pt-6">
@@ -58,11 +76,11 @@ export function AppShell({ children }) {
       <OverlayContext.Provider value={overlayHost}>
         <div ref={ref} className={cn('@container/app relative flex h-full w-full overflow-hidden bg-background kid-world text-foreground', phone && 'flex-col')}>
           <FloatingNumbers />
-          <ToastProvider offsetClass={phone ? 'bottom-20' : 'bottom-5'}>
+          <ToastProvider offsetClass={phone ? 'bottom-[max(env(safe-area-inset-bottom),1.25rem)]' : 'bottom-5'}>
             {phone ? (
               <>
                 {body}
-                <PhoneNav />
+                {openMenu && <PhoneMenu onClose={() => setMenuOpen(false)} menuRef={menuRef} />}
                 {host}
               </>
             ) : (

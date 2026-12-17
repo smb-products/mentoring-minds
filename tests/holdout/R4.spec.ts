@@ -52,7 +52,7 @@ test('every Resource page and Assignment page fits Vienne’s phone at Large tex
   }
 });
 
-test('a long reply typed on a shorter phone (390×750, XLARGE) stays above the navigation, Send too', async ({ page, as, db }) => {
+test('a long reply typed on a shorter phone (390×750, XLARGE) stays on the screen, Send too', async ({ page, as, db }) => {
   await db.user.update({ where: { id: 'u_admin' }, data: { textSize: 'XLARGE' } });
   const conversation = await db.conversation.findFirstOrThrow({ where: { parentId: 'u_ana' } });
   await page.setViewportSize({ width: 390, height: 750 });
@@ -60,25 +60,26 @@ test('a long reply typed on a shorter phone (390×750, XLARGE) stays above the n
   await settle(page, `/admin/messages/${conversation.id}`);
   await page.getByRole('textbox', { name: 'Message' }).fill('Please bring the book on Monday.\n'.repeat(12));
 
-  const nav = (await page.getByRole('navigation', { name: 'Main navigation' }).boundingBox())!;
+  // R11: no bottom bar on a phone; they end at or above the bottom of the screen.
+  const bottom = page.viewportSize()!.height;
   for (const el of [page.getByRole('textbox', { name: 'Message' }), page.getByRole('button', { name: 'Send' })]) {
     const b = (await el.boundingBox())!;
-    expect(b.y + b.height).toBeLessThanOrEqual(nav.y + 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(bottom + 1);
   }
 });
 
 for (const size of ['NORMAL', 'LARGE', 'XLARGE'] as const) {
-  test(`on an iPhone-sized screen (390×664) Vienne’s reply box and Send sit above the bottom navigation (${size})`, async ({ page, as, db }) => {
+  test(`on an iPhone-sized screen (390×664) Vienne’s reply box and Send end on the screen (${size})`, async ({ page, as, db }) => {
     await db.user.update({ where: { id: 'u_admin' }, data: { textSize: size } });
     const conversation = await db.conversation.findFirstOrThrow({ where: { parentId: 'u_ana' } });
     await page.setViewportSize({ width: 390, height: 664 });
     await as('vienne');
     await settle(page, `/admin/messages/${conversation.id}`);
 
-    const nav = (await page.getByRole('navigation', { name: 'Main navigation' }).boundingBox())!;
+    const bottom = page.viewportSize()!.height; // R11: no bottom bar on a phone
     for (const el of [page.getByRole('textbox', { name: 'Message' }), page.getByRole('button', { name: 'Send' })]) {
       const b = (await el.boundingBox())!;
-      expect(Math.round(b.y + b.height), `bottom of ${await el.evaluate((e) => e.tagName)} against the navigation's top ${Math.round(nav.y)}`).toBeLessThanOrEqual(Math.round(nav.y) + 1);
+      expect(Math.round(b.y + b.height), `bottom of ${await el.evaluate((e) => e.tagName)} against the screen's bottom ${bottom}`).toBeLessThanOrEqual(bottom + 1);
     }
   });
 }
