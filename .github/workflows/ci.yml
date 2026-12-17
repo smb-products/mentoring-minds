@@ -210,9 +210,57 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # Holdout PRs only (the checker's h/* branches): the changed holdouts again with the runner's clock at 00:30, 12:00
+  # and 23:30 in Vienne's time zone (.github/clock-holdouts.sh). Three time-of-day flakes (S50, R17 and one before)
+  # stopped the line in one week, each a holdout that passed at CI's real hour. A PR labelled ci:clock runs every
+  # holdout this way (a sweep). Never in the merge queue or on main, so other PRs don't wait for it.
+  clock:
+    needs: scope
+    if: >-
+      github.event_name == 'pull_request' && (
+        (startsWith(github.head_ref, 'h/') && needs.scope.outputs.holdout == 'true') ||
+        contains(github.event.pull_request.labels.*.name, 'ci:clock'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90  # a ci:clock sweep runs every holdout three times
+    services:
+      postgres:
+        image: ghcr.io/smb-products/mentoring-minds/postgres:16  # our copy (mirror-images.yml)
+        credentials: { username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: mm_test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ALL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:clock') && '1' || '0' }}
+      TESTS: ${{ needs.scope.outputs.holdout_tests }}
+      SPECS: ${{ needs.scope.outputs.holdout_specs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # Everything that needs the network or the real time happens first, at the real time.
+      - if: env.ALL == '1' || env.SPECS != ''
+        run: npm run build:e2e
+      - if: env.ALL == '1' || env.SPECS != ''
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE mm_e2e_test'
+      - if: env.ALL == '1' || env.SPECS != ''
+        run: |
+          sudo find /etc/apt/sources.list.d -iname '*microsoft*' -print -delete
+          for i in 1 2 3; do sudo apt-get update -q && break; echo "apt-get update failed ($i), retrying"; sleep 10; done
+          for i in 1 2; do npx playwright install --with-deps chromium && exit 0; echo "playwright install failed ($i), retrying"; sleep 10; done
+          exit 1
+      - run: .github/clock-holdouts.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-clock
+          path: playwright-report-*/
+          retention-days: 14
+          if-no-files-found: ignore
+
   # The required check: green only when every job above passed or was skipped as not needed.
   check:
-    needs: [scope, kit, fast, integration, e2e]
+    needs: [scope, kit, fast, integration, e2e, clock]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
