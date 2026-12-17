@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import { Badge } from '../../../components/kids/Badge';
 import { Brainy } from '../../../components/kids/Brainy';
@@ -71,10 +71,10 @@ function usePill(pathname) {
     const to = link && { top: link.offsetTop, left: link.offsetLeft, width: link.offsetWidth, height: link.offsetHeight };
     const was = from.current;
     from.current = to;
-    if (!pill?.animate || !to || !was || was.top === to.top || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    Object.assign(pill.style, { top: '0', left: `${to.left}px`, width: `${to.width}px`, height: `${to.height}px` });
+    if (!pill?.animate || !to || !was || (was.top === to.top && was.left === to.left) || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    Object.assign(pill.style, { top: '0', left: '0', width: `${to.width}px`, height: `${to.height}px` });
     const slide = pill.animate(
-      [{ transform: `translateY(${was.top}px)`, opacity: 1 }, { transform: `translateY(${to.top}px)`, opacity: 1 }],
+      [{ transform: `translate(${was.left}px, ${was.top}px)`, opacity: 1 }, { transform: `translate(${to.left}px, ${to.top}px)`, opacity: 1 }],
       { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' },
     );
     const land = link.animate([{ backgroundColor: 'transparent', boxShadow: 'none' }, { backgroundColor: 'transparent', boxShadow: 'none' }], { duration: 250 });
@@ -86,11 +86,32 @@ function usePill(pathname) {
   return { navRef, pillRef };
 }
 
+/** Says which edges of the scrolling links have more past them (data-more="up down"), so kids.css can fade those. */
+function useMore() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    const update = () => {
+      const more = [el.scrollTop > 1 && 'up', el.scrollHeight - el.clientHeight - el.scrollTop > 1 && 'down'].filter(Boolean);
+      if (more.length) el.dataset.more = more.join(' ');
+      else delete el.dataset.more;
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener('scroll', update, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', update);
+    };
+  }, []);
+  return ref;
+}
+
 /**
  * The blue sidebar for tablet and desktop: the logo, the nav, then Settings, Alerts and the Account control.
  * On a tablet it is the compact rail (about 88px): each tile with its label under it, and the names of Alerts and
- * Account kept for screen readers (kids.css, .kid-rail[data-compact]). A phone in landscape gets it too: there the logo
- * and the links scroll inside it.
+ * Account kept for screen readers (kids.css, .kid-rail[data-compact]). A phone in landscape gets it too: there the
+ * links are two across without their labels, so they all fit. If they can't, they scroll, and the edge with more fades.
  * On a phone it's the full one, inside the slide-in menu (PhoneNav.jsx), which passes `onClose`: it gets a Close menu
  * button, and Alerts and Account open as sheets, since there's no room beside it.
  */
@@ -106,6 +127,7 @@ export function Rail({ onClose }) {
   const close = useCallback(() => setPanel(null), []);
   const nav = NAV[role];
   const { navRef, pillRef } = usePill(pathname);
+  const linksRef = useMore();
 
   return (
     <aside aria-label="Main navigation" className="kid-rail relative z-20 flex w-[232px] shrink-0 flex-col px-3 pb-3 pt-3" data-compact={compact ? '' : undefined}>
@@ -115,7 +137,7 @@ export function Rail({ onClose }) {
         </button>
       )}
       {/* The compact rail scrolls all of this on a short screen; Alerts and Account stay put below it (kids.css). */}
-      <div className="kid-rail-links flex min-h-0 flex-1 flex-col">
+      <div ref={linksRef} className="kid-rail-links flex min-h-0 flex-1 flex-col">
         <Link href={nav.home} aria-label="Mentoring Minds home" className="kid-home mb-3 shrink-0 self-center rounded-md px-2 text-center">
           <Badge land className="kid-disc" />
           <span className="block font-serif text-heading">
@@ -137,7 +159,7 @@ export function Rail({ onClose }) {
         ))}
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1">
+      <div className="kid-rail-foot flex shrink-0 flex-col gap-1">
         {(
           <div className="relative">
             <RailButton icon={Bell} label="Alerts" count={unreadAlerts} expanded={panel === 'alerts'} buttonRef={alertsRef} compact={compact} onClick={() => setPanel((p) => (p === 'alerts' ? null : 'alerts'))} />
