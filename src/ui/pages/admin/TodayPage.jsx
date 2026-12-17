@@ -46,6 +46,12 @@ const ROW_WRAPS = 'break-words [&>button]:min-w-[10.5rem] [&>div]:flex-wrap';
 /** A figure's note breaks a name too long for its card. Only the note: the label and the number stay whole. */
 const NOTE_WRAPS = '[&_[data-figure-note]]:break-words';
 
+/** Who handed in first, two names at most, so the card stays short: "Ana, Leo and 5 more". The rest are on Assignments. */
+const waitingNames = (queue) => {
+  const names = queue.slice(0, 2).map((g) => g.student.firstName).join(', ');
+  return queue.length > 2 ? `${names} and ${queue.length - 2} more` : names;
+};
+
 /** /admin/today — data: dashboard.getAdminToday, scheduling.listSessions (this week) */
 export default function TodayPage() {
   const { user } = useShell();
@@ -77,7 +83,7 @@ export default function TodayPage() {
         items={[
           { label: 'Sessions today', value: data.sessionsToday.length, icon: CalendarClock, note: remaining.length ? `Next at ${fmtTime(remaining[0].startsAt)}` : 'All done for today' },
           { label: 'Requests', value: data.pendingRequests.length, icon: MailQuestion, highlight: data.pendingRequests.length > 0, onClick: () => navigate('/admin/schedule'), note: oldest ? `Oldest asked ${fmtAgo(oldest.createdAt).toLowerCase()}` : 'Nothing waiting' },
-          { label: 'To check', value: data.gradingQueue.length, icon: ClipboardCheck, highlight: data.gradingQueue.length > 0, onClick: () => navigate('/admin/assignments'), note: data.gradingQueue.length ? data.gradingQueue.map((g) => g.student.firstName).join(', ') : 'All caught up' },
+          { label: 'To check', value: data.gradingQueue.length, icon: ClipboardCheck, highlight: data.gradingQueue.length > 0, onClick: () => navigate('/admin/assignments'), note: data.gradingQueue.length ? waitingNames(data.gradingQueue) :'All caught up' },
           data.fastWindow
             ? { label: `FAST ${data.fastWindow.window}`, value: data.fastWindow.inProgress ? 'Now' : daysLabel(data.fastWindow.daysUntil), icon: Flag, note: `${data.fastStudents} students in grades 3–7` }
             : { label: 'FAST', value: '—', icon: Flag, note: 'Add testing dates in Settings', onClick: () => navigate('/admin/settings') },
