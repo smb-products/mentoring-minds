@@ -102,3 +102,47 @@ def report_status(path):
 def glob_hit(path, globs):
     from fnmatch import fnmatch
     return any(fnmatch(path, g) or path.startswith(g.rstrip("*")) and g.endswith("/**") for g in globs)
+
+
+def port_holders(port, inside):
+    """Pids listening on TCP `port` whose cwd is the folder `inside` or below it (Linux /proc only)."""
+    inodes = set()
+    for table in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            rows = Path(table).read_text().splitlines()[1:]
+        except OSError:
+            continue
+        for row in rows:
+            f = row.split()
+            if len(f) > 9 and f[3] == "0A" and int(f[1].rsplit(":", 1)[1], 16) == int(port):  # 0A: LISTEN
+                inodes.add(f"socket:[{f[9]}]")
+    inside, out = Path(inside).resolve(), []
+    if not inodes:
+        return out
+    for d in Path("/proc").glob("[0-9]*"):
+        try:
+            where = Path(os.readlink(d / "cwd"))
+            if not (where == inside or inside in where.parents):
+                continue
+            socks = {os.readlink(fd) for fd in (d / "fd").iterdir()}
+        except OSError:
+            continue
+        if socks & inodes:
+            out.append(int(d.name))
+    return out
+
+
+def free_port(port, inside, wait_s=5):
+    """Stop what still listens on `port` from inside `inside` (TERM, then KILL); returns the pids it stopped."""
+    import signal
+    pids = port_holders(port, inside)
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for pid in port_holders(port, inside):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.kill(pid, sig)
+        end = time.time() + wait_s
+        while time.time() < end and port_holders(port, inside):
+            time.sleep(0.2)
+        if not port_holders(port, inside):
+            break
+    return pids

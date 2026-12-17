@@ -9,17 +9,22 @@ For AVEL_KIND build or check (interactive seats are not limited, except for secr
   - checkers only: edits only inside tests/holdout/ and plan/holdouts/ (files outside the repo are fine),
     and a push is refused if the branch changes anything else
 For every agent: no reading .env files (dev keys stay out of transcripts).
+Before a lane's browser test run (`test:e2e`, `playwright test`) in .wt/, a server still listening on E2E_PORT
+from inside that worktree is stopped, so Playwright can start its own (S59, 2026-12-16: a test run cut off by a
+time limit left `next start -p 3212` behind, and the lane couldn't test again in that session). Not when the
+command or the session sets E2E_BASE_URL: then the agent means to use the server it started.
 """
-import json, re, shlex, sys
+import json, os, re, shlex, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from lib import git, glob_hit, load_env, words
+from lib import free_port, git, glob_hit, load_env, words
 
 HOLDOUTS = ("tests/holdout/", "plan/holdouts/")
 CHECK_MSG = ("Checkers change only tests/holdout/ and plan/holdouts/. If the app or another test is wrong, "
              "reopen the feature: kit/plan.py reopen <id> --note \"<what fails>\".")
 HOLDOUT_MSG = ("Holdout tests belong to the checkers, so builders can't change tests/holdout/ or plan/holdouts/. "
                "Make the feature pass them; if one is wrong, add an `amend:` line to your PR body.")
+E2E_RUN = re.compile(r"\btest:e2e\b|\bplaywright\s+test\b")
 SHELL_WRITE = re.compile(r"^(rm|mv|tee|truncate|git\s+(rm|mv)|sed\s+(-\w*i|--in-place))\b")
 ENV_FILE = re.compile(r"(^|[\s/'\"])\.env(?!\.example)(\.[\w.-]+)?($|[\s'\"])")
 
@@ -57,6 +62,11 @@ def main():
         deny("Don't read .env files. Ask Atlas which variable you need.")
     if kind not in ("build", "check"):
         return
+    here, port = Path.cwd().resolve(), os.environ.get("E2E_PORT", "")  # the lane's own port (LANE_PORT_VARS)
+    if (cmd and E2E_RUN.search(cmd) and port.isdigit() and ".wt" in here.parts
+            and "E2E_BASE_URL" not in cmd and not os.environ.get("E2E_BASE_URL")):
+        if stopped := free_port(port, here):
+            print(f"push_guard: stopped {stopped}, left on port {port} in {here.name}", file=sys.stderr)
 
     for seg in re.split(r"&&|\|\||;|\|", cmd):
         seg = seg.strip()
